@@ -1,0 +1,613 @@
+Problem 1.7(d)     Lean 4 verification record
+===========================================
+
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+mathlib v4.19.0
+The local toolchain and mathlib object files were already provisioned.
+The project build used a new temporary directory for local object files.
+Both standalone compilations used only external dependencies.
+
+No occurrences of sorry, sorryAx, admit, native_decide or local axiom
+declarations were found in the Lean sources. The dependency audit below
+checks the compiled declarations in addition to this source scan.
+
+The modular and standalone sources are alternative ways of loading the proofs.
+Each standalone source includes the common arguments. Compile them separately.
+
+1. Standalone compilations
+--------------------------
+
+SHA256  0ae9cb3753cc818548fb4e523063976b98b15a0f5869f4068c94d5594c4e5070  SecondProof.lean
+lean -j3 -DwarningAsError=true -o /tmp/SecondProof.olean SecondProof.lean
+'Dn.theorem_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.theorem_seven {n : ℤ} (hn : ¬Dn.Square n) (M : ℝ) : {p | Dn.Valid n p ∧ ↑p.d ≤ ↑p.c ^ M}.Finite
+'Dn.finite_eleven_thirds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.finite_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.bound_smallest_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Second.problem_1_7d' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.problem_1_7d {n : ℤ} (hn : ¬Dn.Square n) : Dn.BoundedCount n
+'Dn.Second.finiteness_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.finiteness_explicit {n : ℤ} (hn : ∀ (t : ℤ), t ^ 2 ≠ n) :
+  {(a, b, c, d) |
+      0 < a ∧
+        a < b ∧
+          b < c ∧
+            c < d ∧
+              (∃ r, r ^ 2 = a * b + n) ∧
+                (∃ r, r ^ 2 = a * c + n) ∧
+                  (∃ r, r ^ 2 = a * d + n) ∧
+                    (∃ r, r ^ 2 = b * c + n) ∧ (∃ r, r ^ 2 = b * d + n) ∧ ∃ r, r ^ 2 = c * d + n}.Finite
+'Dn.Second.cases_proved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Second.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.finite {n : ℤ} (hn : ¬Dn.Square n) : {p | Dn.Valid n p}.Finite
+Exit status 0
+
+SHA256  d0e81dc381bf07e7be13603f785c6d47507fe0406046f6f6de5e43c2318cf755  FirstProof.lean
+lean -j3 -DwarningAsError=true -o /tmp/FirstProof.olean FirstProof.lean
+'Dn.theorem_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.theorem_seven {n : ℤ} (hn : ¬Dn.Square n) (M : ℝ) : {p | Dn.Valid n p ∧ ↑p.d ≤ ↑p.c ^ M}.Finite
+'Dn.finite_eleven_thirds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.finite_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.bound_smallest_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.First.problem_1_7d' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.problem_1_7d {n : ℤ} (hn : ¬Dn.Square n) : Dn.BoundedCount n
+'Dn.First.finiteness_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.finiteness_explicit {n : ℤ} (hn : ∀ (t : ℤ), t ^ 2 ≠ n) :
+  {(a, b, c, d) |
+      0 < a ∧
+        a < b ∧
+          b < c ∧
+            c < d ∧
+              (∃ r, r ^ 2 = a * b + n) ∧
+                (∃ r, r ^ 2 = a * c + n) ∧
+                  (∃ r, r ^ 2 = a * d + n) ∧
+                    (∃ r, r ^ 2 = b * c + n) ∧ (∃ r, r ^ 2 = b * d + n) ∧ ∃ r, r ^ 2 = c * d + n}.Finite
+'Dn.theorem_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.theorem_eight {n : ℤ} (hn : n ≠ 0) : ¬∃ s, Dn.Escape n s
+'Dn.First.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.finite {n : ℤ} (hn : ¬Dn.Square n) : {p | Dn.Valid n p}.Finite
+Exit status 0
+
+2. Modular build, transitive axiom checks and kernel replay
+---------------------------------------------------------
+
+CHECK_WORKERS=4 python3 verify.py
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Checking 190 project modules from source, treating warnings as errors.
+PASS Dn.Basic
+PASS Dn.Dirichlet
+PASS Dn.Counting
+PASS Dn.CurveDim
+PASS Dn.Explicit
+PASS Dn.MahlerCircle
+PASS Dn.Independence
+PASS Dn.IndependentDirect
+PASS Dn.Gap
+PASS Dn.Mahler
+PASS Dn.Directions
+PASS Dn.PowerDegree
+PASS Dn.RootBound
+PASS Dn.Regular
+PASS Dn.ShiftedSeed
+PASS Dn.Roots
+PASS Dn.FiberBase
+PASS Dn.Descent
+PASS Dn.Sylvester
+PASS Dn.FiberGrid
+PASS Dn.Change
+PASS Dn.Auxiliary
+PASS Dn.AffineLast
+PASS Dn.CommonEvenBounds
+PASS Dn.Comparable
+PASS Dn.CommonEvenMod
+PASS Dn.FiberExist
+PASS Dn.FiberHeight
+PASS Dn.CommonEvenRigid
+PASS Dn.Terminal
+PASS Dn.Cubic
+PASS Dn.CommonEven
+PASS Dn.FiberRank
+PASS Dn.FiberScale
+PASS Dn.FiberSmallCoeff
+PASS Dn.FiberStatement
+PASS Dn.CommonFixedBounds
+PASS Dn.FiberSmallProduct
+PASS Dn.FiberTriple
+PASS Dn.CommonFixedLarge
+PASS Dn.FixedAffine
+PASS Dn.FiberSmallBound
+PASS Dn.CommonFixedSmall
+PASS Dn.FixedBounds
+PASS Dn.MiddleOddAlgebra
+PASS Dn.CommonFixed
+PASS Dn.FiberSmallRow
+PASS Dn.MiddleOddLinear
+PASS Dn.FixedSmall
+PASS Dn.MiddleOddCore
+PASS Dn.FixedLarge
+PASS Dn.FiberSmall
+PASS Dn.FiberApprox
+PASS Dn.Slices
+PASS Dn.Fixed
+PASS Dn.Resultant
+PASS Dn.FiberFinish
+PASS Dn.Exponent
+PASS Dn.Graph
+PASS Dn.Growth
+PASS Dn.AboveThree
+PASS Dn.AnchorPowers
+PASS Dn.GrowingSeed
+PASS Dn.InitialTie
+PASS Dn.Anchor
+PASS Dn.Pell
+PASS Dn.SeedDescent
+PASS Dn.Lift
+PASS Dn.GrowingPair
+PASS Dn.Field
+PASS Dn.GrowingReduction
+PASS Dn.SeedDescentCongruence
+PASS Dn.SmallCurve
+PASS Dn.Scales
+PASS Dn.Dominant
+PASS Dn.SeedDescentPair
+PASS Dn.Growing
+PASS Dn.Conjugation
+PASS Dn.AffineEndStatement
+PASS Dn.Taylor
+PASS Dn.AnyGrowing
+PASS Dn.AffineEndPoly
+PASS Dn.FixedSeed
+PASS Dn.ConjugateInt
+PASS Dn.CentralPower
+PASS Dn.AffineEndEval
+PASS Dn.AffineEndDegree
+PASS Dn.ConjugateIntPower
+PASS Dn.AffineEndCoeff
+PASS Dn.FixedSeedPair
+PASS Dn.GrowingFour
+PASS Dn.AnchorArch
+PASS Dn.AffineEndDistinct
+PASS Dn.ConjugateJet
+PASS Dn.GrowingCases
+PASS Dn.AffineEnd
+PASS Dn.MiddleEven
+PASS Dn.CentralComparable
+PASS Dn.GrowingFinal
+PASS Dn.OddUpperStatement
+PASS Dn.Multiplicity
+PASS Dn.GrowingHigh
+PASS Dn.Elimination
+PASS Dn.DirectBox
+PASS Dn.MiddleOddSize
+PASS Dn.EulerBase
+PASS Dn.FactorSelectOrder
+PASS Dn.GrowingEven
+PASS Dn.CentralResidue
+PASS Dn.Euler
+PASS Dn.EulerSize
+PASS Dn.MahlerBi
+PASS Dn.OddUpper
+PASS Dn.PairData
+PASS Dn.FactorSelect
+PASS Dn.CentralBound
+PASS Dn.GrowingMixed
+PASS Dn.DivisorBound
+PASS Dn.ElevenThirds
+PASS Dn.PairLargeIndex
+PASS Dn.Central
+PASS Dn.MahlerSelect
+PASS Dn.PairLarge
+PASS Dn.CentralFinish
+PASS Dn.Partition
+PASS Dn.CentralImpossible
+PASS Dn.Radicals
+PASS Dn.Places
+PASS Dn.PairSmall
+PASS Dn.SeedDescentGap
+PASS Dn.GapRatio
+PASS Dn.PairRun
+PASS Dn.PairJoin
+PASS Dn.Restriction
+PASS Dn.ThirdScale
+PASS Dn.EulerBudget
+PASS Dn.Weights
+PASS Dn.Window
+PASS Dn.Support
+PASS Dn.ThirdBounds
+PASS Dn.RegBase
+PASS Dn.Unbalanced
+PASS Dn.FunctionFieldDeriv
+PASS Dn.Selection
+PASS Dn.RegLimits
+PASS Dn.MixedAny
+PASS Dn.Third
+PASS Dn.RegCoeffs
+PASS Dn.MixedFixed
+PASS Dn.FunctionField
+PASS Dn.MiddleOddSeparated
+PASS Dn.EulerJet
+PASS Dn.ConstantPowers
+PASS Dn.RegNormal
+PASS Dn.MiddleOdd
+PASS Dn.EulerRows
+PASS Dn.GapDegree
+PASS Dn.DirectArch
+PASS Dn.Grid
+PASS Dn.EulerDet
+PASS Dn.DirectInt
+PASS Dn.Direct
+PASS Dn.DirectValue
+PASS Dn.Strip
+PASS Dn.RegFinite
+PASS Dn.DirectVanish
+PASS Dn.Higher
+PASS Dn.DirectMultiplicity
+PASS Dn.FixedAll
+PASS Dn.TheoremSeven
+PASS Dn.ThirdFinish
+PASS Dn.Exclusion
+PASS Dn.DirectScales
+PASS Dn.OriginalChart
+PASS Dn.SecondLevels
+PASS Dn.DirectSparse
+PASS Dn.DirectEnd
+PASS Dn.TheoremEight
+PASS Dn.DirectionAux
+PASS Dn.IndependentCenters
+PASS Dn.DirectionScales
+PASS FirstProof
+PASS Dn.DirectionCurve
+PASS Dn.DirectionLower
+PASS Dn.DirectionRestriction
+PASS Dn.DirectionFinite
+PASS Dn
+PASS SecondProof
+PASS Consequences
+Checked 4295 safe declarations (3253 theorem constants) in 189 modules. Axioms [propext, Quot.sound, Classical.choice]
+'Dn.Cubic.finite_cubic_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.finite_real_cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.cubic_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.First.scales_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Jets.Radical.even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Jets.Expansion.cleared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Curve.no_binomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Sylvester.order_at_point_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Curve.independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Curve.Geometry.at_centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.First.multiplicity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.First.problem_1_7d' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Direction.Path.indep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Direction.interior_step' does not depend on any axioms
+'Dn.Direction.initial_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Second.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dn.Second.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_real_cubic {n : ℤ} (hn : ¬Dn.Square n) (B : ℝ) : {q | Dn.Valid n q ∧ ↑q.d ≤ B * ↑q.c ^ 3}.Finite
+Dn.cubic_growth {n : ℤ} (hn : ¬Dn.Square n) {s : ℕ → Dn.Quad} (hv : ∀ (i : ℕ), Dn.Valid n (s i))
+  (hc : Filter.Tendsto (fun i => (s i).c) Filter.atTop Filter.atTop) :
+  Filter.Tendsto (fun i => ↑(s i).d / ↑(s i).c ^ 3) Filter.atTop Filter.atTop
+Dn.First.scales_exist {n : ℤ} (hn : n ≠ 0) {s : ℕ → Dn.Quad} (hs : Dn.Escape n s) (q L : ℕ) (hL : 0 < L) :
+  ∀ᶠ (b : ℕ) in Filter.atTop, ∃ i j K, Dn.First.Scales n (s b) q L i j K
+Dn.First.multiplicity_bound {n : ℤ} {q : Dn.Quad} (hv : Dn.Valid n q) (u : Dn.First.Approximation q)
+  {g : Polynomial (Polynomial ℝ)} (h : Dn.First.ChangeOfChart u.K u.T g) {x y : ℝ} {D B : ℕ} (f : Dn.Factors x y D B)
+  (hn : n ≠ 0) (hc : n ^ 4 + |n| < q.c) (ex : x = Dn.First.center n (q.a * q.c))
+  (ey : y = Dn.First.center n (q.b * q.c)) (hD : 1 ≤ D) (hB : 2 ≤ B) (hxy : ↑B ^ (32 * D ^ 2) < min |x| |y| - 1) :
+  ∃ i,
+    f.r i = 1 ∧
+      Dn.Jet.Bound (f.P i) D (B ^ D) ∧
+        Polynomial.eval x ((Dn.graphHom (Polynomial.C y)) (f.P i)) = 0 ∧
+          Polynomial.eval x ((Dn.graphHom (Polynomial.C y)) (Polynomial.derivative (f.P i))) ≠ 0 ∧
+            ∀ (a : Dn.First.Split (f.P i) g x y D (u.K / 100 + 1)),
+              (|x| - 1) ^ a.r ≤ ↑(Dn.expense a.s.N D (B ^ D) a.k a.l a.A)
+Dn.First.problem_1_7d {n : ℤ} (hn : ¬Dn.Square n) : Dn.BoundedCount n
+Dn.Second.reduction {n : ℤ} (hn : ¬Dn.Square n) (h : Dn.Second.Cases n) : Dn.BoundedCount n
+'Dn.First.finiteness_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.finiteness_explicit {n : ℤ} (hn : ∀ (t : ℤ), t ^ 2 ≠ n) :
+  {(a, b, c, d) |
+      0 < a ∧
+        a < b ∧
+          b < c ∧
+            c < d ∧
+              (∃ r, r ^ 2 = a * b + n) ∧
+                (∃ r, r ^ 2 = a * c + n) ∧
+                  (∃ r, r ^ 2 = a * d + n) ∧
+                    (∃ r, r ^ 2 = b * c + n) ∧ (∃ r, r ^ 2 = b * d + n) ∧ ∃ r, r ^ 2 = c * d + n}.Finite
+'Dn.Second.finiteness_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.finiteness_explicit {n : ℤ} (hn : ∀ (t : ℤ), t ^ 2 ≠ n) :
+  {(a, b, c, d) |
+      0 < a ∧
+        a < b ∧
+          b < c ∧
+            c < d ∧
+              (∃ r, r ^ 2 = a * b + n) ∧
+                (∃ r, r ^ 2 = a * c + n) ∧
+                  (∃ r, r ^ 2 = a * d + n) ∧
+                    (∃ r, r ^ 2 = b * c + n) ∧ (∃ r, r ^ 2 = b * d + n) ∧ ∃ r, r ^ 2 = c * d + n}.Finite
+'Dn.Second.problem_1_7d' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.problem_1_7d {n : ℤ} (hn : ¬Dn.Square n) : Dn.BoundedCount n
+'Dn.Second.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.finite {n : ℤ} (hn : ¬Dn.Square n) : {p | Dn.Valid n p}.Finite
+'Dn.Second.stabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.stabilizes {n : ℤ} (hn : ¬Dn.Square n) : ∃ N, ∀ (M : ℕ), N ≤ M → Dn.count n M = (Dn.solutions n).ncard
+'Dn.Second.relation_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.relation_lower_bound {n : ℤ} {s : ℕ → Dn.Quad} (hn : n ≠ 0) (he : Dn.Escape n s) (d : ℕ) :
+  ∃ R, ∀ᶠ (i : ℕ) in Filter.atTop, ∀ (b : ℕ), Nonempty (Dn.Second.Component n (s i) d b) → ↑(s i).c < ↑b ^ R
+'Dn.Second.cases_proved' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.cases_proved {n : ℤ} (hn : ¬Dn.Square n) : Dn.Second.Cases n
+'Dn.Second.no_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.no_independent {n : ℤ} {s : ℕ → Dn.Quad} (hn : n ≠ 0) (he : Dn.Escape n s) {w : Dn.Direction.Point}
+  (hl : Dn.Second.Limits s w) (hi : Dn.Direction.Indep w) : False
+'Dn.Second.finite_stop' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.finite_stop {n : ℤ} (hn : ¬Dn.Square n) {s : ℕ → Dn.Quad} (he : Dn.Escape n s) {p : Dn.Direction.Point}
+  (l : Dn.Second.Limits s p) : Dn.Second.ZeroData n s p ∨ Dn.Second.TerminalData n s p
+'Dn.First.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.finite {n : ℤ} (hn : ¬Dn.Square n) : {p | Dn.Valid n p}.Finite
+'Dn.First.stabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.stabilizes {n : ℤ} (hn : ¬Dn.Square n) : ∃ N, ∀ (M : ℕ), N ≤ M → Dn.count n M = (Dn.solutions n).ncard
+'Dn.theorem_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.theorem_eight {n : ℤ} (hn : n ≠ 0) : ¬∃ s, Dn.Escape n s
+'Dn.polynomial_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.polynomial_upper {n : ℤ} (hn : n ≠ 0) : Dn.PolyUpper n
+'Dn.Box.exclude' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Box.exclude {n : ℤ} {p : Dn.Quad} (hv : Dn.Valid n p) (hn : n ≠ 0) {Q i j k L B D : ℕ} (hQ : 10 ^ 8 ≤ Q)
+  (hi : Dn.First.Near p.c p.d (Dn.First.center n (p.a * p.c)) i)
+  (hj : Dn.First.Near p.c p.d (Dn.First.center n (p.b * p.c)) j) (hc : n ^ 4 + |n| < p.c) (hc₁ : 16 ≤ p.c)
+  (hn₂ : |n| ^ 2 ≤ p.c) (hg : L * k < min i j)
+  (hb :
+    Dn.Curve.Budget (Fintype.card (Dn.Box.Idx Q)) k (2 * (i + j) * Q)
+      (Dn.Box.height (Fintype.card (Dn.Box.Idx Q)) p.c.toNat Q (2 * (i + j) * Q) k) L B D)
+  (hxy : ↑B ^ (32 * D ^ 2) < min |Dn.First.center n (p.a * p.c)| |Dn.First.center n (p.b * p.c)| - 1)
+  (hcost :
+    Dn.Box.Cheap n p.c (Fintype.card (Dn.Box.Idx Q)) Q (2 * (i + j) * Q) k
+      (Dn.Box.height (Fintype.card (Dn.Box.Idx Q)) p.c.toNat Q (2 * (i + j) * Q) k)) :
+  False
+'Dn.Box.sparse_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Box.sparse_order {n : ℤ} {q : Dn.Quad} (hv : Dn.Valid n q) (hn : n ≠ 0) (hc : n ^ 4 + |n| < q.c) {x y : ℝ}
+  (ex : x = Dn.First.center n (q.a * q.c)) (ey : y = Dn.First.center n (q.b * q.c)) {Q i j k l L B D : ℕ}
+  (hg : L * k < min i j) (hb : Dn.Curve.Budget (Fintype.card (Dn.Box.Idx Q)) k (2 * (i + j) * Q) l L B D)
+  (hxy : ↑B ^ (32 * D ^ 2) < min |x| |y| - 1) (P : Dn.Box.Idx Q → Polynomial (Polynomial ℤ)) (e : Dn.Box.Idx Q → ℝ)
+  (hne : ∃ t, P t ≠ 0) (he : ∀ (t : Dn.Box.Idx Q), e t ≠ 0) (hl : ∀ (t : Dn.Box.Idx Q), Dn.Jet.Bound (P t) k l) :
+  ¬Dn.Sylvester.HasOrder Polynomial.X (4 * k)
+      (∑ t,
+        Polynomial.C (Polynomial.C (e t)) *
+          Dn.Sylvester.translate (Int.castRingHom ℝ) x y
+            (Polynomial.C Polynomial.X ^ (2 * i * ↑t.1) * Polynomial.X ^ (2 * j * ↑t.2) * P t))
+'Dn.Box.vanishing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Box.vanishing {Q k l i j : ℕ} {n : ℤ} {p : Dn.Quad} (r : Dn.Box.Roots n p) (hv : Dn.Valid n p) (hn : n ≠ 0)
+  (hnc : |n| < p.c) (hc : 16 ≤ p.c) (hn2 : |n| ^ 2 ≤ p.c) (hi : Dn.First.Near p.c p.d (Dn.First.center n (p.a * p.c)) i)
+  (hj : Dn.First.Near p.c p.d (Dn.First.center n (p.b * p.c)) j) (P : Dn.Box.Idx Q → Polynomial (Polynomial ℤ))
+  (hl : ∀ (t : Dn.Box.Idx Q), Dn.Jet.Bound (P t) k l) (hk : 0 < k)
+  (hcost : Dn.Box.Cheap n p.c (Fintype.card (Dn.Box.Idx Q)) Q (2 * (i + j) * Q) k l)
+  (ho :
+    ∀ (w : Dn.Box.Row Q),
+      Dn.Sylvester.HasOrder Polynomial.X (100 * k)
+        (Dn.Sylvester.translate (RingHom.id ℤ) 1 1
+          (∑ t, Polynomial.C (Polynomial.C (Dn.Anchor.matrix p.a p.b p.c n t w)) * Dn.Box.shifted i j P t))) :
+  ∃ e,
+    (∀ (t : Dn.Box.Idx Q), e t ≠ 0) ∧
+      Dn.Sylvester.HasOrder Polynomial.X (4 * k)
+        (∑ t,
+          Polynomial.C (Polynomial.C (e t)) *
+            Dn.Sylvester.translate (Int.castRingHom ℝ) (Dn.First.center n (p.a * p.c)) (Dn.First.center n (p.b * p.c))
+              (Dn.Box.shifted i j P t))
+'Dn.finite_fixed_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_fixed_pair {n : ℤ} (hn : ¬Dn.Square n) {a b : ℤ} (hab : a ≠ b) :
+  {p | Dn.Valid n p ∧ a ∈ [p.a, p.b, p.c, p.d] ∧ b ∈ [p.a, p.b, p.c, p.d]}.Finite
+'Dn.third_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.third_uniform {n : ℤ} (hn : ¬Dn.Square n) : ∃ C, 0 < C ∧ ∀ (p : Dn.Quad), Dn.Valid n p → p.c ≤ (C * p.b) ^ 360
+'Dn.Second.Limits.second_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.Limits.second_lower {n : ℤ} {s : ℕ → Dn.Quad} {p : Dn.Direction.Point} (hn : ¬Dn.Square n) (h : Dn.Escape n s)
+  (l : Dn.Second.Limits s p) : 1 ≤ 360 * p.y
+'Dn.Curve.nondivides_of_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Curve.nondivides_of_gap {F : Polynomial (Polynomial ℤ)} {s : Dn.Columns} {d h k l A : ℕ} (hp : Irreducible F)
+  (hf : Dn.Jet.Bound F d h) (hs : ∀ (j : Fin s.N), Dn.Jet.Bound (s.L j) k l) (ha : ∀ (j : Fin s.N), s.a j + s.b j ≤ A)
+  (gap : Dn.Curve.Spaced s d k) (live : ∀ (j : Fin s.N), ¬F ∣ s.L j) {n : ℤ} {q : Dn.Quad} (hv : Dn.Valid n q)
+  (hn : n ≠ 0) (hc : n ^ 4 + |n| < q.c) {u v : ℝ} (eu : u = Dn.First.center n (q.a * q.c))
+  (ev : v = Dn.First.center n (q.b * q.c)) (hu : 1 < |u|) (hw : 1 < |v|) (hB : ↑(Dn.bheight F) < min |u| |v|)
+  (hz : Polynomial.eval u ((Dn.graphHom (Polynomial.C v)) F) = 0)
+  (hs' : Polynomial.eval u ((Dn.graphHom (Polynomial.C v)) (Polynomial.derivative F)) ≠ 0) : ¬F ∣ s.det F
+'Dn.Curve.power_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Curve.power_degree {K : Type} [Field K] [CharZero K] (φ : Polynomial (Polynomial ℤ) →+* K)
+  {F : Polynomial (Polynomial ℤ)} (hf : F ≠ 0) (hz : φ F = 0) {d h m : ℕ} (hF : F.natDegree ≤ d)
+  (hF' : ∀ (i : ℕ), (F.coeff i).natDegree ≤ d) (L : Subfield K) {t : K}
+  (hi : ∀ (n : ℕ), LinearIndependent ↥L fun i => t ^ ↑i) {A B P Q : Polynomial (Polynomial ℤ)} (hb : φ B ≠ 0)
+  (ht : t * φ B = φ A) (hp : φ P ≠ 0) (hp₁ : P.natDegree ≤ h) (hp₂ : ∀ (i : ℕ), (P.coeff i).natDegree ≤ h)
+  (hq₁ : Q.natDegree ≤ h) (hq₂ : ∀ (i : ℕ), (Q.coeff i).natDegree ≤ h) {c : K} (hc : c ∈ L) (hc₀ : c ≠ 0)
+  (he : t ^ m * φ P = c * φ Q) : m ≤ 2 * d * h
+'Dn.Curve.ratio_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Curve.ratio_obstruction {K : Type} [Field K] [CharZero K] (φ : Polynomial (Polynomial ℤ) →+* K)
+  {F : Polynomial (Polynomial ℤ)} (D : K →+ K) (dm : ∀ (a b : K), D (a * b) = D a * b + a * D b)
+  (dc : ∀ (P : Polynomial (Polynomial ℤ)), D (φ P) * φ (Dn.Jet.B F) = φ (Dn.Jet.delta F P))
+  (hx : φ (Polynomial.C Polynomial.X) ≠ 0) (hy : φ Polynomial.X ≠ 0)
+  (hk : ∀ (P : Polynomial (Polynomial ℤ)), φ P = 0 ↔ F ∣ P)
+  (hw : ∀ (a b c d : ℕ), F ∣ Dn.Jet.Q F a b - Dn.Jet.Q F c d → a = c ∧ b = d) {d h k l l' : ℕ} (hf : F ≠ 0)
+  (hF : Dn.Jet.Bound F d h) {P R : Polynomial (Polynomial ℤ)} (hp : Dn.Jet.Bound P k l) (hq : Dn.Jet.Bound R k l')
+  (hp' : φ P ≠ 0) {r s : ℤ} (gap : ↑(Dn.Curve.spread d k) < |r| + |s|) {c : K} (hc : c ≠ 0) (hc' : D c = 0) :
+  φ (Polynomial.C Polynomial.X) ^ r * φ Polynomial.X ^ s * φ P ≠ c * φ R
+'Dn.theorem_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.theorem_seven {n : ℤ} (hn : ¬Dn.Square n) (M : ℝ) : {p | Dn.Valid n p ∧ ↑p.d ≤ ↑p.c ^ M}.Finite
+'Dn.finite_slices' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_slices {n : ℤ} (hn : ¬Dn.Square n) : Dn.FiniteSlices n
+'Dn.bounded_of_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.bounded_of_upper {n : ℤ} (hn : ¬Dn.Square n) (hu : Dn.PolyUpper n) : Dn.BoundedCount n
+'Dn.Growing.affine_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.affine_end {n a : ℤ} (hn : n ≠ 0) (ha : 0 < a) (m : ℕ) : Dn.Growing.AffineEnd n a m
+'Dn.PairRun.pair_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.PairRun.pair_finite {n a b : ℤ} (hn : ¬Dn.Square n) (ha : 0 < a) (hab : a < b) (M : ℕ) :
+  {p | p ∈ Dn.slice n M ∧ p.a = a ∧ p.b = b ∧ p.c ^ 11 < p.d ^ 3}.Finite
+'Dn.third_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.third_bound {n : ℤ} (hn : ¬Dn.Square n) :
+  ∃ K, ∀ (p : Dn.Quad), Dn.Valid n p → p.c ^ K < p.d → p.c ≤ (max 3000 |n| * p.b) ^ K
+'Dn.Curve.function_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Curve.function_field {F : Polynomial (Polynomial ℤ)} (hp : Irreducible F) {x y : ℝ}
+  (hz : Polynomial.eval x ((Dn.graphHom (Polynomial.C y)) F) = 0)
+  (hs : Polynomial.eval x ((Dn.graphHom (Polynomial.C y)) (Polynomial.derivative F)) ≠ 0) :
+  ∃ K x,
+    ∃ (_ : CharZero K),
+      ∃ φ D,
+        (∀ (P : Polynomial (Polynomial ℤ)), φ P = 0 ↔ F ∣ P) ∧
+          (∀ (a b : K), D (a * b) = D a * b + a * D b) ∧
+            ∀ (P : Polynomial (Polynomial ℤ)), D (φ P) * φ (Dn.Jet.B F) = φ (Dn.Jet.delta F P)
+'Dn.finite_eleven_thirds' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_eleven_thirds {n : ℤ} (hn : ¬Dn.Square n) {M : ℝ} (hm : M ≤ 11 / 3) :
+  {p | Dn.Valid n p ∧ ↑p.d ≤ ↑p.c ^ M}.Finite
+'Dn.finite_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_triple {n a b c : ℤ} (hn : n ≠ 0) (ha : 0 < a) (hab : a < b) (hbc : b < c) :
+  {d | 0 < d ∧ Dn.Square (a * d + n) ∧ Dn.Square (b * d + n) ∧ Dn.Square (c * d + n)}.Finite
+'Dn.finite_bounded_third' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_bounded_third {n : ℤ} (hn : n ≠ 0) (C : ℕ) : {q | Dn.Valid n q ∧ q.c ≤ ↑C}.Finite
+'Dn.finite_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.finite_regular {n : ℤ} (hn : ¬Dn.Square n) (M : ℕ) : {q | q ∈ Dn.slice n M ∧ Dn.Regular n q}.Finite
+'Dn.bound_smallest_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.bound_smallest_real {n : ℤ} (hn : ¬Dn.Square n) (M : ℝ) :
+  ∃ A, ∀ (p : Dn.Quad), Dn.Valid n p → ↑p.d ≤ ↑p.c ^ M → p.a ≤ A
+'Dn.Growing.common_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.common_even {n R K L : ℤ} (hn : ¬Dn.Square n) (hR : R ≠ 0) (hK : 0 < K) (hL : 0 < L) :
+  ∃ A,
+    ∀ {a b c e w s t u v r k l : ℤ},
+      A < a →
+        0 < a →
+          a < b →
+            b < c →
+              0 < e →
+                b ^ 3 ≤ K * c →
+                  e ^ 3 ≤ K * c →
+                    w ^ 2 = c * e + n * R ^ 2 →
+                      s ^ 2 = a * c + n →
+                        t ^ 2 = b * c + n →
+                          u ^ 2 = a * e + n * R ^ 2 →
+                            v ^ 2 = b * e + n * R ^ 2 →
+                              r ^ 2 = a * b + n →
+                                k ≠ 0 →
+                                  l ≠ 0 →
+                                    |k| ≤ L →
+                                      |l| ≤ L → c ∣ L * ((k ^ 2 * a - l ^ 2 * b) * w + k * s * u - l * t * v) → False
+'Dn.Growing.mixed_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.mixed_any {n : ℤ} (hn : ¬Dn.Square n) (m : ℕ) :
+  ∃ A,
+    ∀ {p q c s t d x y z w e i j r : ℤ},
+      A < p →
+        A < q →
+          0 < p →
+            0 < q →
+              p < c →
+                q < c →
+                  s ^ 2 = p * c + n →
+                    t ^ 2 = q * c + n →
+                      r ^ 2 = p * q + n →
+                        0 ≤ s →
+                          0 ≤ t →
+                            0 ≤ r →
+                              p * q ≤ 9 * n ^ 2 * c →
+                                n * (p + q + c) + 2 * p * q * c - 2 * r * s * t ≠ 0 →
+                                  Dn.Growing.OddReduction n p c s d x z w e i m →
+                                    Dn.Growing.EvenReduction n q c t d y z w e j m → c ∣ n ^ m * (i - j) → False
+'Dn.Growing.middle_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.middle_even {n a : ℤ} (hn : ¬Dn.Square n) (ha : 0 < a) (M : ℕ) :
+  ∃ T B,
+    8 ≤ T ∧
+      ∀ {b c d s t r x y z w f i w' e j J : ℤ},
+        B < b →
+          a < b →
+            b < c →
+              c < d →
+                0 ≤ s →
+                  0 ≤ t →
+                    0 ≤ r →
+                      s ^ 2 = a * c + n →
+                        t ^ 2 = b * c + n →
+                          r ^ 2 = a * b + n →
+                            c ≠ a + b + 2 * r →
+                              Dn.Growing.FixedSeed n a c s d x z w f i M →
+                                Dn.Growing.ReducedSeed n b c t d y z T w' e j (M + 2) →
+                                  Dn.Growing.EvenReduction n b c t d y z w' e j (M + 2) →
+                                    |J| ≤ Dn.Growing.translateBound n M →
+                                      w = w' + J * c →
+                                        c ∣ n ^ (M + 2) * (n * J + i - j) →
+                                          e = (n ^ (M + 2)) ^ 2 * a ∧ (J = 0 ∨ J ^ 2 = (n ^ (M + 2)) ^ 2)
+'Dn.Growing.middle_odd_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.middle_odd_separated {n a : ℤ} (hn : ¬Dn.Square n) (ha : 0 < a) (M : ℕ) :
+  ∃ B,
+    ∀ {b c d s t r x y z w f i w' e j J : ℤ},
+      B < b →
+        a < b →
+          b < c →
+            B * b < c →
+              0 ≤ s →
+                0 ≤ t →
+                  0 ≤ r →
+                    s ^ 2 = a * c + n →
+                      t ^ 2 = b * c + n →
+                        r ^ 2 = a * b + n →
+                          Dn.Growing.FixedSeed n a c s d x z w f i M →
+                            Dn.Growing.OddReduction n b c t d y z w' e j (M + 2) →
+                              |J| ≤ Dn.Growing.translateBound n M →
+                                w = w' + J * c → c ∣ n ^ (M + 2) * (n * J + i - j) → False
+'Dn.Growing.central_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.central_affine {n a : ℤ} (hn : ¬Dn.Square n) (ha : 0 < a) (M : ℕ) :
+  ∃ T B H,
+    8 ≤ T ∧
+      ∀ {b c d s t r x y z w f i w' e j J : ℤ},
+        B < b →
+          a < b →
+            b < c →
+              c < d →
+                0 ≤ s →
+                  0 ≤ t →
+                    0 ≤ r →
+                      s ^ 2 = a * c + n →
+                        t ^ 2 = b * c + n →
+                          r ^ 2 = a * b + n →
+                            c ≠ a + b + 2 * r →
+                              Dn.Growing.FixedSeed n a c s d x z w f i M →
+                                Dn.Growing.ReducedSeed n b c t d y z T w' e j (M + 2) →
+                                  Dn.Growing.EvenReduction n b c t d y z w' e j (M + 2) →
+                                    |J| ≤ Dn.Growing.translateBound n M →
+                                      w = w' + J * c →
+                                        c ∣ n ^ (M + 2) * (n * J + i - j) →
+                                          x ^ 2 = a * d + n →
+                                            y ^ 2 = b * d + n →
+                                              z ^ 2 = c * d + n →
+                                                c ^ 11 < d ^ 3 →
+                                                  ∃ D U V,
+                                                    D ≠ 0 ∧ U ≠ 0 ∧ |D| ≤ H ∧ |U| ≤ H ∧ |V| ≤ H ∧ D * s = U * b + V
+'Dn.Growing.fixed_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Growing.fixed_affine {n a D U : ℤ} (hn : n ≠ 0) (ha : 0 < a) (hD : D ≠ 0) (hU : U ≠ 0) (V : ℤ) :
+  let α := ↑U / (↑D * ↑a);
+  let β := (↑V * ↑a - ↑U * ↑n) / (↑D * ↑a);
+  ∃ B,
+    ∀ {b c r s t : ℤ},
+      B < b →
+        b < c →
+          0 ≤ r →
+            0 ≤ s →
+              0 ≤ t →
+                r ^ 2 = a * b + n →
+                  s ^ 2 = a * c + n →
+                    t ^ 2 = b * c + n →
+                      D * s = U * b + V →
+                        0 < α ∧
+                          ↑s = α * ↑r ^ 2 + β ∧
+                            ↑a * ↑t = ↑r * (↑s - α * ↑n / 2) ∧ β ^ 2 = ↑a ^ 2 + ↑n ∧ ↑n * α ^ 2 + 4 * α * β + 4 = 0
+'Dn.slice_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.slice_inputs {n : ℤ} (hn : ¬Dn.Square n) : Dn.SliceInputs n
+'Dn.First.unordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.First.unordered {n : ℤ} (hn : ∀ (t : ℤ), t ^ 2 ≠ n) :
+  {s | s.card = 4 ∧ (∀ x ∈ s, 0 < x) ∧ ∀ x ∈ s, ∀ y ∈ s, x ≠ y → ∃ t, t ^ 2 = x * y + n}.Finite
+'Dn.Second.unordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+Dn.Second.unordered {n : ℤ} (hn : ∀ (t : ℤ), t ^ 2 ≠ n) :
+  {s | s.card = 4 ∧ (∀ x ∈ s, 0 < x) ∧ ∀ x ∈ s, ∀ y ∈ s, x ≠ y → ∃ t, t ^ 2 = x * y + n}.Finite
+PASS Audit
+All 190 project modules passed.
+Checking the replay driver and replaying declarations in a fresh external environment.
+Excluded 2166 unsafe or partial runtime declarations from the replay environment.
+4279 safe nonpartial entries from 189 modules, including 3253 theorem entries.
+Replaying 4268 declarations after comparing 11 repeated equation lemmas.
+Kernel replay passed.
+Dn.First.finiteness_explicit uses #[propext, Quot.sound, Classical.choice]
+  verified dependencies #[Dn.First.problem_1_7d, Dn.theorem_eight, Dn.finite_slices, Dn.finite_bounded_third]
+  verified absent #[Dn.Second.problem_1_7d, Dn.Second.cases_proved, Dn.CubicFibers, Dn.First.Construction]
+Dn.Second.finiteness_explicit uses #[propext, Quot.sound, Classical.choice]
+  verified dependencies #[Dn.Second.problem_1_7d, Dn.Second.classify, Dn.Second.cases_proved, Dn.Second.no_independent, Dn.Second.relation_lower_bound, Dn.finite_slices, Dn.finite_bounded_third]
+  verified absent #[Dn.First.problem_1_7d, Dn.theorem_eight, Dn.polynomial_upper, Dn.Box.exclude, Dn.Box.sparse_order, Dn.Curve.sparse_order, Dn.CubicFibers, Dn.First.Construction]
+Replay and dependency checks passed.
+Exit status 0
