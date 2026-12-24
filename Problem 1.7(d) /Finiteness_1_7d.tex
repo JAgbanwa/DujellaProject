@@ -1,0 +1,3883 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{fancyhdr,xcolor}
+\definecolor{navy}{RGB}{19,54,76}
+\definecolor{teal}{RGB}{14,100,100}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navy}Diophantine quadruples}
+\fancyhead[R]{\small\color{teal}Problem 1.7(d)}
+\fancyfoot[C]{\small\thepage}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.2em}
+\setlength{\emergencystretch}{2em}
+\lefthyphenmin=3
+\righthyphenmin=3
+\raggedbottom
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\usepackage[bookmarksnumbered,colorlinks,linkcolor=teal,urlcolor=teal,
+ pdftitle={Finiteness of D(n)-quadruples, Problem 1.7(d)}]{hyperref}
+\setcounter{tocdepth}{1}
+\begin{document}
+\thispagestyle{plain}
+\noindent{\small\sffamily\bfseries\color{teal} PROBLEM 1.7(d) \quad / \quad REVISED RESEARCH DRAFT}\par
+\vspace{6pt}
+\noindent{\LARGE\bfseries\color{navy} Finiteness of \(D(n)\)-quadruples}\par
+\vspace{5pt}
+\noindent{\large Two proofs with a common bounded-index argument}\par
+\medskip
+\noindent\textcolor{teal}{\rule{\linewidth}{0.7pt}}
+\medskip
+
+Fix a nonsquare integer \(n\). A \(D(n)\)-quadruple is a set of four
+distinct positive integers for which each of the six pairwise products
+increased by \(n\) is an integer square. We include zero among the
+squares. Write the four entries in increasing order as \(a<b<c<d\).
+
+\paragraph{Main theorem.}
+For each fixed nonsquare \(n\), there are only finitely many
+\(D(n)\)-quadruples. Equivalently, writing \(D_{4,n}(N)\) for their
+number with \(d\le N\), we have
+\[
+             \boxed{\displaystyle\sup_{N\ge1}D_{4,n}(N)<\infty .}
+\]
+This is the qualitative question in A.~Dujella, \emph{Open problems
+on Diophantine \(m\)-tuples and elliptic curves}, dated 22 December
+2026, pp.~3--4. We do not use any proposed solution listed there.
+
+\paragraph{Proof strategy.}
+Consider a hypothetical sequence of distinct quadruples. The two
+estimates in the first proof put incompatible requirements on
+\(m=\log d/\log c\).
+\begin{enumerate}
+\item Sections 1--6 give the bounded-index argument with
+details of the preliminary gap estimates. Theorem~\ref{thm:super}
+shows that \(m\to\infty\) for nonsquare \(n\).
+\item Sections 7--8 address unbounded indices.
+Theorem~\ref{thm:pellpad} gives an upper bound on \(m\) for large \(c\),
+even allowing any fixed nonzero \(n\). Its proof uses only the five
+square roots attached to \(c,d\) and the eventual nonsquareness
+of \(ab\). It does not require the growth estimates of Sections 1--6.
+\end{enumerate}
+Sections 10--18 give a second proof after Theorem~\ref{thm:super}.
+It treats the two limiting directions separately and does not
+use Theorem~\ref{thm:pellpad}.
+
+\paragraph{The denominator issue.}
+The two reductions involve the norm-one algebraic numbers
+\[
+ u_0=\frac{(\sqrt{ac+n}+\sqrt{ac})^2}{n},\qquad
+ v_0=\frac{(\sqrt{bc+n}+\sqrt{bc})^2}{n}.
+\]
+Denominators of their powers can grow exponentially in \(m\).
+We build a polynomial in the two reduced coordinates using formal
+parameters \(R,S\) with actual values \(ac,bc\). We impose a high
+order of vanishing at the origin \emph{before} evaluating the
+parameters. This makes the Taylor coefficients at the actual point
+divisible, after clearing denominators, by high powers of \(c\).
+The resulting analytic function must vanish there to high order.
+A determinant argument, including a separate analysis on a possible
+algebraic curve through the point, rules out this multiplicity.
+
+\paragraph{Conventions.}
+Constants implicit in \(\ll,\ O\) may depend on \(n\)
+and on explicitly fixed parameters. For positive \(Y\to\infty\),
+\(X=Y^{o(1)}\) means \(\log X/\log Y\to0\) when \(X>0\).
+A bound \(X\ge Y^{k-o(1)}\) means
+\(\liminf\log X/\log Y\ge k\). All logarithms are natural.
+\clearpage
+
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\medskip
+\noindent\textcolor{teal}{\rule{\linewidth}{0.7pt}}
+\paragraph{Logical dependencies.}
+Sections 1--6 are common to both proofs. Section 7 records
+a local obstruction and elementary polynomial estimates. Only the
+polynomial estimates are required in Section 8. The first proof
+ends in Section 9. The second uses Sections 1--6 and the elementary
+estimates reproduced or recalled in Sections 10--11.
+
+\paragraph{Numbering.}
+We retain the labels of Theorems 7, 8, 18, 20 and 21.
+Results 12--16 of the earlier development are unnecessary and
+their numbers are left unused. Proposition 17 and Corollary 19
+are reduced to the statements actually needed here.
+
+\paragraph{Quantifiers.}
+The counting function is nondecreasing with integer values.
+It is bounded exactly when it is eventually constant, and every
+quadruple contributes for all \(N\ge d\).
+\clearpage
+\section{An elementary gap}
+
+\begin{lemma}\label{lem:gap}
+For fixed nonsquare \(n\), every quadruple with \(c\) sufficiently
+large satisfies \(d\gg_n a^2 c^3\).
+\end{lemma}
+\begin{proof}
+Put \(z=\sqrt{cd+n}\), \(v=\sqrt{d/c}\), and
+\(X_t=\sqrt{tc+n}\sqrt{td+n}-tz\) for \(t=a,b\). These \(X_t\) are
+integers. Squaring gives
+\begin{equation}\label{eq:gap}
+ 2zX_t=n(c+d-t)+(n^2-X_t^2)/t.
+\end{equation}
+If \(X_a=X_b=X\), subtraction gives \(X^2=n(ab+n)\). This is
+impossible if \(ab+n\ne0\). If \(ab+n=0\), then \(X=0\) and
+\eqref{eq:gap} gives \(c+d=a+b\), also impossible.
+Rationalizing gives
+\[
+ X_t=\frac{n(c+d-t+n/t)}
+ {\sqrt{(c+n/t)(d+n/t)}+z}=O_n(v).
+\]
+Since \(|X_b-X_a|\ge1\), subtracting \eqref{eq:gap} yields
+\begin{equation}\label{eq:crude}
+ cv\ll_n b+v^2/a .
+\end{equation}
+
+We show that \(v\to\infty\) whenever \(c\to\infty\).
+Otherwise take a subsequence with \(v\) bounded. By \eqref{eq:crude},
+\(b\asymp c\) on this subsequence. Put \(t=\sqrt{bc+n}\), \(y=\sqrt{bd+n}\).
+The integer \(E=n(b+c+d)+2bcd-2tyz\)
+is \(O(1/c)\) on that subsequence. Indeed, multiplying by its
+counterpart with \(+2tyz\) gives
+\(n^2((b+c-d)^2-4bc-4n)\), while that counterpart is of order \(c^3\).
+Thus \(E=0\) eventually, and \(2t>b\) for large \(c\), so the ordering forces \(d=b+c+2t\).
+Let \(r=\sqrt{ab+n},s=\sqrt{ac+n},x=\sqrt{ad+n}\).
+Then
+\[
+ x^2-(r+s)^2=2(at-rs)-n,\qquad
+ (rs)^2-(at)^2=n\{a(b+c-a)+n\}.
+\]
+As \(rs+at\gg ac\) here, the first difference is bounded.
+Since \(x+r+s\to\infty\), integrality gives \(x=r+s\).
+Substituting \(rs=at-n/2\) now gives
+\(a(b+c+t-a)+3n/4=0\), impossible as \(c\to\infty\).
+Hence \(b=o(cv)\). Absorbing \(b\) in \eqref{eq:crude} gives
+\(v\gg_n ac\), as claimed.
+\end{proof}
+\section{A lower bound when the second entry grows slowly}
+
+\begin{lemma}
+Fix a nonsquare integer \(n\). Along any sequence of \(D(n)\)-quadruples
+\(a<b<c<d\) with \(c\to\infty\) and \(b=c^{o(1)}\), one has
+\[
+ d\ge c^{9-o(1)}.
+\]
+\end{lemma}
+
+\begin{proof}
+Put \(v=\sqrt{d/c}\), \(z=\sqrt{cd+n}\), \(\delta=b-a\), and
+\[
+ X_t=\sqrt{tc+n}\sqrt{td+n}-tz\quad(t=a,b),\qquad
+ w=X_a,\quad h=X_b-X_a.
+\]
+These last three quantities are integers. The cubic gap
+\(d\gg_n a^2c^3\) gives \(v\gg_n c\).
+We will prove successively for \(m=1,2,3\) that
+\[
+ v\ge c^{m-o(1)}\quad\Longrightarrow\quad v\ge c^{m+1-o(1)}.
+\]
+All rational heights below are the maximum of the absolute numerator
+and positive denominator in lowest terms. A nonzero rational of height
+at most \(c^{o(1)}\) has absolute value at least \(c^{-o(1)}\).
+
+\medskip
+\noindent\textit{Rational approximations.}
+Write \(U=1/a\), \(V=1/b\), so \(0<V<U\le 1\). Define
+\[
+ g(u)=\frac{1}{1+\sqrt{1+u}},\qquad
+ F_0(Z)=\frac{1+\sqrt{1+V/Z}}{1+\sqrt{1+U/Z}}.
+\]
+We construct monic polynomials \(P,Q\in\mathbb Q[T]\) of degree \(m\)
+whose coefficients have heights at most \(c^{o(1)}\), satisfying
+\begin{align*}
+ Q(c)F_0(c/n)-P(c)
+   &=c^{-m-1}\bigl(\kappa+O(c^{-1+o(1)})\bigr),\\
+ Q(c)-P(c)&=\frac{n(U-V)}4 c^{m-1}+O(c^{m-2+o(1)}),
+\end{align*}
+where \(\kappa\ne0\) is rational of height at most \(c^{o(1)}\).
+
+For \(Z>0\) and \(x>y\ge0\), the substitution
+\(t=(x+y)/2+((x-y)/2)\cos\theta\) gives
+\[
+ \sqrt{(Z+x)(Z+y)}
+  =Z+\frac{x+y}{2}
+    -\frac1\pi\int_y^x\frac{\sqrt{(x-t)(t-y)}}{Z+t}\,dt .
+\]
+Rationalizing the denominator of \(F_0\) gives
+\[
+ UF_0(Z)=\sqrt{(Z+U)(Z+V)}-Z
+              +\sqrt{Z(Z+U)}-\sqrt{Z(Z+V)}.
+\]
+Thus for a positive measure \(\mu\) on \([-U,0]\),
+\[
+ F_0(Z)=1-\int_{-U}^{0}\frac{d\mu(s)}{Z-s}.
+\]
+Indeed, under \(s=-t\), its density for \(0<t<U\), multiplied by
+\(\pi U\), equals
+\[
+ \sqrt{(U-t)(t-V)_+}+\sqrt{(U-t)t}-\sqrt{(V-t)_+t}>0,
+ \qquad x_+=\max(x,0).
+\]
+The representation holds as a Laurent expansion at infinity, so it
+also applies at \(Z=c/n\) for negative \(n\) and large \(c\).
+The moments of every fixed order are rational of height at most
+\(c^{o(1)}\), by the binomial expansion of \(F_0\) and \(b=c^{o(1)}\).
+The total mass is \((U-V)/4\).
+
+Let \(q\) be the monic orthogonal polynomial of degree \(m\) for \(\mu\),
+and \(p\) the polynomial part of \(qF_0\). The moment matrix is positive
+definite because the density is positive on the whole open interval.
+Its fixed size and Cramer's rule show that the coefficients of \(p,q\)
+and the positive number \(J=\int q(s)^2\,d\mu(s)\) are rational of
+height at most \(c^{o(1)}\). Orthogonality gives
+\[
+ q(Z)F_0(Z)-p(Z)=-\int\frac{q(s)}{Z-s}\,d\mu(s)
+      =-JZ^{-m-1}+O\bigl(c^{o(1)}|Z|^{-m-2}\bigr)
+ \qquad (|Z|\ge 2).
+\]
+The error bound follows from \(|s|\le1\) and the coefficient bounds.
+Also \(p,q\) are coprime. Dividing by a common nonconstant rational
+polynomial would give a denominator of degree \(<m\) whose first
+\(m\) moments against \(\mu\) vanish, contradicting positive definiteness.
+Indeed for a common factor of degree \(h>0\), the error after division
+is \(O(|Z|^{-m-1-h})\) for fixed parameters as \(Z\to\infty\).
+The polynomial part is still the divided numerator and the
+coefficients of \(Z^{-1},\ldots,Z^{-m}\) are the negatives of
+the corresponding moments of the divided denominator.
+Taking \(Q(T)=n^m q(T/n)\), \(P(T)=n^m p(T/n)\) proves the stated
+expansions with \(\kappa=-n^{2m+1}J\). The second expansion follows
+from the coefficient of \(Z^{-1}\) in \(F_0\).
+
+\medskip
+\noindent\textit{An integer constraint.}
+Rationalizing the square roots yields
+\begin{align*}
+ X_t&=nv\,g\bigl(n/(tc)\bigr)+E_t,\\
+ E_t&=\frac{n}{v}\left[
+ \sqrt{1+\frac n{tc}}\,g\bigl(n/(td)\bigr)
+       -\frac tc g\bigl(n/(cd)\bigr)\right]\\
+ &=\frac{n}{2v}\left[1+\frac{n/(2t)-t}{c}
+                              +O(c^{-2+o(1)})\right].
+\end{align*}
+Since \(g(n/(ac))/g(n/(bc))=F_0(c/n)\), the rational number
+\(L=Q(c)X_a-P(c)X_b\) satisfies
+\[
+ \frac{2L}{n}
+ =\frac{v}{c^{m+1}}\bigl(\kappa+O(c^{-1+o(1)})\bigr)
+ +\frac{c^{m-1}}{v}
+ \left(\frac{\delta(4ab+3n)}{4ab}+O(c^{-1+o(1)})\right).
+\]
+Here the second coefficient is
+\(n(U-V)/4+n(U-V)/2+\delta\). It is at least \(\delta/4\)
+since \(ab+n\ge0\). The denominator of \(L\) is at most \(c^{o(1)}\).
+Assuming \(v\ge c^{m-o(1)}\), the second term is
+\(O(c^{-1+o(1)})\). Thus \(L\ne0\) implies \(v\ge c^{m+1-o(1)}\).
+
+\medskip
+\noindent\textit{Excluding exact equality.}
+Suppose \(L=0\) along a subsequence. The two nonzero leading
+coefficients in the last display give \(v=c^{m+o(1)}\).
+There is a rational \(\lambda\) with
+\[
+ X_a=\lambda P(c),\qquad X_b=\lambda Q(c).
+\]
+Since \(P(c)=c^m(1+O(c^{-1+o(1)}))\) and \(X_a\sim nv/2\),
+we have \(0<|\lambda|\le c^{o(1)}\) for large \(c\).
+Coprimality gives \(A P+B Q=1\) with \(A,B\in\mathbb Q[T]\)
+of degree less than \(m\). Solving this fixed linear system shows that
+their coefficients have heights at most \(c^{o(1)}\).
+Hence \(\lambda=A(c)X_a+B(c)X_b\) has denominator at most
+\(c^{o(1)}\), and therefore height at most \(c^{o(1)}\).
+
+Squaring the definition of \(X_t\) gives
+\[
+ 2zX_t=n(c+d-t)+(n^2-X_t^2)/t.
+\]
+Set \(W(T)=\lambda P(T)\), \(H(T)=\lambda(Q(T)-P(T))\), and define
+\begin{align*}
+ Z(T)&=\frac{\delta(W(T)^2-n(ab+n))-2aH(T)W(T)-aH(T)^2}
+                 {2abH(T)},\\
+ S(T)&=\frac{2Z(T)W(T)+an+(W(T)^2-n^2)/a}{n}.
+\end{align*}
+The expansion for \(Q-P\) shows \(H(c)\ne0\) for large \(c\).
+Subtracting the two squared identities now gives \(Z(c)=z\),
+and then \(S(c)=c+d\). Thus \(c\) is a zero of
+\[
+ G(T)=T(S(T)-T)-Z(T)^2+n.
+\]
+This rational function is nonzero. If \(Z\) is regular at zero, then
+\(G(0)=n-Z(0)^2\ne0\) since \(n\) is nonsquare. If \(Z\) has a pole
+there, \(Z^2\) has strictly higher pole order than \(TS\).
+After clearing denominators we obtain a nonzero integer polynomial of
+bounded degree and height at most \(c^{o(1)}\) with root \(c\).
+This contradicts the elementary polynomial root bound as \(c\to\infty\).
+The induction follows, giving \(v\ge c^{4-o(1)}\) and
+\(d=cv^2\ge c^{9-o(1)}\).
+\end{proof}
+\section{A polynomial bound for the third entry}
+
+\begin{theorem}\label{thm:third}
+There are positive constants \(C_n,K_n\) such that \(c\le C_n b^{K_n}\)
+in every \(D(n)\)-quadruple.
+\end{theorem}
+\begin{proof}
+If this fails, choose a sequence with \(c\to\infty\) and
+\(b=c^{o(1)}\). Write \(v=\sqrt{d/c}\), so the preceding lower bound
+gives \(v\ge c^{4-o(1)}\). We construct three simultaneous
+approximations, with estimates uniform in their order \(k\ge1\).
+
+Write \(u_0=0,u_1=n/a,u_2=n/b\), \(f_j=\sqrt{1+u_j/c}\).
+With \(D(T)=\prod_{j=0}^2(T-u_j)\), define rational numbers \(P_{ij}\)
+by
+\[
+ P_{ij} f_j =
+ \mathop{\rm Res}_{T=u_j}
+ \frac{c^k(1+T/c)^{k+1/2}}{(T-u_i)D(T)^k}\,dT,
+ \qquad 0\le i,j\le2 .
+\]
+The root is the branch positive on the real interval containing the
+three \(u_j\). Write \(e_l=k+\mathbf 1_{l=i}\). Expanding at \(u_j\)
+shows that \(P_{ij}\) is the sum over \(h+\sum_{l\ne j}h_l=e_j-1\)
+of the terms
+\[
+ \binom{k+1/2}{h}(c+u_j)^{k-h}
+ \prod_{l\ne j}\frac{(-1)^{h_l}\binom{e_l+h_l-1}{h_l}}
+ {(u_j-u_l)^{e_l+h_l}} .
+\]
+Each index is nonnegative. Put
+\(B=4ab\bigl(|n|(b-a)\bigr)^6\).
+The formulas show that \(B^kP_{ij}\) are integers. Indeed, the
+half-integer binomial has denominator dividing \(4^h\), as follows by
+expanding \((1+X)^k\sqrt{1+X}\). The reciprocal differences have
+denominators dividing \(|n|(b-a)\).
+Their total exponent is \(\sum_{l\ne j}(e_l+h_l)=3k-h\).
+The remaining power \((c+u_j)^{k-h}\) has denominator dividing
+\((ab)^k\).
+Since the reciprocal differences have size at most \(b^2\), the
+binomial coefficients and the number of terms are at most exponential
+in \(k\), and \(|u_j|\le |n|\), we get
+\[
+ |B^kP_{ij}|\le c^{(1+o(1))k}.
+\]
+On the circle \(|T|=c/2\), each \(|T-u_j|\ge c/4\) for large \(c\).
+The residue theorem consequently gives
+\[
+ \left| B^k\sum_{j=0}^2P_{ij} f_j\right|
+ \le (C B)^k c^{-2k}=c^{(-2+o(1))k}
+\]
+with an absolute constant \(C\).
+All the \(o(1)\) terms here are independent of \(k\).
+
+\paragraph{Invertibility.}
+A nonzero relation among the rows would give a nonzero polynomial
+\(A\) of degree at most two such that the differential with numerator
+\(c^k(1+T/c)^{k+1/2}A(T)\) and denominator \(D(T)^{k+1}\) has zero
+residues at all three points. Indeed the three polynomials
+\(D(T)/(T-u_i)\) are independent. Substitute \(T=S^2-c\).
+Up to a nonzero factor the resulting differential is
+\[
+ \frac{S^{2k+2}A(S^2-c)}{\prod_{j=0}^2(S^2-c-u_j)^{k+1}}\,dS.
+\]
+At either lift of a pole its residue vanishes, since changing the
+square root only reverses the sign. By partial fractions there is a
+rational primitive vanishing at infinity. It is odd since its derivative
+is even. Its denominator divides \(\prod_j(S^2-c-u_j)^k\).
+The derivative is \(O(S^{-4k})\) at infinity, so the numerator of the primitive has
+degree at most \(2k+1\). Yet the primitive vanishes to order at least
+\(2k+3\) at zero, a contradiction. Thus the matrix is invertible.
+
+\paragraph{The contradiction.}
+Use the integer vector
+\[
+ Q=ab\sqrt{cd+n},\qquad
+ P_1=b\sqrt{ac+n}\sqrt{ad+n},\qquad
+ P_2=a\sqrt{bc+n}\sqrt{bd+n},\qquad P_0=Q.
+\]
+Then \(Q\ll abcv\) and \(|Qf_j-P_j|\ll_n b^2/v\).
+For example \(P_1=ab\sqrt{cd}\,f_1\sqrt{1+n/(ad)}\), giving the bound
+by rationalization. At least one integer \(B^k\sum_j P_{ij}P_j\)
+is nonzero, whence
+\[
+ 1\le c^{1+o(1)}v\,c^{(-2+o(1))k}
+      +c^{(1+o(1))k}/v .
+\]
+Write \(\lambda=\log v/\log c\ge4-o(1)\).
+Choose \(k=\lfloor 4\lambda/5+3/10\rfloor\). Then
+\(k\le 0.8\lambda+0.3\) and \(k>0.8\lambda-0.7\).
+For \(3.9\le\lambda\le4.5\) we have \(k=3\).
+For \(\lambda\ge4.5\) we have
+\(2k-1-\lambda>0.6\lambda-2.4\).
+Thus both \(2k-1-\lambda\) and \(\lambda-k\) are at least
+\(0.05\lambda\) for \(\lambda\ge3.9\).
+The right side tends to zero, which is impossible.
+\end{proof}
+
+\begin{corollary}
+Every fixed pair of positive integers belongs to only finitely many
+\(D(n)\)-quadruples.
+\end{corollary}
+\begin{proof}
+The second smallest entry is bounded by the larger member of that pair.
+Theorem~\ref{thm:third} therefore bounds \(c\). For any fixed \(a,b,c\),
+the point
+\[
+ (X,Y)=\left(d,\sqrt{ad+n}\sqrt{bd+n}\sqrt{cd+n}\right)
+\]
+is integral on \(Y^2=(aX+n)(bX+n)(cX+n)\). The cubic has distinct
+roots since \(n\ne0\) and \(a,b,c\) are distinct. Its smooth projective
+model has genus one, so Siegel's theorem on integral points gives only
+finitely many such \(d\). This last step is qualitative.
+\end{proof}
+\section{A regular triple forces superpolynomial growth}
+
+\begin{theorem}
+Fix a nonsquare integer $n$ and a real number $M>0$.
+There are only finitely many $D(n)$-quadruples $a<b<c<d$ with
+\[
+ c=a+b+2\sqrt{ab+n},\qquad d\le c^M.
+\]
+\end{theorem}
+
+\begin{proof}
+Suppose there is a sequence of such quadruples with $b\to\infty$.
+Write
+\[
+ u=\sqrt a,\quad v=\sqrt b,\quad w=\sqrt c,\quad r=\sqrt{ab+n},
+ \qquad (x,y,z)=(\sqrt{ad+n},\sqrt{bd+n},\sqrt{cd+n}).
+\]
+We use the preceding bound $d\gg_n a^2c^3$.
+Since $c\asymp b$, the quantity $R=\sqrt{d/a}$ satisfies
+$R/b\to\infty$ and is bounded above by a fixed power of $b$.
+Passing to a subsequence, choose a fixed integer $m\ge2$ with
+\begin{equation}\label{eq:reg-window}
+ b^{m-1}=o(R),\qquad R=O(b^m).
+\end{equation}
+Indeed, take the least integer $m$ for which $R/b^m$ has a bounded
+subsequence, then restrict to that subsequence.
+All estimates below allow dependence on $m$ and $n$.
+
+\paragraph{Two forms with bounded denominators.}
+Set
+\[
+ t=w-v,\quad q=w+v,\quad H=b+r,\quad E=H-vw,\quad J=H+vw.
+\]
+Then $EJ=n$, $t^2=a+2E$ and $tq=c-b$.
+In particular $E\sim n/(2vw)$, $t\sim u$ and $w\sim u+v$.
+For $j\ge0$ write
+\[
+ C_j=\binom{2j}{j},\qquad e_j=(-1)^j C_j/2^j,
+ \qquad L_j=-a^j u+t\sum_{i=0}^j e_i a^{j-i} E^i.
+\]
+Define also
+\[
+ G_m=(c-b)L_{m-1}+e_m q E^m.
+\]
+Each expression is a linear form $F=\alpha u+\beta v+\gamma w$
+with coefficients in $2^{-m}\mathbb Z$ for $j\le m$.
+We always use the coefficients obtained by expanding and reducing
+$u^2=a$, $v^2=b$ and $w^2=c$.
+This convention can be implemented in the free rank-eight quotient
+by those three monic equations over \(\mathbb Q\). In particular all
+coefficient identities hold even if the numerical radicals are
+dependent. The terms involving \(E\) use only \(v,w\) and have odd
+total parity when multiplied by \(t\) or \(q\).
+Denote by $F^*$ the evaluation
+$\alpha x+\beta y+\gamma z$, so $2^m F^*\in\mathbb Z$.
+The identity
+\begin{equation}\label{eq:reg-combination}
+ aG_m-(c-b)L_m=-2e_m qE^{m+1}
+\end{equation}
+holds coefficient by coefficient since $t^2=a+2E$ and $tq=c-b$.
+
+For any such form we have the exact error formula
+\begin{equation}\label{eq:reg-error}
+ \Delta(F):=F^*-\frac zw F
+ =n\left(\frac{\alpha(c-a)}{cx+uwz}
+         +\frac{\beta(c-b)}{cy+vwz}\right).
+\end{equation}
+The two fractions, with the coefficients omitted, are
+asymptotic to $(1/u-u/c)/(2\sqrt d)$ and
+$(1/v-v/c)/(2\sqrt d)$, respectively.
+The latter is $O(u/(b\sqrt d))$.
+The coefficient of $v$ in $tE^j$ is
+$(tE^j-qJ^j)/(2v)$ and in $qE^j$ it is
+$(qE^j-tJ^j)/(2v)$, by substituting $-v$ for $v$.
+Thus for $L_m$ the two coefficients are $-a^m$ and $O(b^m)$.
+For $G_m$ they are $-(c-b)a^{m-1}$ and $O(kb^m)$,
+where $k=u/v\le1$.
+Since $c-b=tq=O(uv)$ and $m\ge2$, we have
+$(c-b)a^{m-2}\ll b^{m-1}$, and equation~\eqref{eq:reg-error} gives
+\[
+ |\Delta(L_m)|+|\Delta(G_m)|\ll b^{m-1}/R.
+\]
+
+The expansion of $u=t(1+2E/a)^{-1/2}$ gives, for fixed $j$,
+\begin{equation}\label{eq:reg-leading}
+ L_j\sim -e_{j+1}\frac{t E^{j+1}}a
+ \sim\frac{(-1)^j B_j n^{j+1}}{2\cdot4^j u(vw)^{j+1}},
+ \qquad B_j=\binom{2j+1}{j}.
+\end{equation}
+By \eqref{eq:reg-combination},
+$G_m=O(v/(a b^{m+1}))$.
+Consequently
+\[
+ |L_m^*|+|G_m^*|\ll
+ \frac{R}{k b^{m+1}}+\frac{b^{m-1}}{R}=o(1),
+\]
+because $k\ge b^{-1/2}$ and \eqref{eq:reg-window} holds.
+The bounded denominators now imply
+\begin{equation}\label{eq:reg-both}
+ L_m^*=G_m^*=(qE^{m+1})^*=0
+\end{equation}
+eventually, using \eqref{eq:reg-combination} for the last equality.
+
+\paragraph{Incompatible leading terms.}
+For $Q=qE^{m+1}$ we have $\alpha=0$ and
+$\beta\sim-t(2vw)^{m+1}/(2v)$.
+Substitute these and $Q\sim q(n/(2vw))^{m+1}$ into
+$0=(z/w)Q+\Delta(Q)$.
+Since $c-b=tq$, $t\sim u$ and $z/w\sim\sqrt d$, we obtain
+\begin{equation}\label{eq:reg-size}
+ \frac{n^m d}{4^m a(vw)^{2m}}=1+o(1).
+\end{equation}
+
+Here the two signed terms being compared are
+\[
+  \sqrt d\,q\left(\frac{n}{2vw}\right)^{m+1}(1+o(1)),
+  \qquad
+  -\frac{n\,t^2q(2vw)^{m+1}}{4v^2 c\sqrt d}(1+o(1)).
+\]
+Their sum vanishes. The comparison already contradicts \(n^m<0\).
+
+For $L_j$ we claim that for $1\le j\le m$,
+\begin{equation}\label{eq:reg-delta}
+ \Delta(L_j)=\frac{(-1)^{j+1} n u(vw)^{j-1}}{2\sqrt d}
+ (T_j+o(1)),
+ \quad T_1=3,\quad
+ T_j=-K T_{j-1}+(2+K/2) C_j\quad(j\ge2),
+\end{equation}
+where $K=k^2/(1+k)\in[0,1/2]$.
+Indeed $L_1=-au+(2b+3r)v+(a-2b-r)w$.
+In \eqref{eq:reg-error} its normalized leading term is
+\[
+ -\frac{c-a}{c}+\frac{(2b+3r)(c-b)}{cuv}
+ =\frac{-(1+2k)+(2+3k)(2+k)}{(1+k)^2}+o(1)=3+o(1).
+\]
+For the induction use $L_j=aL_{j-1}+e_j tE^j$.
+The first term contributes $-K T_{j-1}+o(1)$ after normalization,
+since $a/(vw)=K+o(1)$.
+For the second, the coefficient of $v$ in $tE^j$ is asymptotic to
+$-q(2vw)^j/(2v)$.
+Its normalized contribution, including $e_j$, is therefore
+\[
+ C_j\frac{q^2}{2vw}+o(1)=(2+K/2)C_j+o(1),
+\]
+as $c-b=tq$ and $t/u\to1$. This proves \eqref{eq:reg-delta}.
+
+Finally let $D_j=2C_j-T_j$. Then $D_1=1$, $D_2=0$ and
+\[
+ D_j=K\left(\frac{C_{j-1}}{j}-D_{j-1}\right)\quad(j\ge2).
+\]
+Induction gives $0\le D_j\le C_{j-1}/(2j)$ for $j\ge2$,
+using $C_{j-2}/(2(j-1))\le C_{j-1}/j$ for $j\ge3$.
+Hence
+\[
+ T_m-B_m=\frac{C_m}{m+1}-D_m
+ \ge\frac{C_m}{m+1}-\frac{C_{m-1}}{2m}>0
+\]
+uniformly in $k$.
+But $L_m^*=0$, \eqref{eq:reg-leading} and \eqref{eq:reg-delta} give
+\[
+ \frac{n^m d}{4^m a(vw)^{2m}}=\frac{T_m}{B_m}+o(1),
+\]
+contradicting \eqref{eq:reg-size}. This proves the theorem.
+\end{proof}
+\section{Descent when the smallest entry grows}
+
+\begin{theorem}
+Fix a nonsquare integer \(n\) and a real number \(M>0\).
+The smallest entry \(a\) is bounded in terms of \(n,M\) among
+\(D(n)\)-quadruples \(a<b<c<d\) with \(d\le c^M\).
+\end{theorem}
+
+\begin{proof}
+Suppose instead that \(a\to\infty\) along a sequence of such quadruples.
+We pass to subsequences as necessary.
+By the result on regular triples we may assume
+\(c\ne a+b+2\sqrt{ab+n}\).
+Put
+\[
+ r=\sqrt{ab+n},\qquad s_p=\sqrt{pc+n},\qquad
+ x_p=\sqrt{pd+n}\quad(p=a,b),\qquad z=\sqrt{cd+n}.
+\]
+Define
+\[
+ E=a+b+c+\frac2n(abc-rs_a s_b),\qquad
+ E_+=a+b+c+\frac2n(abc+rs_a s_b).
+\]
+Since \(EE_+=(c-a-b)^2-4(ab+n)\) and
+\(|E_+|\asymp abc\), we have \(E=O(c/(ab))\).
+The smaller root \(a+b-2r\) is below \(b\) for large \(a\).
+Thus \(E\ne0\), and \(nE\in\mathbb Z\) implies \(c\gg ab\).
+Consequently \(b=o(c)\) and
+\begin{equation}\label{eq:seq-defect}
+ |E|\asymp c/(ab).
+\end{equation}
+All implicit constants may depend on \(n,M\).
+
+All rational sequences here with a common denominator bound \(B\)
+take values in \((1/B!)\mathbb Z\). By discreteness, any such sequence tending
+to zero vanishes eventually.
+In this proof \(U\equiv V\pmod{c^j}\) means that
+\((U-V)/c^j\) has bounded denominator, and likewise for other moduli.
+This convention allows multiplication by any rational sequence of
+bounded denominators. All congruences below can equivalently be read
+after clearing a fixed common denominator.
+In particular if \(|E|\to\infty\), \(Y\) is bounded and
+\(Y/E\) has bounded denominator, then \(Y=0\) eventually.
+
+\paragraph{Reducing an extension of a pair.}
+For either \(p=a\) or \(p=b\), put \(s=s_p\) and
+\[
+ T=\frac1{\sqrt n}\begin{pmatrix}s&p\\ c&s\end{pmatrix},\qquad
+ \rho=\frac{s+\sqrt{pc}}{\sqrt{|n|}}.
+\]
+We may use a complex square root if \(n<0\).
+Write \((U_j,W_j)^{\mathsf T}=T^{-j}(x_p,z)^{\mathsf T}\).
+The matrix preserves \(cU^2-pW^2=n(c-p)\).
+For bounded \(j\ge0\), the quantities
+\[
+ e_j=\frac{W_j^2-n}{c}=\frac{U_j^2-n}{p}
+\]
+are rational with bounded denominators. Indeed \(e_0=d\) and
+\[
+ e_{j+1}=p+c+e_j+\frac2n(pc e_j-s U_jW_j).
+\]
+The product \(U_jW_j\) has bounded denominators by the matrix formula.
+
+We claim that one of two alternatives holds along a subsequence.
+Either there is a bounded positive even index \(j\) with \(W_j=o(c)\),
+or there is a bounded positive odd index \(j\) with \(e_j=0\).
+To see this, write
+\[
+ A=\frac{z+\sqrt{c/p}\,x_p}{2},\qquad
+ B=\frac{z-\sqrt{c/p}\,x_p}{2}.
+\]
+Then \(A\asymp\sqrt{cd}\), \(AB=n(1-c/p)/4\), and diagonalization gives
+\[
+ |W_j|\le A\rho^{-j}+|B|\rho^j.
+\]
+Choose the smallest nonnegative even \(j\) with \(A\rho^{-j}\le c\).
+It is positive since \(d\gg_n a^2c^3\), and it is bounded in
+terms of \(M,n\), since \(d\le c^M\) and \(\rho\asymp\sqrt{pc}\).
+By minimality \(A\rho^{-j}>c/\rho^2\).
+Thus \(X=A\rho^{-j}\gg1/p\), \(Y=|B|\rho^j\ll c\), and
+\(XY\asymp c/p\). If \(X,Y=o(c)\), the first alternative holds.
+If \(X\asymp c\), then \(|W_{j+1}|\ll\sqrt{c/p}\).
+If \(Y\asymp c\), the same estimate holds for \(|W_{j-1}|\).
+In each case the corresponding odd \(e_{j\pm1}\) is \(O(1/p)\),
+so it vanishes. This proves the claim.
+
+We refer to the entry at the chosen index as the reduced entry or seed.
+In the even alternative this entry \(e=e_j\) is \(o(c)\).
+It is eventually positive and bounded away from zero, since
+\(W_j\) is rational and \(n\) is a nonsquare, so \(e\ne0\).
+A negative \(e\) of bounded denominator would give \(ce+n<0\)
+for large \(c\).
+Writing \(w=\sqrt{ce+n}\), \(u=\sqrt{pe+n}\), the matrix formula gives
+\begin{equation}\label{eq:seq-even}
+ \pm z\equiv w+\frac{2c}{n}(k^2p w+k s u)\pmod{c^2},
+\end{equation}
+where \(k\) is a fixed nonzero signed integer with \(2|k|=j\).
+Indeed the sign of \(U_j\) relative to \(W_j\) determines the sign of \(k\).
+If \(U_j=0\) either sign works, a convention also used in Section 6.
+The diagonal term of \(T^{2|k|}\) is \(1+2k^2pc/n\) modulo \(c^2\)
+and its lower left term is \(2|k|cs/n\) modulo \(c^2\).
+
+In the odd alternative \(j=2k+1\), both reduced coordinates are
+\(\pm\sqrt n\). Expanding \(T^{2k+1}\) gives
+\begin{equation}\label{eq:seq-odd}
+ \pm z\equiv s+\frac{2c}{n}k(k+1)p s+\sigma(2k+1)c
+ \pmod{c^2},\qquad \sigma\in\{1,-1\}.
+\end{equation}
+Here \(k\ge0\) is fixed. These expansions follow directly from the
+binomial theorem using \(s^2=pc+n\).
+More explicitly put
+\(L=\left(\begin{smallmatrix}0&p\\ c&0\end{smallmatrix}\right)\).
+Then \(L^2=pcI\). Modulo \(c^2\) only the zeroth and second
+powers contribute on the diagonal, and only the first power
+contributes below it. The respective first-order diagonal
+coefficients in \(pc/n\) are
+\(|k|+\binom{2|k|}{2}=2k^2\) and
+\(k+\binom{2k+1}{2}=2k(k+1)\), after including the odd seed.
+
+\paragraph{Two even indices.}
+For \(p=a,b\), the two positive reduced square roots \(w\) are
+\(o(c)\) and are congruent up to sign modulo \(c\).
+They must coincide, with matching signs in \eqref{eq:seq-even}.
+Thus the reduced entry \(e\) is common to the two pairs.
+It differs from \(a,b\), because \(v^2+n\) cannot be a rational square
+for an integer \(v\to\infty\) and fixed nonzero \(n\).
+The four numbers \(a,b,e,c\) and all their pairwise square roots
+of products plus \(n\) have bounded denominators.
+Clearing them by a fixed positive integer \(D\) gives a
+\(D\bigl(D^2 n\bigr)\)-quadruple of integers.
+The cubic gap applied to it yields
+\[
+ c\gg\max(b,e)^3.
+\]
+Let \(k,l\) denote the two signed indices and put
+\[
+ F(v)=\sqrt{\frac{(vc+n)(ve+n)}{ce+n}}.
+\]
+Subtracting \eqref{eq:seq-even} for the two pairs gives
+\begin{equation}\label{eq:seq-common}
+ (k^2a-l^2b)+k F(a)-l F(b)=Jc/w,
+\end{equation}
+where \(J\) has bounded denominators. Indeed before division by \(w\)
+the left side multiplied by \(w\) belongs to \(c\) times a fixed
+rational lattice. Also
+\(J=O(b\sqrt{e/c})=O(1)\), so we can take \(J\) fixed.
+
+If \(e\to\infty\), expansion for \(v=a,b\) gives
+\[
+ F(v)=v+\frac{n}{2e}+o(1/e).
+\]
+Indeed, expand the square root of
+\((1+n/(vc))(1+n/(ve))/(1+n/(ce))\) and use \(v,e=o(c)\).
+The errors after the displayed \(n/(2e)\) are
+\(O_n(1/c+v/(ce)+1/(ve^2))\), also for a fixed positive \(v\).
+Multiplying \eqref{eq:seq-common} by \(e\), using \(ce=w^2-n\),
+and using discreteness to remove an error tending to zero gives the exact equality
+\[
+ Jw=k(k+1)ae-l(l+1)be+(k-l)n/2.
+\]
+Squaring modulo \(e\) yields \(J^2n=(k-l)^2n^2/4\)
+because \(e\to\infty\). Nonsquareness gives \(J=0\) and \(k=l\).
+
+If \(e\) is bounded, take it fixed. Now \(J=0\) since
+\(b\sqrt{e/c}\to0\). For \(v=a,b\) the expansion is
+\[
+ F(v)=v+\frac{n}{2e}-\frac{n^2}{8ve^2}
+          +O(1/v^2+v/c).
+\]
+By discreteness, \eqref{eq:seq-common} gives
+\[
+ k(k+1)a-l(l+1)b=(l-k)n/(2e).
+\]
+Subtracting these leading terms in \eqref{eq:seq-common} yields
+\(k/a-l/b=o(1/a)\), whence \(b/a\to l/k\).
+Combining the two relations gives
+\(k^2(k+1)=l^2(l+1)\), so \(k=l\) by strict increase of
+\(j^2(j+1)\) on the nonzero integers.
+
+In both cases \(k=l=-1\) since \(a\ne b\).
+Hence \(F(a)-a=F(b)-b=L\in\mathbb Q\).
+The quadratic in \(v\)
+\[
+ (ce+n)(v+L)^2-(vc+n)(ve+n)
+\]
+has leading coefficient \(n\) and roots \(a,b\).
+Its constant term gives \(L^2(ce+n)=n(ab+n)\), forcing
+\(n=(Lw/r)^2\), a contradiction.
+
+\paragraph{An odd index.}
+Since \(s_a,s_b=o(c)\) and \(s_a\ne s_b\),
+\eqref{eq:seq-odd} cannot hold for both pairs.
+Let \(p\) denote the entry with odd index and \(q\) the other entry.
+Write \(s=s_p\), \(t=s_q\), \(P=k(k+1)\) for the odd index \(2k+1\),
+and \(l\ne0\) for the signed even index in \eqref{eq:seq-even}.
+Reduction modulo \(c\) forces the even square root \(w\) to be \(s\)
+and hence the even entry to be \(p\). Subtracting the congruences gives
+\begin{equation}\label{eq:seq-mix}
+ (Pp-l^2 q)s-ltr+\frac{n\sigma(2k+1)}2=Jc
+\end{equation}
+with \(J\) of bounded denominators, possibly unbounded in magnitude.
+Multiplying by \(s\) and using
+\(str=pqc+n(p+q+c-E)/2\) gives
+\begin{equation}\label{eq:seq-linear}
+ lE=(l-2P)p+l(2l+1)q-\sigma(2k+1)s .
+\end{equation}
+Indeed this holds first modulo \(c\), and all terms are \(o(c)\).
+
+We also have
+\[
+ \frac{tr}{s}=q\sqrt{\frac{(1+n/(qc))(1+n/(pq))}{1+n/(pc)}}
+ =q+\frac{n}{2p}+o(1/p).
+\]
+The discarded terms here are \(O_n(1/c+q/(pc)+1/(p^2q))\),
+which are \(o(1/p)\). Since \(J/s=O((p+q)/c)=o(1)\) and \(p/s=o(1)\),
+multiplying \eqref{eq:seq-mix} by \(p/s\) yields by discreteness
+\begin{equation}\label{eq:seq-J}
+ Js=Pp^2-l(l+1)pq-ln/2 .
+\end{equation}
+Here \(Jpc/s=Js-nJ/s\), so the difference of the two sides of
+the displayed equality has bounded denominator and tends to zero.
+If \(J=0\), dividing the equality by \(p\) would make
+\(ln/(2p)\) a nonzero sequence of bounded denominator tending
+to zero. Hence \(J\ne0\) eventually.
+
+As \(p=o(s)\), there are three possibilities after passing to a subsequence.
+If \(q=o(s)\), then \eqref{eq:seq-linear} gives \(|E|\asymp s\).
+By \eqref{eq:seq-defect} and \(s^2=pc+n\), this means
+\(c\asymp p^3q^2\). But \eqref{eq:seq-mix} now gives
+\(J=O((p+q)\sqrt{p/c})=o(1)\), a contradiction.
+If \(s=o(q)\), then \(|E|\asymp q\) since \(l(2l+1)\ne0\).
+It follows that \(c\asymp pq^2\) and \(s\asymp pq\), again impossible.
+
+Finally let \(s\asymp q\). Then \(q\asymp p^2|E|\) by
+\eqref{eq:seq-defect}. Write \eqref{eq:seq-linear} as
+\(s=Aq+Bp+CE\), with \(A,B,C\) fixed rationals and \(A\ne0\).
+Substitution in \eqref{eq:seq-J} gives
+\[
+ \left(J+\frac{l(l+1)p}{A}\right)s
+  =C_1p^2+C_2pE-ln/2
+\]
+for fixed rational \(C_1,C_2\).
+The parenthesis is \(O(1/|E|+1/p)\) and has bounded denominators.
+It cannot vanish by reduction modulo \(p\).
+Thus \(E\) is bounded, and both \(E\) and the parenthesis may be
+taken constant. It follows that \(s\) is a fixed polynomial in \(p\)
+over \(\mathbb Q\). Its constant term \(s_0\) satisfies \(s_0^2=n\)
+by reducing \(s^2=pc+n\) modulo \(p\) and letting \(p\to\infty\).
+This final contradiction proves the theorem.
+\end{proof}
+\section{Descent when the smallest entry stays fixed}
+
+\begin{theorem}\label{thm:super}
+Fix a nonsquare integer \(n\). For every real \(M>0\), there are
+only finitely many \(D(n)\)-quadruples with \(d\le c^M\).
+\end{theorem}
+\begin{proof}
+Suppose infinitely many exist. By the preceding theorem we may fix \(a\).
+We have \(c\to\infty\) after passage to a subsequence since
+\(d\le c^M\), and then \(b\to\infty\) by Theorem~\ref{thm:third}.
+Again we exclude the regular case by the theorem on regular triples.
+Use the notation of the preceding descent, now writing
+\[
+ s=\sqrt{ac+n},\qquad t=\sqrt{bc+n},\qquad r=\sqrt{ab+n}.
+\]
+All congruences use the same bounded-denominator convention.
+Passing to a subsequence we may suppose \(\sqrt{b/c}\to K\in[0,1]\).
+
+\paragraph{The ratio of the two middle entries.}
+Put \(h=rs-at\). Two exact identities are
+\[
+ h=\frac{n(a(b+c-a)+n)}{rs+at},\qquad
+ n(r^2+s^2)-2hrs+h^2-n^2-a^2 n=0.
+\]
+If \(K>0\), then the integer \(h\) tends to \(n(K+1/K)/2\)
+and is eventually equal to that value.
+If \(K=1\), this gives \(s-r=a\), the excluded regular case.
+Thus \(K<1\). If \(K>0\) is rational, the identity
+\[
+ n(r-Ks)(r-s/K)=n^2+a^2 n-h^2
+\]
+forces \(r=Ks\) eventually by discreteness. Substitution yields
+\[
+ n=\left(\frac{2aK}{1-K^2}\right)^2,
+\]
+contrary to nonsquareness. Thus a positive \(K\) must be irrational,
+quadratic over \(\mathbb Q\) with conjugate \(1/K\).
+
+\paragraph{The reduced coordinates.}
+For \((b,c)\) the preceding reduction applies without change, since
+\(b\to\infty\) and \(c-b\asymp c\). In the even case write
+\(w=\sqrt{ce+n}=o(c)\) for its positive reduced coordinate.
+In the odd case put \(w=t\). Both give \(\pm z\equiv w\bmod c\).
+
+For \((a,c)\) choose the same smallest even index as in the
+reduction, giving \(W=O(c)\) and \(U^2=af+n,\ W^2=cf+n\)
+with bounded denominators. Here we retain the even index even when
+\(W\) is of order \(c\). Up to simultaneously changing signs,
+\[
+ W=w+J_0 c
+\]
+for a fixed rational \(J_0\), since \(W\equiv\pm z\bmod c\)
+and \(w=O(c)\). The quotient \((W-w)/c\) is bounded with bounded
+denominator even when \(w\asymp c\). All indices and choices
+of signs can be fixed on a subsequence.
+
+We record the exact size formula behind the comparisons below.
+If an even reduction for \((p,c)\) has signed coordinates \(U,W\)
+and index \(2j>0\), then, up to sign,
+\[
+ z=\frac{W+\sqrt{c/p}\,U}{2}
+          \left(\frac{s_p+\sqrt{pc}}{\sqrt n}\right)^{2j}
+   +\frac{W-\sqrt{c/p}\,U}{2}
+          \left(\frac{s_p-\sqrt{pc}}{\sqrt n}\right)^{2j}.
+\]
+Here \(s_p=\sqrt{pc+n}\). This follows by diagonalizing the matrix
+in the preceding section. The two coefficients have product
+\(n(1-c/p)/4\). For an odd index \(2j+1\) the same formula uses
+that exponent and \(U=\pm\sqrt n,\ W=\sqrt n\).
+In taking absolute values, the two bases have magnitudes
+\(\rho\sim2\sqrt{pc/|n|}\) and \(\rho^{-1}\), respectively.
+We also use \(z/\sqrt c\sim\sqrt d\).
+
+\paragraph{A useful consequence when \(w=o(c)\).}
+If \(J_0\ne0\), choose the sign of \(U\) for this calculation so that
+\(U\) has the sign of \(W\). From \(U^2-aW^2/c=n(1-a/c)\),
+\[
+ V=U-J_0s=\sqrt{a/c}\,w+O(c^{-1/2}).
+\]
+Writing \(w^2=ce+n\) (with \(e=b\) if \(w=t\)), we have
+\(V^2-ae=o(1)\), so \(V^2=ae\) exactly by discreteness.
+Also
+\[
+ (sV-aw)(sV+aw)=an(e-a).
+\]
+As \(e=o(c)\) is positive and bounded below, the difference
+\(sV-aw=O(\sqrt{e/c}+1/\sqrt{ce})\) vanishes by discreteness.
+Consequently \(e=a\), \(w=s\) and \(V=a\).
+Now \(U=a+J_0s\) for the temporary sign choice,
+\(W=s+J_0c\), and \(f=a+2J_0s+J_0^2 c\).
+Thus \(U^2-af=J_0^2n=n\), giving \(J_0^2=1\).
+Thus the reduced coordinates, up to signs, are \(s\pm c\) and
+\(a\pm s\). They come from an odd reduction to zero, possibly after
+changing the index by one. Indeed
+\(T(\sigma\sqrt n,\sqrt n)^{\mathsf T}=(a+\sigma s,s+\sigma c)^{\mathsf T}\)
+and \(T^{-1}(-\sigma\sqrt n,\sqrt n)^{\mathsf T}
+=(-a-\sigma s,s+\sigma c)^{\mathsf T}\), for \(\sigma=\pm1\).
+The orientation of \(U\) before the sign choice just interchanges
+these two possibilities.
+
+\paragraph{When the reduction for \((b,c)\) is odd.}
+First let \(K=0\). Then \(w=t=o(c)\) and \(e=b\ne a\), so
+\(J_0=0\). The odd and even indices are mixed with \(p=b,q=a\)
+in the notation of \eqref{eq:seq-mix}, and the even seed is \(b\).
+Here \(|E|\asymp c/b=o(c)\), by \(EE_+=(c-a-b)^2-4(ab+n)\).
+In particular \eqref{eq:seq-linear} still holds because all terms
+are \(o(c)\). Since \(t\gg b\) with \(t/b\to\infty\), it yields
+\(|E|\asymp t\), so \(c\asymp b^3\). In \eqref{eq:seq-mix}
+this gives \(J=O(1)\). Also
+\[
+ \frac{sr}{t}=a+\frac{n}{2b}+O(b^{-2}+c^{-1}).
+\]
+Multiplying \eqref{eq:seq-mix} by \(b/t\) as before yields
+\(Jt=Pb^2-l(l+1)ba-ln/2\) exactly.
+Thus \(J\ne0\) and can be fixed. This makes \(t\) a rational polynomial
+in \(b\), impossible since \(t^2=bc+n\) would make its constant term
+a rational square root of \(n\).
+
+Now let \(0<K<1\), so \(W=t+J_0c\).
+Since \(K\) is irrational, \(K+J_0\ne0\).
+Taking the sign of \(U\) to match \(W\),
+we have \(U-(r+J_0s)=O(c^{-1/2})\) by rationalizing each square root.
+Thus \(U=r+J_0s\). Squaring gives \(J_0(2h+J_0n)=0\), so
+\(|K+J_0|\) is \(K\) or \(K^{-1}\).
+The temporary sign choice is now undone. In the exact size formula,
+if \(C_+,C_-\) are the two coefficients for the pair \((a,c)\),
+the larger in absolute value has magnitude \(\sim |K+J_0|c\).
+The other has magnitude \(\sim |n|/(4a|K+J_0|)\) by their
+product. Even when the latter multiplies the growing power,
+the ratio of the decaying term to the growing one is
+\(O(cF^{-2i})=o(1)\), with \(F,i\) as below.
+
+Write \(2j+1\) for the odd index of \((b,c)\). Necessarily \(j\ge1\)
+by the cubic gap. The size formula gives, for some \(\sigma=\pm1\),
+\[
+ \sqrt d\sim(1+\sigma K)\sqrt c
+                   \left(\frac{4K^2c^2}{|n|}\right)^j .
+\]
+For \((a,c)\), let \(2i\) denote the even index and
+\(F=4ac/|n|\). If the two original reduced coordinates have the
+same sign, the formula gives \(\sqrt d\sim |K+J_0|\sqrt c\, F^i\).
+With opposite signs, using the product of the coefficients gives
+\(\sqrt d\sim |K+J_0|^{-1}\sqrt c\,F^{i-1}\).
+Comparing exponents and then constants yields
+\begin{equation}\label{eq:fixed-odd}
+ K^\epsilon=(1+\sigma K)
+                \left(\frac{K^2|n|}{4a^2}\right)^j,
+ \qquad \epsilon\in\{1,-1\}.
+\end{equation}
+Dividing this by its conjugate gives
+\(K^{2\epsilon-4j}=\sigma K\), impossible since \(0<K<1\)
+and \(2\epsilon-4j\) is even.
+
+\paragraph{When the reduction for \((b,c)\) is even.}
+Now \(w=o(c)\). If \(J_0=0\) and \(e\ne a\), we have a common
+seed \(e\) distinct from \(a,b\), since \(b^2+n\) cannot be a square
+for large \(b\). As in the preceding section, \(c\gg\max(b,e)^3\).
+For \(e\to\infty\) the proof using \eqref{eq:seq-common} works
+unchanged, since \(F(a)=a+n/(2e)+o(1/e)\) also for fixed \(a\).
+If \(e\) is bounded, take it fixed. Then \(J=0\) in
+\eqref{eq:seq-common} and
+\[
+ F(a)=\sqrt{a(ae+n)/e}+O(1/c),\qquad
+ F(b)=b+\frac{n}{2e}-\frac{n^2}{8be^2}+O(b^{-2}).
+\]
+Here \(F(v)\) denotes the function in \eqref{eq:seq-common}.
+The coefficient of \(b\) forces \(l=-1\), and after the constant
+terms agree the nonzero term of order \(1/b\) gives a contradiction.
+
+We are left with \(e=a\), so \(w=s\). For the pair \((a,c)\)
+there are two possibilities. The index is odd, say \(2k+1\), with
+zero seed, or the index is even with seed \(a\), say signed index \(k\)
+and length \(2|k|\). The latter requires \(u_0=\sqrt{a^2+n}\) rational.
+Define
+\[
+ (A,B)=
+ \begin{cases}
+ (k(k+1)a,\ \sigma(2k+1)n/2) &\text{for an odd index},\\
+ (k^2a+ku_0,\ 0)&\text{for an even index}.
+ \end{cases}
+\]
+Write \(l\ne0\) for the signed even index on \((b,c)\).
+The congruences \eqref{eq:seq-even} and \eqref{eq:seq-odd}, with
+matching signs since \(s=o(c)\), give
+\begin{equation}\label{eq:fixed-central}
+ Jc=(A-l^2b)s-ltr+B
+\end{equation}
+for \(J\) of bounded denominator. As before, multiplication by \(s\)
+gives
+\begin{equation}\label{eq:fixed-secondary}
+ l E\equiv la-2A+l(2l+1)b-2Bs/n\pmod c .
+\end{equation}
+Using \(F=4ac/|n|\) again, the size formulas for \((a,c)\) become
+\begin{equation}\label{eq:fixed-asize}
+ d\sim
+ \begin{cases}
+ c F^{2k} &\text{for an odd index},\\
+ \dfrac{(a+\operatorname{sgn}(k)u_0)^2}{4a}F^{2|k|}
+ &\text{for an even index}.
+ \end{cases}
+\end{equation}
+The leading coefficients are nonzero since \(n\ne0\).
+For the pair \((b,c)\) let \(L=|l|\) and \(G=4bc/|n|\).
+The leading coefficient in the formula for \(z\) is
+\((s+\operatorname{sgn}(l)\sqrt{c/b}\,r)/2\).
+Rationalizing for \(l<0\) gives
+\begin{equation}\label{eq:fixed-bsize}
+ d\sim
+ \begin{cases}
+ a G^{2L}&l>0,\\
+ \dfrac{n^2(1-b/c)^2}{16ab^2} G^{2L}&l<0.
+ \end{cases}
+\end{equation}
+Indeed for \(l<0\) the growing coefficient before division by
+\(\sqrt c\) has magnitude asymptotic to
+\(|n|(c/b-1)/(4\sqrt{ac})\) by the product formula. The other
+coefficient is \(O(\sqrt c)\), so the decaying term is negligible
+by \(O(bG^{-2L})=o(1)\), using \(1-b/c\gg1\).
+In particular \(l=-1\) gives \(d=O(c^2)\), impossible by the cubic gap.
+
+\paragraph{Comparable middle entries.}
+Suppose \(K>0\). Then \(E=O(1)\). Dividing
+\eqref{eq:fixed-secondary} by \(c\) shows that \(K^2\) is rational,
+since the difference after division has bounded denominator and
+converges. As \(K+1/K=2h/n\), \(K\) itself is rational.
+This contradicts the irrationality already proved for \(K>0\).
+
+\paragraph{Separated middle entries.}
+Finally \(K=0\), so \(|E|\asymp c/b=o(c)\).
+The congruence \eqref{eq:fixed-secondary} is an equality.
+It follows that \(b\asymp s\). If \(b=o(s)\), then \(|E|\asymp c/b\)
+is larger in order than \(s\), whereas if \(s=o(b)\), then
+\(|E|=o(b)\) contradicts the nonzero coefficient \(l(2l+1)\).
+Thus \(J=O(1)\) in \eqref{eq:fixed-central}, and can be fixed.
+Since \(tr/s=b+n/(2a)+o(1)\), multiplying
+\eqref{eq:fixed-central} by \(a/s\) gives exactly
+\begin{equation}\label{eq:fixed-affine}
+ Js=Aa-l(l+1)ab-ln/2.
+\end{equation}
+In particular \(J\ne0\) since \(l\ne0,-1\). We obtain
+\(s=\alpha r^2+\beta\) with fixed rationals \(\alpha>0,\beta\).
+The relation
+\[
+ (at)^2=(r^2-n)(s^2-n)+a^2n
+\]
+gives \(at=r(s-\alpha n/2)+O(1/r)\) by expansion, hence equality
+by discreteness. For clarity, subtracting
+\(r^2(s-\alpha n/2)^2\) from \((at)^2\) gives
+\[
+ n(a^2+n-\beta^2)-\frac n4
+       (4+4\alpha\beta+n\alpha^2)r^2 .
+\]
+This is \(O(r^2)\) while the sum of the two positive square roots
+is of order \(r^3\), justifying the stated error.
+Comparing coefficients after squaring, using the
+infinitely many distinct \(r\), gives
+\[
+ \beta^2=a^2+n,\qquad n\alpha^2+4\alpha\beta+4=0,\qquad
+ \frac{\beta}{\alpha}=-\frac{Aa}{l(l+1)}
+                      -\frac{(2l+1)n}{2(l+1)} ,
+\]
+where the last equality follows from \eqref{eq:fixed-affine} by
+substituting \(ab=r^2-n\).
+Consequently \(\alpha=-2/(\beta+\epsilon a)\) for some
+\(\epsilon=\pm1\). Put
+\[
+ T_0=\beta/a,\qquad
+ P=|T_0+\epsilon|/2,\qquad Q=|T_0-\epsilon|/2 .
+\]
+These positive rationals have the same reduced denominator and
+either sum to one or differ by one. Also \(b/s\to P\),
+\(|n|/(4a^2)=PQ\), and \(G/F^{3/2}\to P\sqrt{PQ}\).
+
+In units of \(a\), formula \eqref{eq:fixed-bsize} now reads
+\[
+ \frac da \sim P^{3L-\delta}Q^{L+\delta}F^{3L-\delta},
+ \qquad \delta=\begin{cases}0&l>0,\\1&l<0.\end{cases}
+\]
+In the same units, \eqref{eq:fixed-asize} has coefficient \(PQ\) and
+exponent \(2k+1\) in the odd case, or coefficient \(P^2\) or \(Q^2\)
+and exponent \(2|k|\) in the even case.
+Powers of \(F\) and leading coefficients must both agree.
+In the odd case this gives \(P^{3L-\delta-1}Q^{L+\delta-1}=1\).
+In the even case \(L\ge2\) by parity and the exclusion of \(l=-1\).
+Dividing by \(P^2\) or \(Q^2\) again gives \(P^iQ^j=1\)
+with \(i>0\), \(j\ge0\). In all cases a common reduced denominator
+must be one, since it is coprime to the numerators. Now \(P=1\)
+since \(i>0\). The sum or difference condition with \(Q>0\)
+forces \(Q=2\), whence \(j=0\).
+As \(\alpha>0\), this forces \(T_0=-3\), \(\epsilon=1\),
+\(n=8a^2\), and \(\beta/\alpha=-3a^2\).
+
+In the odd case the exponents now require \(l=1,k=1\), giving
+\(A=2a\). In the even case they require \(l=2, |k|=3\) and
+coefficient \(Q^2=4\), so \(k=3\) and \(A=18a\).
+The displayed formula for \(\beta/\alpha\) gives respectively
+\(-7a^2\) and \(-29a^2/3\), neither of which equals \(-3a^2\).
+This exhausts the possibilities and proves the theorem.
+\end{proof}
+\section{Denominators and elementary polynomial estimates}
+
+\paragraph{The local obstruction.}
+We first quantify why reducing one pair at a time loses precision.
+This calculation motivates the construction in Section 8. The proof
+there works uniformly, including at the bad primes below.
+
+Take \(p=a\) or \(b\), put \(s_p=\sqrt{pc+n}\),
+\(x_p=\sqrt{pd+n}\), \(z=\sqrt{cd+n}\), and use the matrix \(T\)
+of Section 5 for this pair. Let \(v_\ell\) be normalized by
+\(v_\ell(\ell)=1\) at a prime \(\ell\). Suppose
+\[
+          h_\ell=v_\ell(n)-v_\ell(4pc)>0 .
+\]
+Then \(\operatorname{tr}(T^2)=2+4pc/n\) has valuation
+\(-h_\ell\). For all positive integers \(i\) with
+\(ih_\ell>C_n\log c\) and sufficiently large \(c\), the lower
+coordinate \(W_{2i}\) of \(T^{-2i}(x_p,z)^{\mathsf T}\) has
+\[
+              v_\ell(W_{2i})=-ih_\ell+O_n(\log c).
+\]
+To see this, the roots of \(Y^2-\operatorname{tr}(T^2)Y+1\)
+lie in \(\mathbb Q_\ell\) and have valuations \(\pm h_\ell\).
+Indeed if \(t=\operatorname{tr}(T^2)\), the equation
+\(Z^2-Z+t^{-2}=0\) has two simple roots modulo \(\ell\),
+so they lift by Hensel's lemma and \(Y=tZ\). This also works for
+\(\ell=2\). The roots have product one and sum \(t\), giving the
+stated valuations. As the discriminant is \(16pc(pc+n)/n^2\),
+for \(c>|n|\) we may choose \(\sqrt{pc}\) in this local field, since
+\(\sqrt{pc+n}=s_p\) is a nonzero integer.
+Diagonalization then writes \(W_{2i}\) as a sum of the two reciprocal
+powers with coefficients
+\[
+       (z+\sqrt{pc}\,x_p/p)/2,\qquad
+       (z-\sqrt{pc}\,x_p/p)/2 .
+\]
+Both valuations are at least \(-v_\ell(2)-v_\ell(p)\)
+since \(x_p,z\) are integral and \(v_\ell(\sqrt{pc})\ge0\).
+Their product is \(n(1-c/p)/4\ne0\), of valuation
+\(O_n(\log c)\), giving upper bounds also. Once \(ih_\ell\)
+is sufficiently large the two summands have distinct valuations,
+and the smaller one is the valuation of the sum.
+
+\paragraph{Example.}
+Consider \(\{1,18,29,93\}\) with \(n=7\). The six square roots
+in the order \(ab,ac,ad,bc,bd,cd\), after adding \(7\), are
+\(5,6,10,23,41,52\).
+Write \(w_i=W_{2i}\), so \(w_0=52\). Direct evaluation and the
+characteristic polynomial of \(T^{-2}\) give
+\[
+\begin{array}{c|c|c}
+ p & w_1 & w_{i+1}\quad(i\ge1)\\ \hline
+ 1  & -100/7 & (65/7)w_i-w_{i-1}\\
+ 18 & -6     & (1051/7)w_i-w_{i-1}
+\end{array}
+\]
+For \(p=1\), induction gives \(v_7(w_i)=-i\). For \(p=18\),
+it gives \(v_7(w_i)=1-i\) for \(i\ge1\). In each recurrence
+the first term on the right has strictly smaller valuation than
+the second. The denominators in lowest terms for \(i\ge1\)
+are therefore exactly \(7^i\) and \(7^{i-1}\), respectively.
+
+\paragraph{Polynomial estimates for Section 8.}
+Use \(\|F\|\) for the sum of absolute coefficients of a polynomial.
+For one or two variables let \(M(F)\) denote the exponential of
+the mean of \(\log|F|\) on the unit circle or product of unit circles.
+For \(F\ne0\) we use
+\[
+ M(FG)=M(F)M(G),\qquad M(F)\le\|F\|
+       \le 2^{\sum_j\deg_jF}M(F).
+\]
+In one variable the factorization formula is
+\(M(F)=|\operatorname{lc}(F)|\prod_\alpha\max(1,|\alpha|)\),
+counting roots with multiplicity, by the circle mean of
+\(\log|e^{it}-\alpha|\). In particular the coefficient of degree
+\(i\) has size at most \(\binom{\deg F}{i}M(F)\).
+Apply this coefficient inequality in the first variable, take
+logarithmic means in the second, and apply the one-variable estimate
+to each coefficient polynomial. Summing proves the displayed
+inequality. Integer polynomials have \(M(F)\ge1\) by using their
+leading coefficients one variable at a time. Thus the sum of
+logarithmic norms of primitive irreducible factors, with
+multiplicity, is at most \(\log\|F\|+O(\deg F)\).
+
+For later use, a homogeneous system of \(r\) integer equations in
+\(s>2r\) unknowns, with all entries bounded in absolute value by
+\(B\ge1\), has a nonzero integral solution of sup norm at most
+\(\lceil(4sB)^2\rceil\). Indeed, for \(L=\lceil(4sB)^2\rceil\)
+the images of the box \(\{0,\ldots,L\}^s\) take at most
+\((2sBL+1)^r<(L+1)^s\) possible values. Subtract two vectors
+having equal images.
+
+\paragraph{Resultant estimates.}
+For polynomials \(P,Q\) with degrees \(a,b\) in the variable to
+eliminate, use the coefficient norm in all variables. Then
+\[
+ \|\operatorname{Res}(P,Q)\|\le \|P\|^b \|Q\|^a .
+\]
+Indeed each Sylvester row has sum of entry norms \(\|P\|\)
+or \(\|Q\|\). The product of these sums majorizes the
+determinant expansion, which uses only terms with distinct
+column choices. The same proof allows padding by zeros.
+This avoids any loss proportional to \(a\log a+b\log b\)
+from a count of all permutations.
+The adjugate matrix applied to the constant target gives the
+identity \(\operatorname{Res}(P,Q)=UP+VQ\) with polynomial
+\(U,V\), up to a harmless overall sign. If one input has degree
+zero and the other has positive degree this also follows from
+the formula for a resultant with a constant polynomial.
+
+
+\clearpage
+\section{Simultaneous approximation in two Pell parameters}
+\label{sec:pellpad}
+
+\begin{theorem}\label{thm:pellpad}
+Fix a nonzero integer \(n\). There is no sequence of positive
+\(D(n)\)-quadruples \(a<b<c<d\), with \(c\to\infty\), for which
+\[
+ m=\frac{\log d}{\log c}\ \longrightarrow\ \infty.
+\]
+\end{theorem}
+
+Equivalently, for some \(c_*(n),M(n)\), all such quadruples
+with \(c\ge c_*(n)\) satisfy \(d\le c^{M(n)}\).
+Indeed the negation would give \(c\ge j,\ d>c^j\) for each
+integer \(j\ge1\).
+
+\begin{proof}
+Assume such a sequence exists. Restrict to \(c\) large enough for
+all the radicands below to be positive. Write
+\[
+ \begin{gathered}
+ R_0=ac,\qquad S_0=bc,\qquad s=\sqrt{ac+n},\qquad t=\sqrt{bc+n},\\
+ x=\sqrt{ad+n},\qquad y=\sqrt{bd+n},\qquad z=\sqrt{cd+n}.
+ \end{gathered}
+\]
+The argument will use these five roots and the fact that
+\(ab,ac,bc\) are nonsquares for large \(c\). For \(ac,bc\) this
+follows since two distinct squares at fixed distance \(|n|\)
+are bounded. If \(ab\) is a square then \(ab+n\) being square
+likewise bounds \(a,b\). But
+\[
+ (a t)^2-(\sqrt{ab}\,s)^2=an(a-b)\ne0
+\]
+is then a difference of two integer squares at bounded distance,
+so \(c\) is bounded as well. This justifies the assertion for
+either sign of \(n\), including the possibility of a zero root
+for a small pair.
+\paragraph{The moving parameters.}
+For positive large real \(R\) put
+\[
+ u=u(R)=\frac{(\sqrt{R+n}+\sqrt R)^2}{n},
+ \qquad R=\frac n4(u+u^{-1}-2).
+\]
+Use \(v=u(S)\) in a second variable and write \(u_0=u(R_0)\),
+\(v_0=u(S_0)\). Choose positive integer indices \(i,j\) so that
+\[
+ |u_0|^i\le \sqrt d< |u_0|^{i+1},\qquad
+ |v_0|^j\le \sqrt d< |v_0|^{j+1}.
+\]
+Thus \(i,j\asymp m\) since \(c\le R_0,S_0\le c^2\).
+More precisely \(\log |u_0|=\log R_0+O_n(1)\), and likewise
+for \(v_0\). The formula for \(R\) has derivative
+\(n(1-u^{-2})/4\ne0\) at \(u_0\), including for negative \(n\).
+Use the polynomials
+\[
+ C_i(R)=\frac{u^i+u^{-i}}2,\qquad
+ D_i(R)=\frac{u^i-u^{-i}}{2\sqrt{R(R+n)}} .
+\]
+They have degrees at most \(i\), denominators dividing \(|n|^i\)
+and norms at most \(\exp(O_n(i))\), by expansion using
+\(nu^{\pm1}=2R+n\pm 2\sqrt{R(R+n)}\). Here and below the norm of
+a polynomial is the sum of the absolute values of its coefficients.
+In detail, for \(A=2R+n,\ B=R(R+n)\),
+\[
+ n^i C_i=\sum_{2t\le i}\binom{i}{2t}A^{i-2t}4^t B^t,\qquad
+ n^i D_i=2\sum_{2t+1\le i}\binom{i}{2t+1}A^{i-2t-1}4^t B^t .
+\]
+This is also a direct proof of the coefficient norm bounds by
+submultiplicativity.
+
+Use formal variables \(R,S,X\), keeping the three rational numbers
+\[
+ \xi_a=n/a,\qquad \xi_b=n/b,\qquad \xi_c=n/c
+\]
+\emph{constant} throughout the construction and differentiation.
+Adjoin formal square roots by the monic equations
+\[
+ Z^2=X+\xi_c,\qquad
+ H_a^2=(X+\xi_a)R(R+n),\quad H_b^2=(X+\xi_b)S(S+n).
+\]
+Set
+\[
+ V_a=Z C_i(R)-H_a D_i(R),\qquad
+ V_b=Z C_j(S)-H_b D_j(S).
+\]
+At \(X=d\) use the local branches at \(R_0,S_0\) with values
+\[
+ Z=z/\sqrt c,\qquad H_a=sx\sqrt c,\qquad H_b=ty\sqrt c .
+\]
+Then \(\sqrt c\, V_a,\sqrt c\,V_b\) at the point are the lower
+coordinates of the Pell reductions at even indices \(2i,2j\).
+For example diagonalization of \(T^{2}\) in Section 5 gives
+\(W_{2i}=z C_i(R_0)-c s x D_i(R_0)\), as required.
+In a neighborhood of the point we have exactly
+\[
+ V_a=A_+u^i+A_-u^{-i},\quad
+ A_\pm=\frac{\sqrt{d+\xi_c}\mp\sqrt{d+\xi_a}}2,\qquad
+ V_b=B_+v^j+B_-v^{-j},
+\]
+where \(B_\pm\) uses \(\xi_b\) in place of \(\xi_a\).
+All four constants are nonzero since \(n\ne0\) and \(a,b,c\)
+are distinct. Moreover
+\[
+ A_+ A_-=(\xi_c-\xi_a)/4,\qquad
+ B_+ B_-=(\xi_c-\xi_b)/4.
+\]
+On the polydisc
+\(|R-R_0|\le R_0/2,\ |S-S_0|\le S_0/2\) take the analytic
+square root branches positive at the center. There
+\(|u/u_0|,|v/v_0|\) and their reciprocals are bounded by absolute
+constants for large \(c\), by expanding \(\sqrt{1+n/R}\) and
+\(\sqrt{1+n/S}\). Since \(A_+, B_+=O_n(d^{-1/2})\) and
+\(A_-,B_-=O_n(\sqrt d)\), it follows that
+\begin{equation}\label{eq:pellpad-arch}
+ |V_a|+|V_b|\le c^{O(1)}\exp(O_n(m)).
+\end{equation}
+For example, the two magnitudes for \(V_a\) are bounded by
+\(O_n(1)C^i\) and \(O_n(1)|u_0|C^i\) for a fixed \(C>1\).
+Here one uses \(\sqrt d/|u_0|^i<|u_0|\) for the second term.
+In particular no factor \(d^{\epsilon}\) is spent in this estimate.
+Freezing the three shifts is essential. The two variables can now
+move independently with the eigencomponent coefficients unchanged.
+
+\paragraph{An auxiliary polynomial with a high power of \(c\).}
+Let
+\[
+ K=\left\lfloor\sqrt m+\frac{m}{\sqrt{\log c}}\right\rfloor,\qquad
+ k=\lfloor K/100\rfloor.
+\]
+Then \(K\to\infty,\ K=o(m)\) and
+\(m+\log c=o(K\log c)\). Indeed the ratio of
+\(m+\log c\) to \(K\log c\) is
+\(O(1/\sqrt{\log c}+1/\sqrt m)\). The two requirements serve
+different purposes. The factor \(c^K\) will dominate all
+\(\exp(O(m))\) denominators, while \(K=o(m)\) will separate
+the powers of \(u\) and \(v\).
+Fix a sufficiently large integer \(q\)
+independent of the sequence, for example \(q=10^7\).
+Use an auxiliary polynomial
+\[
+ P(R,S,Y_1,Y_2)=
+ \sum_{\substack{p,l\ge0,\ p+l\le q\\p+l\ {\rm even}}}
+ P_{pl}(R,S)Y_1^p Y_2^l,
+ \qquad \deg_R P_{pl},\deg_S P_{pl}\le k .
+\]
+After substituting \(Y_1=V_a,Y_2=V_b\), reduce the formal squares.
+The result is a sum in the basis
+\[
+ 1,\quad ZH_a,\quad ZH_b,\quad H_aH_b
+\]
+over \(\mathbb Q[R,S,X]\), since all terms have even parity.
+The representation follows by successive division by monic
+quadratics, so one may work in the formal quotient ring regardless
+of specialization. Require each of its four coefficients to belong
+to \((R,S)^K\), that is, every monomial in \(R,S\) has total degree
+at least \(K\), for every power of \(X\).
+
+There are at most \(4(\lfloor q/2\rfloor+1)K(K+1)/2\) equations
+because the \(X\)-degree is at most \(\lfloor q/2\rfloor\).
+In fact each \(V\)-factor supplies one radical and each reduced
+pair of identical radicals supplies one factor linear in \(X\).
+There are \(K(K+1)/2\) monomials of total degree below \(K\)
+in two variables. With \(Q=\lfloor q/2\rfloor\) we have
+\(\sum_{s=0}^{Q}(2s+1)=(Q+1)^2\) admissible pairs.
+The number of unknowns is
+\((\lfloor q/2\rfloor+1)^2(k+1)^2\), more than twice that bound
+for large \(K\) since the ratio to the bound tends to
+\((Q+1)/20000>2\). The coefficients of the system have a common
+denominator dividing \(|n|^{q(i+j)}(abc)^q\) and after clearing it
+their absolute values are at most \(\exp(O_{n,q}(m+\log c))\).
+This follows from the polynomial expansions above with at most
+\(q\) factors. The integer box argument of Section 7 therefore gives a nonzero
+solution in integers with
+\[
+ \log\|P\|=O_{n,q}(m+\log c).
+\]
+
+Remove any common polynomial factor of the nonzero \(P_{pl}\) over
+\(\mathbb Q[R,S]\), taking the primitive integral greatest common
+divisor and using Gauss's lemma. The resulting integer coefficients
+still satisfy the same bounds, by the polynomial factor estimate
+of Section 7 applied to each coefficient.
+The order in the ideal \((R,S)\) of the removed factor is at most
+\(2k\), and orders add under products of polynomials over
+\(\mathbb Q[X]\) by multiplying lowest homogeneous parts.
+Thus after removal every reduced coefficient still belongs to
+\((R,S)^{K-2k}\). Continue to denote this polynomial by \(P\).
+Here the four normal-form coefficients before removal are
+individually the removed factor times the corresponding new
+coefficients, by linearity of the monic reductions. No division at
+the numerical center is involved. In particular it is harmless if
+the removed factor vanishes there.
+
+\paragraph{A zero of high order at the actual point.}
+Set \(X=d\) and let
+\(\mathcal F(R,S)=P(R,S,V_a,V_b)\) on the indicated polydisc.
+By \eqref{eq:pellpad-arch} its absolute value is at most
+\[
+ c^{4k}\exp(O_{n,q}(m+\log c))=c^{4k+o(K)}.
+\]
+The same bound holds for every Taylor coefficient at the center
+by Cauchy's inequality since both radii exceed one. For a Taylor
+coefficient \(L\) of total order \(h\le K-2k\), we have
+\begin{equation}\label{eq:pellpad-div}
+ |n|^{q(i+j)}(abc)^q
+ \left(4R_0(R_0+n)S_0(S_0+n)\right)^h L
+ \ \in\ c^{K-2k-h}\mathbb Z .
+\end{equation}
+Indeed, after the first two factors in this multiplier the four
+polynomial coefficients of the reduced expression are integral
+and have no terms of total degree below \(K-2k\) in \(R,S\).
+Taylor translation to \(R_0,S_0\) preserves the indicated power of
+\(c\) through order \(h\), since both centers are multiples of \(c\).
+The four basis functions have respective values
+\(1,zsx,zty,cstxy\), all integers, at the center.
+For their higher coefficients, expand
+\[
+ \frac{H_a(R_0+U)}{H_a(R_0)}
+  =(1+U/R_0)^{1/2}(1+U/(R_0+n))^{1/2}
+\]
+and use the analogous expansion for \(H_b\). The denominators
+of \(\binom{1/2}{r}\) divide \(4^r\). This proves
+\eqref{eq:pellpad-div}, including after removal of the common
+factor, since we used the reduced expansion of the new integral
+polynomial \(P\).
+More explicitly write
+\[
+ D_0=|n|^{q(i+j)}(abc)^q,\qquad D_1=4R_0(R_0+n)S_0(S_0+n).
+\]
+In the contribution where orders \(h_1,h_2\) fall respectively on
+a reduced polynomial coefficient and a basis function,
+\(h_1+h_2=h\), the first Taylor coefficient multiplied by \(D_0\)
+belongs to \(c^{K-2k-h_1}\mathbb Z\). The second multiplied by
+\(D_1^{h_2}\) belongs to \(\mathbb Z\), since the individual
+binomial orders add. Multiplication by the remaining \(D_1^{h_1}\)
+preserves divisibility. This uses no coprimality between \(c\)
+and either multiplier.
+
+Here and below the order of an analytic germ is the least total
+degree of a nonzero Taylor term, and is infinite for the zero germ.
+We have \(\log D_0=O_{n,q}(m+\log c)=o(K\log c)\)
+and \(D_1\le16c^8\le c^9\) eventually. The multiplier
+in \eqref{eq:pellpad-div} is at most
+\(c^{9h+o(K)}\). For \(h\le K/100\) we have
+\(4k+9h+o(K)<K-2k-h\). Consequently all these Taylor
+coefficients are zero. Since \(R\) and \(S\) are locally invertible
+functions of \(u\) and \(v\), this gives
+\begin{equation}\label{eq:pellpad-order}
+ \operatorname{ord}_{(u_0,v_0)}\mathcal F\ \ge\ K/100 .
+\end{equation}
+
+\paragraph{Separation into Laurent monomials.}
+The remaining task is to exclude a high order of vanishing
+even though some specialized coefficient polynomials may be zero
+at the point. In particular we will not assume that a nonzero
+formal polynomial remains nonzero upon numerical evaluation.
+The eigencomponent formulas give an exact expansion
+\begin{equation}\label{eq:pellpad-lambda}
+ \mathcal F=\sum_{\ell,h} e_{\ell,h}\,
+   G_{\ell,h}(R,S)u^{i\ell}v^{jh},
+ \qquad
+ e_{\ell,h}=A_{\operatorname{sgn}\ell}^{|\ell|}
+             B_{\operatorname{sgn} h}^{|h|},
+\end{equation}
+where an exponent zero contributes the factor one and
+\(|\ell|+|h|\le q\). For example the coefficient of \(u^{i\ell}\)
+in \(V_a^p\), if \(|\ell|\le p\) and \(p-\ell\) is even, is
+\[
+ \binom{p}{(p+\ell)/2} A_{\operatorname{sgn}\ell}^{|\ell|}
+       (A_+A_-)^{(p-|\ell|)/2}.
+\]
+Thus after the displayed scalar factors are extracted, the only
+remaining dependence on these constants is via the rational
+products \(A_+A_-\), \(B_+B_-\). In particular there is no
+factor of size \(\sqrt d\) left in the coefficient polynomials.
+The \(G_{\ell,h}\) have degrees in \(R,S\) at most \(k\)
+in each variable, and their coefficients have a common denominator
+and numerators bounded by \(\exp(O_{n,q}(m+\log c))\).
+They have no common nonconstant factor and are not all zero.
+In fact the subcollection with \(\ell,h\ge0\) and \(\ell+h\)
+even is obtained from the \(P_{pl}\) by a triangular matrix
+with diagonal one over \(\mathbb Q\), ordered by total degree.
+Indeed in row \((\ell,h)\) only \(p\ge\ell,l\ge h\)
+occur, and if the total degrees agree equality holds in both
+indices. No scalar \(e_{\ell,h}\) is included in this matrix.
+
+Clear a common integer denominator of these polynomials and
+multiply the expansion by \(u^k v^k\). After substituting
+\(R=n(u+u^{-1}-2)/4,\ S=n(v+v^{-1}-2)/4\), and multiplying
+by \(4^{2k}\) if necessary, the individual functions have the form
+\[
+ g_{\ell,h}=L_{\ell,h}(u,v)u^{i\ell}v^{jh},
+ \qquad L_{\ell,h}\in\mathbb Z[u,v],\quad
+ \deg L_{\ell,h}=O(K),\quad \log\|L_{\ell,h}\|=O_{n,q}(m+\log c)
+\]
+for the nonzero terms. Their linear combination with the same
+nonzero constants \(e_{\ell,h}\) still satisfies
+\eqref{eq:pellpad-order}. The functions are independent over
+\(\mathbb C\), since the Laurent supports lie in disjoint translates
+of \([0,2k]^2\) for \(i,j>2k\).
+The substitution in \(R,S\) is injective on the polynomial ring
+because they are nonconstant rational functions of two separate
+indeterminates. In particular the sum is a nonzero germ even if
+its value at the center is zero.
+
+
+\paragraph{A small curve through the point.}
+For clarity all constants in the rest of the proof may depend
+on the fixed \(q,n\). We use the two logarithmic derivatives
+\(u\partial_u,v\partial_v\). Among the rows obtained by applying
+mixed derivatives of total order at most \(N-1\) to the \(N\)
+nonzero functions \(g_{\ell,h}\), there are \(N\) independent rows
+over the meromorphic function field. Indeed, if the row span stops growing before
+full rank, it is stable under both derivations. Choose a basis matrix for the span with an identity block
+in the pivot columns. Each derivative of a basis row belongs to
+the span and is zero in those columns, hence is the zero row.
+All basis rows are therefore constant and a deficient span would
+give a nonzero constant relation among the functions. Here \(N\) is bounded
+independently of the sequence.
+In detail the row space begins in dimension one and strictly
+increases until it has dimension \(N\). The pivot argument
+uses that both derivations annihilating a germ of a meromorphic
+function on a connected polydisc in \(uv\ne0\) force it to be
+constant. Although the bound on \(N\) may be very large, it
+depends only on \(q\), fixed before taking any limits.
+
+Divide the resulting determinant columnwise by the monomials
+\(u^{i\ell}v^{jh}\). The quotient \(W\) is a nonzero integer
+polynomial of degree \(O(K)\) and logarithmic norm
+\(O(m+\log c)=o(K\log c)\). In fact each logarithmic derivative
+on a column acts on its polynomial factor by adding the constant
+\(i\ell\) or \(jh\) to the corresponding derivation, and only
+boundedly many derivatives are used. Replacing a column in the
+original determinant by the combination with coefficients
+\(e_{\ell,h}\) multiplies the determinant by a nonzero constant.
+Equation~\eqref{eq:pellpad-order} therefore implies
+\[
+ \operatorname{ord}_{(u_0,v_0)}W\ge K/100-(N-1).
+\]
+All monomials are units at the center. Only the order is read
+from the replaced determinant. The integer polynomial \(W\)
+is always formed from the original columns. For example, on
+polynomial factors supported in \([0,2k]^2\) one differentiation
+in the first variable increases the coefficient norm by at most
+a factor \(1+2k+q i\), and similarly in the other variable.
+
+Here is the multiplicity argument for these algebraic centers.
+The sum of degrees of the primitive irreducible factors of \(W\)
+over \(\mathbb Q\), counted with multiplicity, is \(O(K)\).
+The sum of their logarithmic norms is \(o(K\log c)\), by the
+circle measure argument of Section 7.
+Choose \(\tau\to0\) with \(\tau\log c\to\infty\) such that this sum
+is at most \(\tau K\log c\). By additivity of orders and comparison
+with the sum of the weights
+\(\deg F+\log\|F\|/(\tau\log c)\), some irreducible factor \(F\)
+has positive order \(r\) at the point and satisfies
+\[
+ \deg F=O(r),\qquad \log\|F\|=O(\tau r\log c).
+\]
+For instance, take \(\tau\) to be the sum of \(1/\sqrt{\log c}\)
+and the sum of the logarithmic factor norms divided by \(K\log c\).
+For large \(K\) the sum of the positive orders is at least \(K/200\)
+and the total weight is \(O(K)\), proving the claim by averaging.
+If \(r\ge2\), the specialization \(F(u_0,v)\) is not identically
+zero. Otherwise the minimal polynomial of \(u_0\) divides \(F\),
+which forces \(r=1\) by separability. Thus \(\deg_v F\ge r\)
+and the nonzero integer polynomial
+\(\operatorname{Res}_v(F,\partial_v F)\) has order at least
+\(r(r-1)\) at \(u_0\) by the following Sylvester matrix calculation.
+Translate \(u=u_0+X,\ v=v_0+Y\). The resultant in \(Y\)
+is the original resultant evaluated at \(u_0+X\).
+Let \(d_F=\deg_v F\ge r\). In the row for \(Y^jF\) the entry
+of column \(Y^l\) has \(X\)-order at least \(r+j-l\), and for
+\(Y^jF_v\) at least \(r-1+j-l\). The two lists of row weights
+before subtracting \(l\) are
+\(r,\ldots,r+d_F-2\) and \(r-1,\ldots,r+d_F-2\).
+In a determinant term the first \(2r-1\) columns use distinct
+rows. The sum of the smallest \(2r-1\) row weights minus
+\(0+\cdots+(2r-2)\) is \(r(r-1)\). Every other entry has
+nonnegative order, proving the claim.
+Indeed the smallest weights consist of \(r-1\) once and
+\(r,\ldots,2r-2\) twice each. By the row estimate of Section 7,
+\[
+ \log\|\operatorname{Res}_v(F,F_v)\|
+ \le(2d_F-1)\log\|F\|+d_F\log d_F
+ =O(\tau r^2\log c).
+\]
+Here \(d_F=O(r)\) and \(\tau\log c\to\infty\), so this is
+uniform even if \(r\) grows very fast.
+On the other hand its circle measure is at least
+\(|u_0|^{r(r-1)}\) by factoring in one variable and using that
+its leading coefficient is a nonzero integer. Since
+\(\log|u_0|\ge\log c+O_n(1)\), this is impossible for \(r\ge2\).
+Consequently there is an irreducible polynomial \(F\) with
+\[
+ F(u_0,v_0)=0,\qquad
+ \deg F=O(1),\qquad \log\|F\|=o(\log c).
+\]
+
+\paragraph{The local graph and its monomials.}
+The last bounds exclude a polynomial in just one coordinate by
+the ordinary root bound. The leading coefficient of \(F\) in
+\(v\) and the resultant of \(F,\partial_vF\) are nonzero at \(u_0\):
+these are nonzero integer polynomials in \(u\) of bounded degree
+and logarithmic norm \(o(\log c)\). Thus we have a local graph
+\(v=v(u)\) at the point. Let \(C\) denote the irreducible complex
+curve containing this graph. Both coordinate functions on \(C\)
+are nonconstant. Indeed a vertical or horizontal factor of \(F\)
+over \(\mathbb C\) through this algebraic point would give the
+corresponding minimal polynomial as a factor over \(\mathbb Q\).
+
+At least one \(L_{\ell,h}\) is nonzero on \(C\).
+Otherwise all \(G_{\ell,h}\) would vanish identically on the
+image under \((u,v)\mapsto(R,S)\), where both coordinates are
+nonconstant. This contradicts the absence of a common factor.
+For example, regard the \(G_{\ell,h}\) as polynomials in \(S\)
+over \(\mathbb Q(R)\). Their greatest common divisor is one
+by Gauss's lemma. The Euclidean algorithm gives a polynomial
+combination equal to one, with coefficients in \(\mathbb Q(R)[S]\).
+It specializes in the function field of \(C\) since \(R\) is
+nonconstant there. It need not specialize at every individual point.
+
+The two functions \(u,v\) on \(C\) are multiplicatively independent
+modulo constants. Suppose \(u^p v^l=\kappa\ne0\) identically
+with integers \(p,l\) not both zero. We may take the pair primitive,
+adjusting the constant, and both exponents must be nonzero.
+The corresponding binomial is irreducible in the Laurent ring
+over \(\mathbb C\), by completing \((p,l)\) to a unimodular basis
+of \(\mathbb Z^2\) and changing monomial coordinates.
+The irreducible curve \(C\) in the torus is contained in the
+zero set of that irreducible binomial. Both have dimension one,
+so they coincide there. Hence the binomial divides \(F\) in the
+Laurent ring. The widths in either exponent
+add under multiplication, so \(|p|,|l|\le\deg F\).
+Choose an integer \(j_0\) between one and \(\deg F+1\)
+with \(F(j_0,v)\) nonzero. Any solution of
+\(v^l=\kappa j_0^{-p}\) is a root of this nonzero integer
+polynomial. Choose one such root \(v_*\).
+The root bound applied to the polynomial and its reciprocal after
+removing powers of \(v\) bounds every conjugate of \(v_*\)
+and of \(1/v_*\) in absolute value by \(c^{o(1)}\).
+As \(\kappa=j_0^p v_*^l\) with bounded exponents, the same
+bound holds for every conjugate of \(\kappa\).
+But \(\kappa=u_0^p v_0^l\) and the independent quadratic fields
+\(\mathbb Q(\sqrt{ac})\), \(\mathbb Q(\sqrt{bc})\) allow the two
+factors to be inverted independently by conjugation. Indeed
+their radicands and the product of those radicands are nonsquares,
+and \(u_0\mapsto u_0^{-1}\), \(v_0\mapsto v_0^{-1}\) under the
+respective conjugations. Some conjugate therefore has absolute
+value \(|u_0|^{|p|}|v_0|^{|l|}\), a contradiction.
+Here every embedding of the field of \(\kappa\) extends to the
+field of \(v_*\), so the bound obtained from \(F(j_0,v)\)
+holds for every such conjugate. The two inversions follow
+directly from \(nu_0=2ac+n+2s\sqrt{ac}\) and its analogue for
+\(v_0\), since \((ac)(bc)=ab c^2\) is nonsquare.
+
+\paragraph{Independence on the curve.}
+We record the degree bounds used here. On the smooth projective
+model of \(C\) the orders of the zeros and poles of the two
+coordinate functions are bounded in absolute value by \(\deg F\).
+Indeed the degree of the map given by either coordinate is at
+most \(\deg F\), by intersection with a generic coordinate line.
+A nonzero restriction of a polynomial in the coordinates of degree
+\(B\) has poles of total order \(O(B)\), by summing the pole
+orders of the two coordinates with multiplicity \(B\).
+Its zeros have the same total order, and hence a ratio of two
+such nonzero restrictions has all orders \(O(B)\) as well.
+By multiplicative independence there are two points of the
+smooth projective model where the two rows of orders of \(u,v\)
+form an invertible integer matrix. Otherwise their divisor vectors
+would be rationally dependent, and a monomial without zeros
+or poles would be constant. The inverse of this matrix is uniformly
+bounded, since the entries are bounded integers.
+All constants here are uniform in the curve. For \(D=\deg F\)
+the two coordinates have pole divisors of degrees at most \(D\).
+A degree \(B\) polynomial therefore has total pole order at most
+\(2DB\), and the ratio of two such polynomials has every order
+bounded by \(4DB\) in absolute value. The two independent
+integer rows have determinant of absolute value at least one,
+so all entries of the inverse matrix have magnitude at most \(D\).
+
+Keep only the functions \(g_{\ell,h}\) with \(L_{\ell,h}\)
+nonzero on the graph. These functions are linearly independent
+over \(\mathbb C\) there for large \(c\). Suppose a minimal
+relation among \(s_0\ge2\) functions exists. The Wronskians of
+orders \(0,\ldots,s_0-2\) obtained by omitting one column are
+nonzero and proportional by nonzero constants, by minimality.
+Here differentiation along the graph is given by
+\[
+ \mathcal D=\partial_u-\frac{F_u}{F_v}\partial_v .
+\]
+The usual analytic Wronskian criterion applies, by reducing a
+basis of independent germs to distinct orders of vanishing
+and using the Vandermonde determinant of those orders.
+The vector of signed maximal minors spans the right kernel of
+the \((s_0-1)\)-row matrix over the meromorphic function field.
+The constant coefficients in the assumed relation span that
+same kernel. This proves proportionality, even if individual
+minors vanish at the center.
+
+After factoring the monomial from each column, every entry
+of any such Wronskian is the restriction of a rational function
+of numerator and denominator degrees \(O(K)\). In fact
+\[
+ (u^{i\ell}v^{jh})^{-1}\mathcal D
+       (u^{i\ell}v^{jh} L)
+   =\mathcal D L+
+      \left(\frac{i\ell}{u}-\frac{jh F_u}{v F_v}\right)L,
+\]
+and the number of differentiations is bounded. An explicit
+clearing formula will also give the final integer determinant.
+For a column \(\nu\) write \(M_\nu=u^{\alpha}v^{\beta}\)
+with \(\alpha=i\ell,\ \beta=jh\), and put
+\[
+ B=uvF_v,\qquad \Delta=uv(F_v\partial_u-F_u\partial_v),\qquad
+ Q_\nu=\alpha vF_v-\beta uF_u .
+\]
+Then \(\mathcal D=\Delta/B\). Starting with
+\(P_{0,\nu}=L_{\ell,h}\), the product and quotient rules give
+\[
+ \mathcal D^s(M_\nu L_{\ell,h})=
+ \frac{M_\nu P_{s,\nu}}{B^{2s}},\qquad
+ P_{s+1,\nu}=B\Delta P_{s,\nu}+(BQ_\nu-2s\Delta B)P_{s,\nu}.
+\]
+All \(P_{s,\nu}\) are integral polynomials. For bounded \(s\)
+the degree increases by at most \(2D+1\) at each step. The norm
+increases by a factor at most
+\(O_{D,q}((m+K+1)\|F\|^2)\), since differentiation of a polynomial
+of degree \(b\) has norm cost at most \(b\). Thus the degrees
+are \(O(K)\) and the nonzero polynomials have logarithmic norms
+\(O(m+\log c)\).
+Taking a ratio of two omitted-column Wronskians now expresses
+\(u^{i(\ell-\ell')}v^{j(h-h')}\), for distinct pairs,
+as a ratio of restricted polynomials of degrees \(O(K)\),
+up to a constant. The identity of germs is a rational function
+identity on \(C\), since a nonzero rational function on a curve
+has only finitely many zeros. Taking orders at the two points just selected
+gives
+\[
+ |i(\ell-\ell')|+|j(h-h')|=O(K).
+\]
+This is impossible because \(i,j\asymp m\) and \(K=o(m)\).
+It proves the claimed independence.
+
+\paragraph{Final order estimate.}
+Let \(t\ge1\) denote locally the number of surviving functions
+on the graph, independently of the earlier notation for a square root.
+Their original Wronskian \(\mathcal W\), with rows of orders
+\(0,\ldots,t-1\), is nonzero by independence, including the case
+\(t=1\). Restricting the sum from \eqref{eq:pellpad-lambda} with the
+common scaling to the graph retains order at least \(K/100\),
+since both coordinate increments vanish at the center. All
+discarded functions vanish identically on this graph. Replacing
+one column by the restricted sum therefore gives order at least
+\(K/100-(t-1)\). The replaced determinant equals a nonzero
+constant \(e_{\ell,h}\) times \(\mathcal W\), so this is a bound
+on the order of \(\mathcal W\) itself.
+
+Return to the \emph{original} columns and define
+\[
+ W_1=\det(P_{s,\nu})_{\substack{0\le s<t\\1\le\nu\le t}}
+   \in\mathbb Z[u,v],\qquad
+ \mathcal W=\frac{\prod_\nu M_\nu}{B^{t(t-1)}}\,W_1
+ \quad\text{on the graph}.
+\]
+This distinction matters because a replacement coefficient may
+be irrational. The displayed multiplier is a unit at the point.
+Thus \(W_1\) is nonzero on the graph as a germ and has order
+there at least \(K/100-O(1)\). The recurrence just proved gives
+\(\deg W_1=O(K)\) and \(\log\|W_1\|=O(m+\log c)\).
+
+The polynomial \(\operatorname{Res}_v(F,W_1)\) is nonzero, since
+\(F\) is irreducible over \(\mathbb Q\) and \(W_1\) is nonzero
+on the graph. Indeed \(F\) is primitive and irreducible
+over \(\mathbb Q(u)\) as a polynomial of positive degree in \(v\).
+A zero resultant would force \(F\mid W_1\) by Gauss's lemma,
+even if \(F\) splits over \(\mathbb C\). Write \(T_1\) for the
+resultant. By Section 7,
+\[
+ \log\|T_1\|\le(\deg_v W_1)\log\|F\|+(\deg_v F)\log\|W_1\|
+    =o(K\log c).
+\]
+There is no assumption on \(\log K/\log c\) in this estimate.
+Its order at \(u_0\) is at least \(K/100-O(1)\), by the
+polynomial identity expressing the resultant in the ideal
+\((F,W_1)\), evaluated on the graph. Its circle measure is
+therefore at least \(|u_0|^{K/100-O(1)}\), contradicting the
+norm bound. This proves the theorem.
+\end{proof}
+
+\section{Conclusion of the first proof}
+
+\begin{proof}[Proof of the main theorem]
+Fix a nonsquare \(n\), and suppose there are infinitely many
+distinct quadruples. We can take a sequence with \(c\to\infty\)
+by Corollary 4. In fact for a fixed \(a,b,c\) this also follows
+directly from Siegel's theorem applied to
+\[
+             Y^2=(aX+n)(bX+n)(cX+n).
+\]
+The three roots are distinct because \(n\ne0\).
+
+By Theorem~\ref{thm:super}, for each fixed \(M\) only finitely many
+members of the sequence have \(d\le c^M\). Thus
+\(\log d/\log c\to\infty\). This contradicts
+Theorem~\ref{thm:pellpad}, proving finiteness.
+\end{proof}
+
+\paragraph{Connection with Section 16.}
+The second proof considers limits of
+\[
+                     \frac{(\log a,\log b,\log c)}{\log(abc)}
+\]
+under the operation of subtracting the sum of the two smaller
+coordinates from the largest.
+In the first case, finitely many operations give a tie for the
+largest coordinate. This imposes a rational linear relation on the
+original limiting coordinates. In the second, the operations continue
+indefinitely and the limiting coordinates are rationally independent.
+
+Both cases have \(c\to\infty\) and \(\log d/\log c\to\infty\).
+The auxiliary polynomial uses only \(ac,bc\) as its two centers,
+regardless of the limiting direction. In particular, a relation
+among limiting logarithms in the first case need not translate to
+a relation on an algebraic curve. If an actual curve occurs in the
+multiplicity argument, the two independent quadratic conjugations
+exclude the only multiplicative dependence that could prevent
+the final determinant estimate. In the second case the same proof
+applies without any bound on the number of subtractions. This
+eliminates both alternatives without requiring the classification
+itself.
+
+\paragraph{Scope.}
+The assertion is for each fixed nonsquare \(n\). There is no
+claimed bound uniform in \(n\), or numerical cutoff for enumeration.
+The use of nonsquareness in the first six sections is essential.
+The argument in Section 8, including its treatment of exponential
+denominators, uses only \(n\ne0\) and the indicated square conditions.
+
+\clearpage
+\section{Second proof and preliminary estimates}
+\noindent\textcolor{teal}{\textsf{\textbf{SECOND PROOF \quad / \quad AFTER THEOREM 7}}}
+\medskip
+
+We now start again from the conclusion of Theorem~\ref{thm:super}.
+The material from Section 8 is not used in what follows.
+\paragraph{Setting.}
+Fix a nonsquare integer \(n\). If there are infinitely many
+\(D(n)\)-quadruples \(a<b<c<d\), take a sequence of distinct ones
+with \(c\to\infty\) such that
+\[
+                        \frac{(\log a,\log b,\log c)}{\log(abc)}
+\]
+has a limit, by compactness, Corollary 4 and passage to a subsequence.
+Theorem~\ref{thm:super} implies \(\log_c d\to\infty\).
+Sections 13--16 below prove the needed classification. Once we have
+excluded a zero limiting coordinate, either a tie for the maximum
+occurs after finitely many subtractions (possibly zero), or the
+subtractions continue indefinitely.
+\paragraph{Common idea.}
+Write \(G_{ij}=\sqrt{a_i a_j+n}\) and \(f_{ij}=\sqrt{a_i a_j}\)
+for \(a_1=a,\ a_2=b,\ a_3=c\). The identity
+\[
+                      (G_{ij}-f_{ij})(G_{ij}+f_{ij})=n
+\]
+gives a way to make a product very small on one of the four
+compatible sign choices for the \(f_{ij}\).
+At the same time we require its coefficient of \(\sqrt{bc}\)
+to vanish. This produces a linear form in
+\(1,\sqrt{ab},\sqrt{ac}\), matched to the integer vector
+\[
+               \bigl(\sqrt{ad+n},a\sqrt{bd+n},a\sqrt{cd+n}\bigr).
+\]
+In the first case two choices of weights save enough linear
+conditions. In the second, a sufficiently long fixed sequence of
+reductions lets us control degrees in three Laurent variables.
+
+\paragraph{Integer coefficients.}
+The following slightly more flexible version of the box argument
+is useful here. If a homogeneous system has \(r<s\) equations
+and unknowns respectively, and integral entries of magnitude
+at most \(M\ge1\), put \(L=\lceil(4sM)^{s/(s-r)}\rceil\).
+There are at most \((2sML+1)^r<(L+1)^s\) images of
+\(\{0,\ldots,L\}^s\). Subtracting two inputs gives a nonzero
+integral solution of norm at most \(sL\). We always have a
+fixed fractional surplus of unknowns and \(s\) polynomial
+in the varying index \(m\).
+
+\paragraph{Series conventions.}
+With \(j\) denoting total order, we use the binomial series
+\(\binom{1/2}{j}\) with denominators dividing \(4^j\).
+Indeed for \(j\ge1\) these coefficients equal
+\((-1)^{j-1}2\binom{2j-2}{j-1}/(j4^j)\) and the binomial
+coefficient divided by \(j\) is a Catalan integer. When
+multiplying series the orders add. In a fixed number of variables
+the number of ways to distribute a multi-index of total order
+\(j\) among \(l\) factors is at most \(\exp(O(j+l))\), by the
+ordinary composition count in each variable. Thus if the
+coefficients of order \(j\) have a common denominator dividing
+\(D^{C(j+1)}\) and numerator bounds \(V^{C(j+1)}\), where
+\(V\ge D\ge2\) are integers, products of \(l\) such series
+have corresponding estimates with exponent \(O(j+l)\).
+In a reciprocal or square-root expansion after removing a
+nonzero leading term, only the first \(j\) powers of the
+positive-order part are needed. This observation applies also
+when \(D,V\) vary with the point.
+
+\paragraph{Branch conventions.}
+For a large parameter \(H\), an estimate with a term \(o(m)\)
+in the exponent of \(H\) is always along the given sequence.
+In particular \(\exp(O(m))=H^{o(m)}\) as \(H\to\infty\),
+whatever the relative growth of \(m\) and \(H\).
+All derivatives hold numerical coefficients fixed, even when
+those coefficients vary between points.
+\section{Multiplicity and linear independence at integer points}
+\label{sec:rank}
+
+For a polynomial $P$ let $\|P\|$ denote the sum of the absolute
+values of its coefficients, and use total degree. The order at a
+point is the least total degree of a nonzero Taylor term there.
+The order of the zero function is infinite.
+
+\begin{lemma}\label{lem:point-multiplicity}
+Fix $C,\epsilon>0$. Suppose that $m\ge1$ and
+$0\ne W\in\mathbb Z[T,A]$ satisfy
+\[
+ \deg W+\log\|W\|\le Cm,\qquad
+ \operatorname{ord}_{(r,a)}W\ge\epsilon m
+\]
+at an integer point. If $|r|$ is sufficiently large, there is an
+irreducible factor $F$ of $W$ over $\mathbb Q$ vanishing at $(r,a)$
+whose primitive integral representative satisfies
+$\deg F+\log\|F\|=O_{C,\epsilon}(1)$.
+\end{lemma}
+
+\begin{proof}
+The sum of $\deg F+\log\|F\|$ over all primitive irreducible factors,
+with multiplicities, is $O_C(m)$. To recall this estimate, let
+$M(P)$ be the exponential of the mean of $\log|P|$ on the unit
+two-torus. It is multiplicative and $M(P)\le\|P\|$.
+For a polynomial in one variable the bound
+$\|P\|\le2^{\deg P}M(P)$ follows by factoring it and using the
+circle mean $\log\max(1,|z|)$ of $\log|e^{it}-z|$.
+Apply the one-variable coefficient bound in $T$, take logarithmic
+means in $A$, and then apply the one-variable bound to the
+coefficient polynomials in $A$. Summing the resulting bounds with
+their binomial factors gives
+$\|P\|\le 2^{\deg_T P+\deg_A P}M(P)$.
+This proves the factor estimate.
+
+Orders add under products. Hence some factor $F$ of positive order
+$h$ satisfies $\deg F+\log\|F\|\ll_{C,\epsilon}h$.
+We show that $h\ge2$ would bound $|r|$.
+In this case $F(r,A)$ cannot vanish identically, since otherwise
+$F$ would be a multiple of $T-r$. Thus $d=\deg_A F\ge h$.
+The nonzero integer polynomial
+\[
+ R(T)=\operatorname{Res}_A(F,\partial_A F)
+\]
+has $\log\|R\|=O_{C,\epsilon}(h^2)$ by expanding its Sylvester
+determinant.
+
+We verify that $(T-r)^{h(h-1)}$ divides $R$.
+Translate the variables to $T=r+X$, $A=a+Y$, which gives the same
+resultant $R(r+X)$ in the variable $Y$.
+In the row for $Y^jF$ the entry of column $Y^i$ has $X$-order
+at least $h+j-i$. In the row for $Y^j\partial_A F$ it has order
+at least $h-1+j-i$. The row weights before subtracting $i$ are
+$h,\ldots,h+d-2$ and $h-1,\ldots,h+d-2$.
+In any determinant term the first $2h-1$ columns use distinct
+rows. The sum of the smallest $2h-1$ weights, minus
+$0+\cdots+(2h-2)$, is $h(h-1)$. The other columns have nonnegative
+order. This proves divisibility. For $r\ne0$ the lowest nonzero
+coefficient of $R$ has absolute value at least $|r|^{h(h-1)}$,
+which bounds $|r|$ if $h\ge2$. Hence $h=1$ for large $|r|$.
+\end{proof}
+
+
+\section{A multiplicity estimate for three radicals}
+\begin{lemma}\label{lem:aux-rank}
+Let $Q_0,Q_1,Q_2$ be fixed nonzero rational functions in
+$\mathbb Q(T,A)$ whose pairwise quotients are nonsquares in
+$\mathbb C(T,A)$. Consider integer points $(r,a)$ with $r\to\infty$
+at which all $Q_i$ are defined and positive and their pairwise
+quotients are nonsquares in $\mathbb Q$. Write $f_i=\sqrt{Q_i}$
+for the positive local branches. Let $m\to\infty$ and let
+$P_i\in\mathbb Z[T,A]$ depend on the point. Assume they are not
+all zero, have no common nonconstant factor, and satisfy
+\[
+ \deg P_i+\log\|P_i\|=O(m)\qquad(P_i\ne0).
+\]
+For any fixed $\delta,\epsilon>0$ and numbers $\eta_i$ with
+$|\eta_i-1|\le r^{-\delta m}$, one has, eventually,
+\[
+ \operatorname{ord}_{(r,a)}
+ \left(\sum_{i=0}^2\eta_i P_i f_i\right)<\epsilon m .
+\]
+Here the $\eta_i$ are held constant in taking derivatives.
+\end{lemma}
+
+\begin{proof}
+Use a common denominator formed from reduced denominators,
+so that it is nonzero at every point under consideration.
+After multiplying all $Q_i$ by its square
+we may take them to be integer polynomials. This multiplies all
+positive branches by the same locally nonvanishing analytic function.
+Suppose the order is at least $\epsilon m$ on a sequence.
+Pass to a subsequence with a fixed set of indices for which
+$P_i\ne0$, and put $g_i=P_i f_i$.
+The nonzero $g_i$ are linearly independent over $\mathbb C(T,A)$.
+Indeed a relation involving two radicals contradicts the quotient
+condition, and squaring a relation expressing the third in terms
+of the other two gives the same contradiction.
+
+\paragraph{Locating a curve.}
+We may choose independent rows of mixed partial derivatives of the
+$g_i$ of total orders at most two, with one column for each nonzero
+$g_i$. Here independence is over the field of meromorphic functions
+on a small open polydisc where the radicals are analytic.
+To see this, start with the row of order zero. If the span of rows
+up to order $j$ stops increasing at order $j+1$, that span is stable
+under both partial derivatives by the product rule. Reduce a basis
+to have an identity matrix in its pivot columns. The derivatives
+of each basis row then have zero pivot columns, so vanish. The
+resulting constant rows would give a constant linear relation
+among the functions if the rank were deficient. There are at most
+three columns, proving the assertion.
+
+Put $D=Q_0Q_1Q_2$. Divide each column by $f_i$ and multiply each
+row of order $j$ by $D^j$. The entries are polynomials with
+denominators dividing $4$ since $j\le2$ and
+$\partial f_i/f_i=(\partial Q_i)/(2Q_i)$.
+After a fixed integer scaling the nonzero determinant $W$ has
+degree and logarithmic norm $O(m)$. Its order at $(r,a)$ is at
+least $\epsilon m-2$. Indeed before scaling, replace one column by
+the sum of the columns with coefficients $\eta_i$ on the active
+indices. This changes the determinant by a nonzero constant factor
+and every entry in that column has the asserted order.
+The scaling functions do not vanish or have poles at the point.
+By Lemma~\ref{lem:point-multiplicity} we may pass to a subsequence
+lying on a single irreducible curve $F(T,A)=0$ over $\mathbb Q$,
+since the possible integer polynomials form a finite set.
+The polynomial $F$ has positive degree in $A$ since $r\to\infty$.
+For large $r$ its leading coefficient in $A$ does not vanish at $r$,
+and $F_A(r,a)\ne0$ by the nonzero resultant of $F$ and $F_A$.
+
+\paragraph{Derivatives along the curve.}
+Restrict to the local analytic graph $A=A(T)$ through $(r,a)$.
+Let $s$ be the dimension over $\mathbb C$ of the span of the
+restricted germs $g_i$. It is positive. Otherwise every $P_i$
+would vanish along this graph, so every nonzero $P_i$ would have
+zero resultant with $F$ in $A$ and be divisible by $F$.
+Choose $s$ of the functions forming a basis and take their
+Wronskian of orders $0,\ldots,s-1$ in $T$. It is nonzero as a germ.
+Indeed elimination of leading Taylor coefficients gives a basis
+with distinct orders, for which the leading determinant contains
+a nonzero Vandermonde factor in those orders.
+
+Along the graph differentiation is
+$\partial_T-(F_T/F_A)\partial_A$. Dividing the Wronskian columns
+by the corresponding $f_i$ and clearing a fixed power of $2DF_A$
+therefore gives an integer polynomial $W_1$ of degree and logarithmic
+norm $O(m)$ with the same order along the graph. The resultant
+$R_1=\operatorname{Res}_A(F,W_1)$ is nonzero, since $F$ is irreducible
+over $\mathbb Q$ and $W_1$ is nonzero on the graph. Moreover
+$\log\|R_1\|=O(m)$. To check the bound, the Sylvester determinant
+has only $\deg_A F$ rows of coefficients of $W_1$. Each of its
+other $O(m)$ rows has a bounded number of nonzero entries of bounded
+norm, so the number of nonzero determinant terms is at most
+exponential in $m$.
+
+The order of $R_1$ at $r$ is at least that of $W_1(T,A(T))$,
+by the polynomial identity $R_1=UF+VW_1$ supplied by the resultant.
+As in the previous lemma the former order is $O(m/\log r)=o(m)$.
+Differentiate the Wronskian up to its order of vanishing at $r$.
+The product rule shows that among the derivatives through order
+$o(m)+2$ there are $s$ independent rows at $r$.
+The assumed order $\epsilon m$ in two variables implies at least
+this order along the graph. Thus the linear combination
+$\sum_i\eta_i g_i$ must vanish identically on the graph, since the
+indicated rows determine every element of the $s$-dimensional span.
+
+\paragraph{Excluding an exact relation.}
+For a constant vector $\xi$ define the polynomial
+\[
+ N_\xi=\prod_{\sigma,\tau\in\{1,-1\}}
+ (\xi_0g_0+\sigma\xi_1g_1+\tau\xi_2g_2).
+\]
+The product depends polynomially on the $P_i$ and $Q_i$,
+since the powers of all three square roots are even after expansion.
+It follows that $N_{\boldsymbol 1}$ is integral and
+\[
+ \deg N_\xi=O(m),\qquad
+ \|N_\eta-N_{\boldsymbol 1}\|\le e^{O(m)}r^{-\delta m}.
+\]
+The first bound applies whenever the polynomial is nonzero.
+The exact relation on the graph gives
+$\operatorname{Res}_A(F,N_\eta)=0$.
+In contrast, $\operatorname{Res}_A(F,N_{\boldsymbol 1})\ne0$.
+Indeed, fix the polynomials from one member of the sequence
+and test those same polynomials at the infinitely many other
+points on the fixed curve. Some $P_i$ is not
+divisible by $F$. It is nonzero at all but finitely many of the
+points on our subsequence, by its nonzero resultant with $F$.
+At each such point the three radical values are independent over
+$\mathbb Q$ by the nonsquare quotient assumption, so the product
+$N_{\boldsymbol 1}$ is nonzero there.
+
+To compare these resultants use the same degree bound in $A$ for
+both second arguments, padding with zero coefficients if necessary.
+Padding changes a resultant only by a power of the leading coefficient
+of $F$, up to sign, as is seen by expanding the Sylvester determinant.
+Their difference has norm at most $e^{O(m)}r^{-\delta m}$ by the
+same determinant estimate as for $R_1$, using multilinearity in
+the fixed number $\deg_A F$ of rows of the second argument.
+This tends to zero, contradicting the nonzero integer polynomial
+obtained for $N_{\boldsymbol 1}$. The lemma follows.
+\end{proof}
+
+\section{Regular triples of the same logarithmic size}
+\label{sec:balanced}
+\begin{lemma}\label{lem:balanced}
+There is no sequence of \(D(n)\)-quadruples with
+\(c=a+b+2r\), \(r=\sqrt{ab+n}\), \(b\to\infty\), and
+\(\log a/\log b\to1\).
+\end{lemma}
+\begin{proof}
+Put \(H=\sqrt b\), so \(a,b,c=H^{2+o(1)}\).
+We take residues at three nearly parallel integer vectors.
+
+\paragraph{Choice of coordinates.}
+The form \(Q_*(X,Y)=aX^2+2rXY+bY^2\) has determinant \(-n\).
+The positive definite form
+\[
+ (\sqrt a X+rY/\sqrt a)^2+|n|Y^2/a
+\]
+dominates \(|Q_*|\) and has determinant \(|n|\). On nonzero integer
+vectors it is at least one, since \(Q_*\) has no rational zero.
+In this metric the integer lattice has a basis of lengths \(O_n(1)\).
+Indeed its shortest vector is primitive, of length between one
+and \(O_n(1)\) by Minkowski's lattice point theorem.
+Complete it to a basis and subtract a multiple of the first vector
+from the second to reduce the parallel component. The perpendicular
+component is bounded by the fixed covolume divided by the first length.
+
+In this basis write \(Q\) for \(Q_*\), \(M\) for the matrix of the
+original basis and \(v_1,v_2\) for its columns. Thus \(Q\) is integral
+with bounded coefficients, \(M\) is unimodular, and
+\[
+ Q(M(X,Y))=Q_*(X,Y),\qquad v_3=v_1+v_2,\qquad
+ (Q(v_1),Q(v_2),Q(v_3))=(a,b,c).
+\]
+The positive definite metric and Euclidean norm in the new coordinates
+are uniformly comparable by the bounds on the basis and the fixed determinant.
+Thus all three vectors have lengths \(H^{1+o(1)}\).
+After a subsequence \(Q\) is fixed and their directions tend to a
+common unit vector on which \(Q\) is positive. Indeed the determinants
+of pairs have modulus one, their positive-definite inner products
+are positive, and \(Q(v_i)\) divided by the positive-definite squared
+length tends to one. In the original coordinates the discrepancy
+between the positive metric squared and \(Q_*\) is either zero
+or \(2|n|Y^2/a\). Here the three \(Y\)-values are \(0,1,1\).
+The positive metric inner product of the first two vectors
+is \(r>0\) eventually. After a signed coordinate interchange we use
+the affine coordinate \(Z=X/Y\), with all second coordinates positive
+and the limiting direction finite. A fixed small circle about its
+affine coordinate encloses the three directions and no zero of \(Q\).
+
+\paragraph{A binary form in two coordinate systems.}
+Fix \(m=12\). There is a nonzero homogeneous integer polynomial \(R\)
+of degree \(m\) such that
+\[
+ \|R\|,\ \|R\circ M\|\le H^{m/3}
+\]
+for large \(H\), using the sum of absolute coefficients.
+To see this, the singular values of \(M\) are
+\(\sigma,\sigma^{-1}\), where \(\sigma=H^{1+o(1)}\).
+In the orthogonal coordinates from a singular value decomposition,
+the action on forms is diagonal with entries \(\sigma^{m-2j}\)
+for \(0\le j\le m\). The orthogonal changes have bounded norms
+and determinants of modulus one on this fixed-dimensional space.
+The intersection of the two indicated norm balls therefore has
+volume at least a fixed positive multiple of
+\[
+ H^{m(m+1)/3}\,
+ \sigma^{-\sum_{j=0}^m\max(0,m-2j)}
+ =H^{52-42+o(1)}.
+\]
+Minkowski's theorem gives the assertion.
+
+\paragraph{The residues.}
+Let \(k\to\infty\), \(t=\lfloor(k-m-4)/m\rfloor\) and
+\(h=k-mt\), so \(m+4\le h<2m+4\). For any monomial \(P\) of
+degree \(h\) consider the differential in \(Z\), writing \(V=(Z,1)\),
+\[
+ \omega_P=\frac{Q(V)^{k+1/2}R(V)^t P(V)}
+                 {\prod_{i=1}^3\det(v_i,V)^{k+1}}\,dZ .
+\]
+Use the square root positive along the real part of the small disk.
+Let the residues be \(B_i(P)\sqrt{Q(v_i)}\).
+On the boundary of the circle the three determinants have moduli
+\(H^{1+o(1)}\). Consequently
+\begin{equation}\label{eq:balanced-est}
+ \left|\sum_i B_i(P)\sqrt{Q(v_i)}\right|
+   \le H^{(-3+1/3+o(1))k},\quad
+ 4^kB_i(P)\in\mathbb Z,\quad
+ |B_i(P)|\le H^{(2+1/3+o(1))k}.
+\end{equation}
+The first bound is the residue theorem. For the other two, use
+\(V=v_i+T v_j\) projectively with \(j\ne i\).
+This substitution is valid since the homogeneous expression
+has degree \(2k+1+mt+h-3(k+1)=-2\), cancelling the denominator of the derivative
+of the fractional linear transformation. Up to signs the three
+determinants are \(T,1,1\pm T\). Write \(Q(v_i+T v_j)=q_0+q_1T+q_2T^2\).
+After dividing out \(\sqrt{q_0}\), the coefficients through order
+\(k\) in its power \(k+1/2\) have denominators dividing \(4^k\).
+This follows by expanding in \((q_1T+q_2T^2)/q_0\) with prefactor
+\(q_0^k\). Their magnitudes are at most \(H^{(2+o(1))k}\).
+The factor \(R^t\) costs at most \(H^{k/3+o(k)}\), since the columns
+used are bounded integer combinations of the columns of \(M\).
+The bounded degree of \(P\) costs only \(H^{O(1)}\).
+All combinatorial factors exponential in \(k\) are absorbed in
+\(H^{o(k)}\), proving \eqref{eq:balanced-est}.
+
+\paragraph{Rank of the residue vectors.}
+Suppose a nonzero linear combination of the three residue functionals
+vanishes on all degree \(h\) forms. Make a complex projective change
+of variable taking one of the two distinct zeros of \(Q\) to infinity.
+The three poles remain finite. The test forms now range over every
+polynomial of degree at most \(h\), and the weight, up to a constant,
+becomes
+\[
+ W(Z)=Q_1(Z)^{k+1/2}R_1(Z)^t D_1(Z)^{-k-1},
+\]
+where \(Q_1\) is linear, \(D_1\) has the three simple zeros, and
+\(R_1\) has degree at most \(m\). Local branch signs can be absorbed
+in the three constants. Write \(\mu(P)\) for this combination of
+residues of \(W P\,dZ\). Put \(S=Q_1 R_1 D_1\).
+An exact derivative has residue zero. Hence for \(j\ge0\),
+\[
+ \mu\bigl(j Z^{j-1}S+Z^j(S'+SW'/W)\bigr)=0 .
+\]
+The argument is a polynomial of degree \(j+\deg S-1\).
+Its leading coefficient is the leading coefficient of \(S\) times
+\[
+ j+\deg S+k+\tfrac12+t\deg R_1-3(k+1),
+\]
+a nonzero half-integer. Since \(\deg S\le m+4\), induction gives
+\(\mu(P)=0\) for every polynomial \(P\).
+But \(W\) has an actual pole at each of the three points, since
+\(t\deg R_1\le k-h<k+1\).
+Polynomial interpolation of Taylor coefficients at these points
+can isolate a single nonzero residue, a contradiction.
+
+\paragraph{Conclusion.}
+Let \(\lambda=\log_H\sqrt d\). By Theorem~\ref{thm:super},
+\(\lambda\to\infty\). Take \(k=\lfloor 2\lambda/5\rfloor\).
+Some vector \(4^k(B_i(P))_i\) has a nonzero integer product with
+\((\sqrt{ad+n},\sqrt{bd+n},\sqrt{cd+n})\).
+Each coordinate of this latter vector differs from
+\(\sqrt d\,\sqrt{Q(v_i)}\) by \(O_n(d^{-1/2})\).
+By \eqref{eq:balanced-est},
+\[
+ 1\le H^{\lambda-(8/3)k+o(k)}+H^{(7/3)k-\lambda+o(k)}.
+\]
+Both terms tend to zero.
+\end{proof}
+
+\section{Subtraction of logarithmic proportions}
+\label{sec:nullarea}
+\setcounter{theorem}{16}
+\begin{proposition}
+At any fixed stage with positive limiting coordinates and a unique
+maximum, the largest coordinate is at least the sum of the others.
+One can subtract their sum from it and retain a system of three
+square conditions with fixed nonzero integer twists.
+\end{proposition}
+\begin{proof}
+We use only the three square conditions on the first three entries.
+Allow positive integers \(A,B,C\) with
+\[
+ r^2=AB+u,\qquad s^2=AC+v,\qquad t^2=BC+w,
+\]
+where \(r,s,t\) are nonnegative integers and \(u,v,w\) are fixed
+nonzero integers. Initially \(A=a,B=b,C=c\) and \(u=v=w=n\).
+Continue to divide logarithms by the original \(\log(abc)\)
+throughout the reductions.
+
+Suppose all three limiting proportions are positive with a unique
+largest one, say the one for \(C\). Thus \(A,B\to\infty\) and
+\(A+B=o(C)\). Put
+\[
+ E_\pm=2ABC+wA+vB+uC\pm2rst .
+\]
+Direct expansion gives
+\[
+ E_-E_+=(wA+vB+uC)^2-4(ABvw+ACuw+BCuv+uvw)
+       \sim u^2 C^2 .
+\]
+Since \(E_+\sim4ABC\), the integer \(E_-\) is eventually positive
+and \(E_-\sim u^2 C/(4AB)\). Moreover
+\[
+ (rs-At)^2=AE_-+uv,\qquad (rt-Bs)^2=BE_-+uw.
+\]
+We may replace \(C\) by \(E_-\), with the new constants
+\(u,uv,uw\). They remain nonzero at every finite step, even if a
+constant is negative. The same calculation applies to any choice of
+largest coordinate by relabeling.
+
+Thus a unique largest limiting coordinate must be at least the sum
+of the other two. The reduction subtracts that sum from it and
+leaves the others unchanged. Every finite sequence of these operations
+is given by an invertible linear map on the limiting coordinates.
+
+\end{proof}
+Write \(M_i\) for the identity with row \(i\) replaced by
+\((1,1,1)\). It inverts the subtraction at \(i\), with determinant
+one. Under the forward subtraction on the twists the unchanged pair keeps
+its twist, and each incident pair has its previous twist multiplied
+by that of the unchanged pair. Thus each twist remains a power of
+\(n\), with the exponent tracked by this rule even if \(n=-1\).
+
+\section{Excluding a zero limiting coordinate}
+\label{sec:strip}
+\begin{theorem}\label{thm:strip}
+In the reduction of Section~\ref{sec:nullarea}, no limiting coordinate
+can be zero initially or at the end of any fixed finite sequence
+of strict reductions from positive coordinates, including a last
+step that reduces the largest coordinate to zero.
+In particular, for some \(\epsilon_n>0\), apart from finitely many
+quadruples, \(a\ge b^{\epsilon_n}\).
+\end{theorem}
+
+\begin{proof}
+Suppose such a first zero occurs. We work along the given sequence
+and write \(H=abc\) for the original product. At the initial stage
+\(b,c\) have positive limiting coordinates by
+Theorem~\ref{thm:third}, since
+\(\log H\le3\log c\) and \(\log c\le O_n(1)+K_n\log b\). At any later first zero the other
+two coordinates are still positive. Relabel the entries at this
+stage as \(A,B,C\), with \(A=H^{o(1)}\). Use
+\[
+ r^2=AB+u,\quad s^2=AC+v,\quad t^2=BC+w,\qquad
+ r=H^{\beta+o(1)},\quad s=H^{\gamma+o(1)},\quad 0<\beta\le\gamma.
+\]
+The three roots are positive. Call a rational number small here if
+its numerator and denominator have absolute value at most \(H^{o(1)}\).
+Write
+\[
+ h=rs-At,\qquad D=uv+wA^2,\qquad
+ vr^2+us^2+h^2-2rsh=D .                                      \tag{*}
+\]
+In fact
+\[
+ h=\frac{vr^2+us^2-D}{rs+At}.
+\]
+Since \(D=H^{o(1)}\) in absolute upper bound and \(rs\) grows
+as a positive power, this gives \(h=O(1+s/r+r/s)\), with a constant
+allowed to depend on the fixed sequence of reductions.
+
+\paragraph{Recovering the original roots.}
+For a step replacing a largest entry \(C\) by \(E_-\), the signed
+roots \(U=rs-At,\ V=rt-Bs\) have the sign of \(u\). Indeed
+\((rs)^2-(At)^2=uAC+vAB-wA^2+uv\sim uAC\), and similarly
+for \(V\). Inverting gives \(us=rU+AV,\ ut=BU+rV\).
+With positive roots, the same formulas use \(|u|\) in the denominator
+and \(|U|,|V|\) in the numerator. The previous \(C\) is then
+\((s^2-v)/A\), or equivalently the polynomial
+\[
+ C=\bigl(2ABE_-+uv B+uw A+uE_-+2r|U||V|\bigr)/u^2 .
+\]
+Thus all inverse steps are polynomial with fixed rational
+coefficients. In the last display the terms \(2ABE_-\) and
+\(2r|U||V|\) have the same positive leading term whenever
+the three pairwise products grow as positive powers of \(H\).
+This holds at the first zero and at every earlier stage.
+
+In particular the original positive roots \(G_1=\sqrt{ab+n}\) and
+\(G_2=\sqrt{ac+n}\) are polynomials in \(r,s,h\) of bounded degree with
+small rational coefficients, by using
+\[
+ B=(r^2-u)/A,\quad C=(s^2-v)/A,\quad t=(rs-h)/A .
+\]
+We need to approximate the three functions
+\[
+ f_0=1,\qquad f_i=(G_i^2-n)^{1/2}\quad(i=1,2)
+\]
+on the branch with \(f_i\sim G_i\). At the given point these give
+\(1,\sqrt{ab},\sqrt{ac}\). Write
+\[
+ x=\sqrt{ad+n},\qquad (X_0,X_1,X_2)=(x,a\sqrt{bd+n},a\sqrt{cd+n}).
+\]
+Then \(\lambda=\log_H x\to\infty\) by Theorem~\ref{thm:super},
+and \(X_i=xf_i+O_n(H^3/x)\) by rationalization.
+We use this approximation in two constructions.
+
+\paragraph{Irrational ratio.}
+First let \(\beta/\gamma\) be irrational, so \(\beta<\gamma\).
+In independent variables \(R,S\) of weights \(\beta,\gamma\), set
+\[
+ h(R,S)=RS\left(1-
+ \sqrt{1-v/S^2-u/R^2+D/(R^2 S^2)}\right).
+\]
+This gives the correct \(h\) at \(r,s\), and its unique highest-weight
+term is \(uS/(2R)\). Every exponent \((i,j)\) in its expansion has
+\(i,j\le1\). All expansions here use integer powers.
+The polynomials \(G_i\) have a unique highest-weight term with
+small nonzero rational coefficient and positive weight. To see this,
+\(B,C,t\) have leading terms \(R^2/A,S^2/A,RS/A\).
+At each inverse step the two terms in a recovered root add with
+the same leading monomial, since the current roots have leading
+monomials equal to the positive square roots of the leading products.
+The polynomial for the previous largest entry has leading term
+\(4ABE_-/u^2\). This proves the assertion inductively.
+Consequently \(f_i=G_i(1-n/G_i^2)^{1/2}\) also have expansions
+with a unique leading term.
+
+We describe the polynomials available for constructing coefficients.
+For every fixed integer vector \(p=(p_1,p_2)\) with
+\(\ell(p)=\beta p_1+\gamma p_2>0\), there is a polynomial
+\(Z_p(R,S,h)\) with small coefficients whose expansion has leading
+exponent \(p\) and whose entire support satisfies
+\(i\le |p_1|,\ j\le |p_2|\).
+We will only require products of a fixed finite collection of
+generators to obtain these polynomials in a closed sector strictly
+inside the positive half-plane.
+
+To prove this claim start with \(R,S\), of exponent vectors
+\((1,0),(0,1)\). Replace the larger member \(S\) by \(h\),
+whose vector is \((-1,1)\), and keep \(S\) as the third member.
+Continue with the two current members. For clarity write \(P,Q\)
+for them in order of increasing weight and \(J\) for the previous
+larger member. They satisfy
+\[
+ d_P P^2+d_Q Q^2+d_J J^2-2PQJ=D,\qquad
+ \{d_P,d_Q,d_J\}=\{v,u,1\}
+\]
+as multisets. The leading exponent of \(J\) is the sum of those
+of \(P,Q\). Replace \(Q\) by
+\[
+ J'=2PQ/d_J-J=(d_P P^2+d_Q Q^2-D)/(d_J J).
+\]
+Its leading vector is the vector of \(Q\) minus that of \(P\).
+Its coordinatewise upper bounds follow from the polynomial expression.
+Indeed in each coordinate the two current vectors have opposite
+signs or one is zero. Thus their absolute values add to the
+absolute value of their difference. The discarded member \(Q\)
+becomes the new third member. This proves the claimed support bounds
+inductively. The calculation of a leading exponent by division is
+valid since one factors out the leading monomial and expands the
+remaining reciprocal in strictly decreasing weights.
+
+The two vectors at each stage form a unimodular basis. Their cones
+increase to the open half-plane \(\ell>0\), with the origin adjoined.
+In fact the weights follow the subtractive Euclidean algorithm.
+Both tend to zero, since there are infinitely many changes of
+larger member and the sum decreases by the smaller weight each time.
+The two rays therefore tend to the two opposite boundary rays,
+using the opposite signs in the coordinates and the nesting of
+the cones. This proves the assertion about the cones.
+There is one detail in taking products. In a cone between two
+successive vectors on the \emph{same} side of the starting quadrant,
+the coordinate signs agree, so powers give the stated bounds
+without loss. These cones, together with the starting quadrant,
+cover each successive enlarged cone. Indeed each enlargement adds
+the cone between the discarded vector and its difference with the
+retained vector, and that pair is unimodular with compatible signs.
+This proves the claim.
+
+\paragraph{A strip of exponents.}
+Set \(m=\lfloor\lambda/1.15\rfloor\) and \(L=1.3m\).
+Use the integer vectors \(p\) in
+\[
+ |\beta p_1|,\ |\gamma p_2|\le 100m,\qquad
+ 0.02m\le\ell(p)\le m .
+\]
+The normalized region is compact inside \(\ell>0\), so a fixed
+number of enlargements suffices. Each \(Z_p\) is a product of
+\(O(m)\) fixed generators and has degree \(O(m)\) and coefficients
+with a common denominator and numerators of size \(H^{o(m)}\).
+Use independent linear combinations \(P_i\) of these polynomials
+for the three coefficients. Require
+\[
+ \mathcal F=\sum_{i=0}^2 P_i f_i
+\]
+to have no terms of weight greater than \(-L\).
+The number of vectors \(p\) is at least
+\[
+ \frac{198\cdot0.98}{\beta\gamma}\,m^2+O(m).
+\]
+Indeed take \(\beta p_1\) between \(-99m\) and \(99m\),
+then choose the weight in the indicated interval.
+All positions to be cancelled satisfy
+\[
+ -1.3m<\ell(i,j)\le m+O(1),\qquad
+ \beta i,\ \gamma j\le 100m+O(1).
+\]
+For these upper bounds on coordinates, observe that every term
+of \(G_i\) lies below its leading exponent \emph{in each coordinate}.
+This holds for \(B,C,t\), since \(rs-h\) in variables \(R,S\)
+is \(RS\) times a series in \(R^{-2},S^{-2}\).
+It is preserved by the inverse formulas. In the formula for a
+previous entry the lower terms divide the leading monomial in
+nonnegative powers of \(R,S\), since the leading exponents of all
+entries are coordinatewise nonnegative. It follows that expanding
+\(f_i\) preserves the bounds. Thus the number of equations is at most
+\[
+ \frac{202\cdot 2.3}{\beta\gamma}\,m^2+O(m),
+\]
+strictly less than three times the lower bound on the number of
+vectors, with a fixed fractional margin. These counts follow by
+comparing areas with unit squares along the polygon boundaries.
+
+Here and in the remaining construction all coefficients to be cancelled
+can be made integral with size \(H^{o(m)}\) using a common multiplier
+of that size. More explicitly, let \(V=H^{o(1)}\), \(V\ge2\),
+bound the finitely many small numerators and denominators of the
+fixed formulas, including reciprocals of nonzero leading coefficients.
+After factoring off the leading powers, the series for \(h/(RS)\),
+for the roots and for the reciprocals needed above are obtained by
+a fixed number of polynomial operations, binomial expansions and
+geometric series in \(R^{-1},S^{-1}\). Through total order \(j\)
+their common denominator divides a power \(O(j+1)\) of the product
+of the fixed denominators and \(4\), and their numerators are at most
+\(V^{O(j+1)}\). This follows by adding orders in products, as in
+Section 10. A product of \(O(m)\) fixed factors uses bounds
+\(V^{O(j+m)}\), since the number of ordered distributions of \(j\)
+is exponential in \(j+m\). Each polynomial \(Z_p\) can be treated
+as a sum of monomials in \(R,S,h\) of total degree \(O(m)\).
+Before any cancellations the weights are \(O(m)\), so only
+\(j=O(m)\) is needed, since \(\min(\beta,\gamma)>0\).
+The integer box argument now gives a nonzero solution with
+coefficients \(H^{o(m)}\). Distinct leading exponents show
+that not all \(P_i\) vanish as functions.
+
+On \(|R-r|\le r/2,\ |S-s|\le s/2\) it follows that
+\[
+ |P_i f_i|\le H^{m+o(m)},\qquad
+ |\mathcal F|\le H^{-1.3m+o(m)} .
+\]
+Indeed each surviving Laurent term of expansion order \(j=O(m)\)
+has the corresponding weight bound and both coordinates \(O(m)\)
+in absolute value. For \(j>Cm\), before cancellations the bound
+is \(V^{O(m+j)}H^{O(m)-j\min(\beta,\gamma)/2}\), a summable
+geometric tail smaller than the second bound for \(C\) large.
+
+\paragraph{Derivatives and a determinant.}
+At \((r,s)\) each Taylor coefficient of order \(j\) of
+\(P_i f_i/f_i(r,s)\) is rational, with a common denominator
+at most \(H^{O(j)+o(m)}\) for \(j=O(m)\).
+Indeed the local expansion of
+\[
+ RS-h=\sqrt{(R^2-u)(S^2-v)+wA^2}
+\]
+has constant term \(At\), so the coefficient denominators
+through order \(j\) divide \((4(At)^2)^j\).
+Composing the fixed polynomials and the binomial series
+for \(f_i/f_i(r,s)\) costs an additional fixed product
+of powers \(O(j)\) of \(4,ab,ac\) and of the small denominators.
+The polynomials \(P_i\) themselves have the common coefficient
+denominator already bounded above. These estimates also show that
+the denominators can be chosen simultaneously for all three terms.
+By Cauchy's estimates, taking the scalar product of each such row
+with the \(X_i\) gives a rational of absolute value at most
+\[
+ 2^{O(j)}\bigl(H^{\lambda-1.3m+o(m)}
+                  +H^{m+3-\lambda+o(m)}\bigr).
+\]
+Thus for some fixed \(\epsilon>0\) the products are zero for
+all \(j\le\epsilon m\). In other words
+\(\sum_i\eta_i P_i f_i\) vanishes to order at least \(\epsilon m\),
+with \(\eta_i=X_i/(x f_i(r,s))=1+O_n(H^3/x^2)\).
+
+Over the field \(\mathbb C(R,S,h)\) the active radicals \(f_i\)
+are independent. Here is a justification that also deals with
+specializations of the small parameter \(A\). No nonzero polynomial
+in \(R,S\) of fixed bounded degree and small rational coefficients
+can vanish at \(r,s\) for large \(H\), since the exponents have
+distinct weights. More generally, independence over \(\mathbb C\)
+of the functions \(P_i f_i\) can be checked directly by square
+classes over the function field, as follows.
+The surface \((RS-h)^2=(R^2-u)(S^2-v)+wA^2\) is geometrically
+irreducible. The right side as a polynomial of degree two in \(S\)
+has two distinct roots over \(\overline{\mathbb C(R)}\).
+If a ratio \(f_i^2/f_j^2\) were a square over the complex
+function field, its square root with the prescribed leading term
+would belong to the rational function field \(\mathbb Q(R,S,h)\).
+Indeed its Laurent expansion just constructed has rational
+coefficients. Invariance under all automorphisms of \(\mathbb C\)
+over \(\mathbb Q\) then gives the assertion by uniqueness of the
+expansion and of the representation in the basis \(1,h\).
+At the integer point this would make \(f_i(r,s)/f_j(r,s)\)
+rational. To justify specialization even in case of a removable
+denominator, substitute a rational line through \((r,s)\) on which
+the denominator is not identically zero. The local series of \(h\)
+there has rational coefficients and the quotient has finite
+nonzero limit, necessarily rational. But the pairwise products
+\(ab,ac,bc\) cannot be squares for large \(H\), since each differs
+by \(n\ne0\) from a square. Thus the three square classes are
+distinct and independence follows as in Lemma~\ref{lem:aux-rank}.
+
+Construct the determinant of derivatives of orders at most two
+on the active columns as in Lemma~\ref{lem:aux-rank}. After dividing
+by the respective roots and clearing denominators it is a nonzero
+polynomial in \(R,S,h\) of degree \(O(m)\), with integer coefficients
+of size \(H^{o(m)}\), of order at least \(\epsilon m-2\) at the point.
+In clearing derivatives of \(h\) one only needs a bounded power of
+\(RS-h\). Taking the product with the conjugate under
+\(h\mapsto 2RS-h\) gives a nonzero integer polynomial in \(R,S\)
+after clearing small denominators, with the same bounds on degree
+and size and at least the same order. The conjugate is regular there.
+
+Here, as in Lemma~\ref{lem:aux-rank}, the column replacement
+only measures order. All arithmetic estimates refer to the
+determinant of the original columns.
+
+In the factor argument of Lemma~\ref{lem:point-multiplicity}
+for this polynomial, weighting a factor \(F\) by
+\(\deg F+\log\|F\|/\log H\) would not by itself suffice.
+Instead choose \(\tau=\tau(H)\to0\) with
+\(\tau\log H\to\infty\) such that the sum of the logarithmic
+norms of the factors is at most \(\tau m\log H\).
+Use the weight \(\deg F+\log\|F\|/(\tau\log H)\).
+A factor of positive order \(k\) then has
+\(\deg F=O(k),\ \log\|F\|=O(\tau k\log H)\).
+If \(k\ge2\), the same resultant has logarithmic norm
+\(O(\tau k^2\log H)\) and is divisible by
+\((R-r)^{k(k-1)}\), impossible since \(\log r\sim\beta\log H\).
+So \(k=1\), giving a bounded-degree polynomial of small height
+vanishing at \(r,s\), already excluded by irrationality.
+
+
+\paragraph{Rational ratio.}
+If \(\beta=\gamma\), the variable \(h\) in \((*)\) is small.
+Otherwise begin the same subtraction process with \(r,h\) of
+positive weights \(\beta,\gamma-\beta\), retaining \(s\) as
+the third member. Perform the displayed replacement of \(J\)
+by \(J'\) while the two weights differ. Each value is rational
+with bounded denominator, since only a fixed number of steps
+is now needed. Unequal weights give a difference of weights by
+the quotient formula for \(J'\), with no leading cancellation.
+The process reaches equal weights in finitely many steps because
+after a common scaling these are the steps of the subtractive
+Euclidean algorithm on two positive integers.
+When the two weights agree, apply the replacement once more.
+Its numerator has weight at most the sum of those two weights
+and its denominator has that sum as weight. The new value is
+therefore small, possibly zero. We have in all cases a conic
+\[
+ d_P P^2+d_Q Q^2-2J_0PQ=D-d_J J_0^2,
+\]
+where \(J_0\) is small and \(|P|,|Q|=H^{\omega+o(1)}\)
+for some fixed \(\omega>0\). Put
+\[
+ T=P,\qquad q=d_Q Q-J_0P,\qquad
+ q^2=\Delta T^2+K,\qquad
+ \Delta=J_0^2-d_Pd_Q,\quad K=d_Q(D-d_J J_0^2).
+\]
+Here \(T_0\) denotes the value of \(T\) at our point.
+Both \(\Delta,K\) are small. If \(\Delta K=0\) the branch
+through the point is a rational line, since either \(q\) is a
+rational constant or \(q/T\) is a rational constant. In the other
+case the conic is smooth, \(\Delta>0\) for large \(H\), and
+\(q(T_0)\ne0\). Use one infinity on the line and both on the conic.
+The slopes of \(Q\) are nonzero since \(d_Pd_Q\ne0\).
+
+On every branch at infinity the recovered \(r,s\) have leading
+terms that are nonzero constants times positive powers of \(T\).
+Indeed reversing each replacement recovers the old third member
+as \(2PQ/d_J-J'\), with the product of strictly greater degree.
+Here the degrees are exactly the previous weights divided by
+\(\omega\), by induction from the final two variables of degree one
+and the small parameter of degree zero. When \(\beta<\gamma\),
+the recovered \(h\) has strictly smaller degree than \(rs\), and
+the same is immediate for \(\beta=\gamma\).
+Thus the recovery formulas for \(G_i\) again have the leading
+terms proved above, now with nonzero coefficients on both branches.
+In particular \(G_i\) have positive degree at infinity.
+This argument uses the signed leading terms inherited from
+\(r,s\) on each branch. The leading products in the inverse formulas
+are equal as monomials, including their coefficients, so no choice
+of sign of \(T\) or of the slope introduces a cancellation.
+
+\paragraph{Approximation on this conic or line.}
+We give the details needed when the fixed degrees in the recovery
+formulas are large. Put \(U=|T_0|\) and
+\(m=\lfloor\log_U x/1.5\rfloor\). Use polynomials \(P_i\) of
+degree at most \(m\) in \(T\) on the line, and
+\(P_i=A_i(T)+B_i(T)q\) of degrees at most \(m,m-1\) in the two
+parts on the conic. Require
+\(\mathcal F=\sum_i P_i f_i=O(T^{-1.9m})\) at every infinity,
+using \(f_i\sim G_i\) for \(i=1,2\).
+For the two branches use the single formal
+algebra \(\mathbb Q[\theta]/(\theta^2-\Delta)\) with
+\(q=\theta T(1+K/(\Delta T^2))^{1/2}\). Requiring both
+coefficients in \(1,\theta\) to vanish covers both slopes
+even when \(\Delta\) is a rational square. Thus with \(\nu=1,2\) respectively, this costs
+\(\nu(2.9m+O(1))\) rational equations in \(3(\nu m+1)\) unknowns.
+Their coefficients have numerators and a common denominator of
+size \(U^{o(m)}\). Indeed the leading coefficients and their inverses
+are formed by fixed products of small rational numbers and, in
+the conic case, of \(J_0\pm\sqrt\Delta\), whose product is
+\(d_Pd_Q\), and \(\sqrt\Delta\). In that algebra all nonzero leading factors used here are
+units. In particular \((J_0+\theta)(J_0-\theta)=d_Pd_Q\). The same coefficient count as above applies
+through order \(O(m)\). Hence there is a nonzero solution with
+integer coefficients \(U^{o(m)}\).
+The expansions converge for \(|T|\ge U^{o(1)}\) with the radius
+chosen sufficiently large, by the coefficient estimates, and
+give the desired positive values at the point since \(G_i(T_0)>0\).
+To justify the estimate on the disk, choose an exterior
+radius \(R=U^{o(1)}\) with all the fixed normalized series
+absolutely convergent and bounded there. The coefficient bounds
+permit this by a geometric majorant. At \(|T|=R\) the function
+\(T^{\lceil1.9m\rceil}\mathcal F\) on each chosen branch
+has magnitude \(U^{o(m)}\). It is holomorphic at infinity,
+so the maximum principle in \(1/T\) gives the same bound in
+the exterior. The individual terms use their degree bounds. Thus
+\[
+ |P_i f_i|\le U^{m+o(m)},\qquad
+ |\mathcal F|\le U^{-1.9m+o(m)}
+ \quad\text{on } |T-T_0|\le U/2.
+\]
+At the point the normalized Taylor rows again have a common
+denominator \(U^{O(j)+o(m)}\) through order \(j=O(m)\), by
+expanding \(q/q(T_0)\) first in the conic case, and then the
+fixed polynomials and the normalized roots. The coefficients
+of the conic and the point have rational heights bounded by
+a fixed power of \(U\). In evaluating the degree-\(m\) polynomials
+the denominator of \(T_0\) is bounded independently of \(H\),
+since only finitely many replacements were made. Its \(m\)-th
+power is therefore \(U^{o(m)}\). Thus the same integer argument gives
+\[
+ \operatorname{ord}_{T_0}\sum_i\eta_i P_i f_i\ge\epsilon m
+\]
+for a sufficiently small fixed \(\epsilon>0\), since
+\(\log_U x=1.5m+O(1)\) and \(H^3=U^{O(1)}\).
+
+Choose a basis from the germs \(P_i f_i\) for their complex span
+and its Wronskian as in the curve part of Lemma~\ref{lem:aux-rank}.
+After dividing out the corresponding roots and multiplying by a
+fixed product of the radicands and, on the conic, \(q\), to bounded
+powers, it becomes a nonzero polynomial on the line or conic
+of degree \(O(m)\), with coefficients of size \(U^{o(m)}\)
+after clearing denominators. These multipliers are nonzero at
+the point. Taking the norm on the conic gives a nonzero integer
+polynomial of the same bounds after clearing small denominators.
+Its order at the rational \(T_0\) is \(o(m)\). Indeed the primitive
+linear factor for \(T_0\) has circle measure at least \(U\),
+so this follows from multiplicativity and the norm bound of
+Lemma~\ref{lem:point-multiplicity}.
+Differentiating the Wronskian as in Lemma~\ref{lem:aux-rank}, we see that the
+combination with coefficients \(\eta_i\) must vanish identically
+on this branch.
+
+This last conclusion is impossible even if the functions are
+dependent over the complex numbers. Use the four-factor product
+\(N_\xi\) of Lemma~\ref{lem:aux-rank} with \(g_i=P_i f_i\).
+Then \(N_\eta=0\), but \(N_{\boldsymbol 1}\ne0\). Indeed divide
+all \(P_i\) locally by their common power of \(T-T_0\) of greatest
+possible order. Their values are now rational and not all zero,
+and \(1,\sqrt{ab},\sqrt{ac}\) are linearly independent over
+\(\mathbb Q\) by the nonsquare pairwise products. This local
+division only tests nonvanishing. Using the original \(P_i\), reduce both
+products in the basis \(1,q\) on the conic, or use ordinary
+polynomials on the line. A common multiplier of size \(U^{o(m)}\)
+makes the coefficients for \(N_{\boldsymbol 1}\) integral.
+With the same multiplier, the difference has coefficient norm
+at most \(U^{o(m)}\max_i|\eta_i-1|=o(1)\), since reduction uses
+only the fixed quadratic equation and powers of small coefficients
+of order \(O(m)\). This contradicts integrality, proving the theorem.
+\end{proof}
+
+\section{The alternatives for a limiting direction}
+\begin{corollary}
+All three proportions remain positive at every fixed stage.
+There is either a tie for the maximum at a finite stage or
+an infinite sequence of strict subtractions. If the tie occurs
+at the initial stage the three proportions cannot all be equal.
+In the infinite case the original coordinates are linearly
+independent over \(\mathbb Q\).
+\end{corollary}
+\begin{proof}
+Proposition 17 and Theorem 18 give positivity and the dichotomy.
+In the first case let \(A,B,C\) be the entries at the first tie
+and \(u,v,w\) their twists as in Section 14. With the tied
+coordinates of exponent \(L>0\) and remaining exponent \(l>0\),
+\(\max(A,B,C)^2=H^{2L+o(1)}\) while
+\(ABC=H^{2L+l+o(1)}\), where \(H=abc\).
+Then \(E_+\sim4ABC\) and
+\(|E_+E_-|\ll\max(A,B,C)^2=o(ABC)\), so the integer \(E_-\)
+is zero eventually. Thus \(uv\) and \(uw\) are integer squares,
+and the exact relation is
+\[
+ (uC-wA-vB)^2=4vw(AB+u).
+\]
+In particular the three twists, all powers of \(n\), have exponents
+of the same parity. Indeed \(E_-=0\) in the two identities for the new square
+roots gives squares \(uv,uw\), and the product formula for
+\(E_-E_+\) gives the displayed equation. An odd power of
+a nonsquare integer is a nonsquare. If the tie is initial,
+then \((c-a-b)^2=4(ab+n)\), giving \(c=a+b+2\sqrt{ab+n}\)
+by the ordering for large \(a\). Equal initial proportions
+would now contradict Lemma~\ref{lem:balanced}.
+
+For an infinite word, every letter must occur infinitely often, since an untouched
+positive coordinate would decrease the sum by at least that amount
+at every subsequent step. An integral relation vector \(v\ne0\)
+must have both signs, and must retain both signs after each update
+\(v\mapsto M_i^{\mathsf T}v\). This leaves \(v_i\) unchanged
+and adds \(v_i\) to each other component. The new range
+(maximum minus minimum) equals the range of the old vector with
+\(v_i\) replaced by zero. It never increases, and decreases strictly
+when a unique extreme is chosen. After stabilization, a nonzero
+chosen value must therefore be a repeated extreme. With three
+coordinates, the two copies then become \(v_i,2v_i\), and the
+third must have the opposite sign. Now both extremes are unique
+and no component is zero, a contradiction at the next step.
+
+A suffix selecting only zero components would leave the relation
+unchanged and is impossible since all three labels recur. This
+completes the proof.
+\end{proof}
+\clearpage
+\section{Elimination of the finite terminal case}\label{sec:tietotal}
+
+\begin{theorem}\label{thm:tietotal}
+The finite alternative of Section 16 is impossible, including
+an initial tie with a strictly smaller remaining proportion.
+\end{theorem}
+
+\begin{proof}
+Suppose such a sequence exists. Fix the finite list of subtractions
+up to its first tie, passing to a subsequence as needed.
+All entries at every stage under consideration grow as positive
+powers of the original product \(abc\), by Section 15.
+In particular, at the terminal stage the limiting proportions are
+\(l,L,L\), where \(0<l\le L\).
+
+\paragraph{A positive presentation of the terminal triple.}
+Use terminal labels \(A,B,C\), which we may permute, and denote the
+twists on the pairs \(AB,AC,BC\) respectively by \(u,v,w\).
+Each twist is a power of \(n\), and their exponents have the same
+parity by Section 16. The parity vector cannot be zero since
+\((u,v,w)\mapsto(u,uv,uw)\) acts by an invertible linear
+transformation on exponents modulo two and the initial parity
+vector is nonzero. Thus all three exponents are odd. In particular
+\(u\) is nonsquare, and \(v/u=p^2,\ w/u=q^2\) for positive fixed
+rationals \(p,q\).
+
+Set \(T=\sqrt{AB+u}\). The terminal equation gives
+\[
+ C=q^2 A+p^2 B\pm2pqT .
+\]
+The three scaled entries \((q^2 A,p^2 B,C)\) satisfy this regular
+relation with common twist \(p^2q^2u\). Equivalently, they are a
+common nonzero multiple of \((wA,vB,uC)\), with the multiple
+chosen to give positive entries. Indeed the equation is symmetric in
+\(X=wA,Y=vB,Z=uC\), taking the form
+\(X^2+Y^2+Z^2-2XY-2XZ-2YZ=4uvw\). Hence their order
+permutes with the labels. Take \(C\) to be the largest scaled entry and
+fix the ordering on a subsequence. The minus sign is impossible,
+since for positive \(X\le Y\) both tending to infinity and a fixed
+twist \(N\), one has \(X+Y-2\sqrt{XY+N}<Y\) eventually.
+Hence
+\[
+ \begin{aligned}
+ B&=(T^2-u)/A, & C&=q^2 A+p^2 B+2pqT,\\
+ \sqrt{AC+v}&=pT+qA, & \sqrt{BC+w}&=pB+qT .
+ \end{aligned}
+\]
+If \(l<L\), choose \(A\) to have proportion \(l\).
+In this case a sequence with no inverse steps is permitted.
+The weights and their strict inequalities below hold already
+at that stage. If \(l=L\),
+choose \(A\) among the two remaining labels so that it is not the
+coordinate replaced in the first inverse step. This is possible
+since Corollary 19
+guarantees a previous step when \(l=L\). The presentation stays positive
+on interchanging the two smaller labels.
+
+Use \(A,T\) as independent variables, with \(A_0,T_0\) the actual
+positive integer values, and \(B_0=(T_0^2-u)/A_0\).
+Write
+\[
+ \alpha=l/L,\qquad H=B_0,\qquad
+ A_0=H^{\alpha+o(1)},\qquad T_0=H^{(1+\alpha)/2+o(1)} .
+\]
+Work in the ring
+\[
+ \mathcal R=\mathbb Q[A,T,B]\subset\mathbb Q(A,T),
+ \qquad B=(T^2-u)/A .
+\]
+It has basis \(A^i B^j T^e\), \(i,j\ge0,\ e=0,1\), as a vector
+space over \(\mathbb Q\). Indeed \(A,B\) are independent and
+\(AB+u\) is not a square in \(\mathbb Q(A,B)\).
+For positive \(s,t\) assign this basis element the weight
+\(si+tj+(s+t)e/2\). The weight of a nonzero polynomial is the
+maximum weight of its terms. It is also its order of growth in a
+generic positive specialization
+\[
+   A=\rho R^s,\qquad B=\tau R^t,\qquad T=\sqrt{AB+u},
+                \qquad R\longrightarrow\infty .
+\]
+Indeed the leading coefficients of the basis elements are the
+distinct monomials \(\rho^{i+e/2}\tau^{j+e/2}\).
+Here \(\rho,\tau\) are arbitrary positive constants outside the
+zero set of the sum of the leading terms. This observation allows
+an upper bound obtained at all such specializations to be read as
+a bound on every basis element present.
+
+\paragraph{Recovering entries and pair roots.}
+We detail how the inverse steps act both at the actual points and
+in these specializations. If the preceding triple was \(D,E,F\)
+with twists \(U,V,W\) on the pairs \(DE,DF,EF\), write its roots
+as \(r,s_1,t_1\) in the same order. The subtraction at \(F\)
+replaced it by
+\[
+ K=2DEF+WD+VE+UF-2rs_1t_1 .
+\]
+The new roots on \(DK,EK\) are
+\(S=|rs_1-Dt_1|,\ J=|rt_1-Es_1|\), with twists \(UV,UW\).
+Before this subtraction, \(F\) had strictly larger proportion than
+\(D,E\), so
+\[
+ (rs_1)^2-(Dt_1)^2=UDF+VDE-WD^2+UV\sim UDF
+\]
+and similarly the other signed difference has the sign of \(U\).
+Thus the inverse formulas are
+\[
+ \begin{aligned}
+ s_1&=(rS+DJ)/|U|,\qquad t_1=(ES+rJ)/|U|,\\
+ F&=\bigl(2DEK+UV E+UW D+UK+2rSJ\bigr)/U^2 .
+ \end{aligned}
+\]
+These recover the original entries \(a,b,c\) and pair roots
+\[
+ G_1=\sqrt{ab+n},\qquad G_2=\sqrt{ac+n},\qquad
+ G_3=\sqrt{bc+n}
+\]
+as fixed elements of \(\mathcal R\). In the formulas for functions
+the letters \(a,b,c\) denote these recovered elements, specializing
+to the original integers at the point. All the indicated square
+identities hold as rational function identities, by direct
+substitution in the terminal and inverse formulas.
+
+For any weights \(0<s\le t\), the weights of the terminal entries
+are \(s,t,t\) and their leading values are positive in every
+positive specialization above. Each pair root has half the sum
+of its entry weights and positive leading value. This persists
+through all inverse steps. In fact the two largest terms \(2DEK\)
+and \(2rSJ\) have equal positive leading values, while the
+individual entries have strictly lower weight. The new entry has
+weight equal to the sum of the three old weights. The two
+contributions in each new root also add with positive leading
+values. Consequently the three weights of the pair roots transform
+by the following rule when the third entry is replaced,
+\[
+                 (d_1,d_2,d_3)\longmapsto
+                       (d_1,d_1+d_2,d_1+d_3),
+\]
+with a permutation for a different coordinate.
+
+\paragraph{Two weights with a strict triangle inequality.}
+Use the primary weight \(\phi=(\alpha,1)\), and let \(d_i>0\)
+denote the final weights of \(G_i\) for this choice. Choose a
+second weight
+\[
+ \psi=\begin{cases}
+       (\alpha,1-\zeta),&\alpha<1,\quad 0<\zeta<1-\alpha,\\
+       (1-\zeta,1),&\alpha=1,\quad 0<\zeta<1 .
+      \end{cases}
+\]
+Write the secondary weights of the roots as
+\(d_i'=d_i(1-\zeta\theta_i)\). At any inverse step the fraction
+\(\theta_i\) for an unchanged pair is unchanged. For each of the
+other two pairs it becomes the weighted mean of two old fractions,
+with strictly positive primary weights as coefficients.
+
+If \(\alpha<1\), the initial fractions at the terminal triple
+are \(1/(1+\alpha),1/(1+\alpha),1\), so the final three lie in
+\([1/(1+\alpha),1]\) and satisfy strict triangle inequalities.
+If \(\alpha=1\), the terminal fractions are \(1/2,1/2,0\)
+in the pair order \(AB,AC,BC\). The first inverse replacement is
+at \(B\) or \(C\), by our choice of labels. It gives the multiset
+\(\{1/2,1/2,1/4\}\). Thereafter all fractions stay in
+\([1/4,1/2]\), with \(1/4\) occurring at most once, since each
+updated fraction averages two distinct positions with positive
+weights. Again the strict triangle inequalities hold. In either
+case there is a fixed \(\tau_0>0\) such that
+\[
+            \zeta(\theta_j+\theta_k-\theta_i)\ge2\tau_0
+            \qquad(\{i,j,k\}=\{1,2,3\}).
+\]
+
+\paragraph{Four components and one projection.}
+Work initially with the formal basis \(1,f_1,f_2,f_3\) over
+\(\mathcal R\), using
+\[
+ \begin{gathered}
+ f_1^2=ab,\qquad f_2^2=ac,\qquad f_3^2=bc,\\
+ f_1 f_2=a f_3,\qquad f_1 f_3=b f_2,\qquad f_2 f_3=c f_1 .
+ \end{gathered}
+\]
+These multiplication rules are associative, for example by using
+the indicated even monomials in three formal square roots of
+\(a,b,c\). At positive specializations choose the positive roots
+and the four sign patterns with sign product one. The coefficient
+of a basis element in any product, multiplied by its positive
+value, is the average of the four evaluations weighted by its
+respective sign. In particular the three signs cannot be chosen
+independently.
+
+For a large integer \(m\), set \(k_i=\lfloor m/(2d_i)\rfloor\)
+and form
+\[
+                U_m=\prod_{i=1}^3(G_i-f_i)^{k_i}.
+\]
+It is invertible in this algebra, since
+\((G_i-f_i)(G_i+f_i)=n\) for each \(i\).
+At a positive specialization of primary weight, the positive
+evaluation of \(U_m\) has weight \(-3m/2+O(1)\), by this same
+identity. Each of the other evaluations has weight \(m/2+O(1)\).
+Indeed exactly two signs change. For the secondary weight, if
+the unchanged sign is at \(i\), the weight is
+\[
+ -k_i d_i'+k_j d_j'+k_k d_k'
+     =\tfrac m2\bigl(1-\zeta(\theta_j+\theta_k-\theta_i)\bigr)+O(1)
+     \le (1/2-\tau_0)m+O(1).
+\]
+The positive evaluation has negative weight linear in \(m\), so
+it satisfies this upper bound as well after decreasing \(\tau_0\)
+if necessary.
+
+Put \(f_0=1\) and take a variable element \(V=\sum_{i=0}^3 V_i f_i\)
+with \(V_i\) supported on the basis elements of primary weight
+at most \((1/2-\kappa)m\), where \(\kappa>0\) will be small.
+This bound applies also in the secondary weight since both
+coordinates have only decreased or stayed the same. The four
+evaluations of \(V\) have weight at most
+\((1/2-\kappa)m+O(1)\) in either specialization. Consider the
+linear map
+\[
+                        V\longmapsto [f_3](U_m V)
+\]
+to the \(f_3\)-coefficient in \(\mathcal R\).
+By the averaging formula and the generic specialization criterion,
+its image is supported in primary weight at most \(m+O(1)\) and
+secondary weight at most \((1-\tau_0)m+O(1)\).
+Dividing by the specialized \(f_3\) in the averaging formula
+only decreases the weight.
+
+The number of basis elements of primary weight at most \(M\)
+is \(M^2/\alpha+O(M+1)\), by counting the two triangles for
+\(e=0,1\). The image bound omits a fixed positive fraction of
+this area at \(M=m\). Indeed one coordinate of \(\psi\) agrees
+with the corresponding coordinate of \(\phi\). Near the intercept
+on that axis a smaller triangle of positive area is cut out by
+the secondary bound. More explicitly, on the line segment of that
+axis with primary weight strictly between \(1-\tau_0/2\) and
+\(1-\tau_0/4\) in the rescaled coordinates \((i/m,j/m)\), the
+secondary weight is greater than \(1-\tau_0\). A fixed open region
+inside the primary triangle has this property as well.
+The image therefore has dimension at most
+\((1/\alpha-\gamma)m^2+O(m)\) for some \(\gamma>0\).
+There are \(4(1/2-\kappa)^2m^2/\alpha+O(m)\) unknowns, so choosing
+\(\kappa>0\) small gives a positive fractional surplus.
+
+In the basis used above, after multiplying by a common denominator,
+the equations of this projection have integer entries of size
+\(\exp(O(m))\). In fact each multiplication by \(G_i-f_i\)
+uses a fixed matrix of fixed rational polynomials in \(A,B,T\).
+Reducing powers of \(T\) uses only \(T^2=AB+u\), so multiplication
+by a fixed matrix increases the coefficient norm and common
+denominator by at most fixed factors. There are \(O(m)\)
+multiplications. The integer box argument in Section 10 gives nonzero \(V\) with integral coefficients bounded
+by \(\exp(O(m))\) and with vanishing projection.
+By invertibility of \(U_m\) its product with \(V\) is nonzero.
+Clearing a common denominator of size \(\exp(O(m))\), we have
+obtained
+\[
+                 \mathcal F=P_0+P_1f_1+P_2f_2,\qquad
+                 P_i\in\mathbb Z[A,T,B],
+\]
+where the degrees and logarithmic coefficient norms are \(O(m)\).
+
+
+\paragraph{Bounds at the integer point.}
+On a polydisc
+\[
+ |A-A_0|\le c_0 A_0,\qquad |T-T_0|\le c_0 T_0
+\]
+with a sufficiently small fixed \(c_0>0\), the recovered entries
+and roots have the same size exponents as at the center, uniformly.
+Here and below the size parameter is \(H\).
+Indeed \(B=(T^2-u)/A\) has relative variation \(O(c_0)\), and
+the positive presentation gives the same property for the terminal
+\(C\) and pair roots. At each inverse step the two dominant terms
+in the recovered entry are positive at the center and the other
+terms are of smaller order. The recovered roots are sums of
+positive terms at the center. Induction over the fixed number of
+steps therefore gives relative variations \(O(c_0)\), with constants
+depending on that number. This argument also covers \(\alpha=1\)
+when the ratios of the terminal entries can vary by subpowers of \(H\).
+Use the analytic branches \(f_i=G_i(1-n/G_i^2)^{1/2}\) near
+\(G_i\) for \(i=1,2,3\). They take the positive values at the center,
+and the formal product rules hold on the polydisc by continuation.
+
+Since \(|G_i|=H^{d_i+o(1)}\), we have
+\(|G_i-f_i|=H^{-d_i+o(1)}\) and
+\(|G_i+f_i|=H^{d_i+o(1)}\). Thus the bounds proved for the primary
+weight and the four sign patterns yield, on this polydisc,
+\[
+ |\mathcal F|\le H^{-(1+\kappa)m+o(m)},\qquad
+ |P_i f_i|\le H^{(1-\kappa)m+o(m)}\quad(0\le i\le2).
+\]
+For the individual terms we used the signed averages. The fixed
+exponential factors in the coefficient and denominator bounds
+are absorbed in \(H^{o(m)}\).
+
+\paragraph{Common factors.}
+We remove common factors inside the coefficient ring. Put \(g=T^2-u\). For an integral Laurent polynomial
+\(P=\sum_j e_j(T)A^j\) define
+\[
+               v_g(P)=\min_j\{j+\operatorname{ord}_g e_j\}.
+\]
+It is additive on products, by substituting \(A=gZ\) and using
+the coefficient valuation at the irreducible polynomial \(g\).
+The condition \(v_g(P)\ge0\) is equivalent to membership in
+\(\mathbb Z[A,T,B]\), since \(g\) is monic.
+Take the common factor of the nonzero \(P_i\) in
+\(\mathbb Z[T,A,A^{-1}]\) and normalize it by a power of \(A\)
+to have valuation zero. Both this factor \(D\) and the quotients
+\(P_i/D\) belong to \(\mathbb Z[A,T,B]\).
+Their degrees, absolute Laurent exponents and logarithmic coefficient
+norms remain \(O(m)\), by the factor estimate of Section 11 after
+clearing Laurent powers. The normalization shifts exponents by
+\(O(m)\), since the orders in \(g\) are bounded by the \(T\)-degrees.
+
+On the polydisc with half the radii, division by \(D\) costs only
+\(\exp(O(m))\) in the two displayed estimates. Indeed \(D\)
+has a monomial \(T^iA^j\) with \(T_0^i A_0^j\ge1\).
+If all \(j<0\), use \(g^{-j}\mid e_j\), its highest \(T\)-power
+and \(T_0^2\ge A_0\). Otherwise any term with \(j\ge0\) works.
+On the product of circles of radii \(c_0T_0/4,c_0A_0/4\)
+centered at any point in the smaller polydisc, the mean of
+\(\log|D|\) is at least \(-O(m)\). To see this clear a Laurent
+power \(A^N\), \(N=O(m)\). In the coordinates \(T/T_0,A/A_0\),
+the coefficient norm of \(A^N D\) is at least \(A_0^N\).
+Translation and scaling to the two unit circles lower this by
+at most \(\exp(O(m))\), since the inverse affine changes have
+bounded coefficients. Apply the two-variable circle estimate of
+Section 11 and subtract the mean of \(N\log|A|\).
+The submean inequality for the analytic quotients now proves the
+assertion. Replace \(P_i\) and \(\mathcal F\) by their quotients,
+retaining the same notation and bounds.
+
+\paragraph{The contradiction.}
+At the point put
+\[
+ X_0=\sqrt{ad+n},\qquad X_1=a\sqrt{bd+n},\qquad X_2=a\sqrt{cd+n}.
+\]
+We have \(X_i=X_0 f_i(T_0,A_0)+O(H^{O(1)}/X_0)\)
+by rationalization, since the finite inverse substitutions give
+\(a,b,c\le H^{O(1)}\). Theorem 7 gives
+\(\lambda=\log_H X_0\to\infty\), as \(H\) is a positive power
+of \(abc\) up to subpower factors. Choose \(m=\lfloor\lambda\rfloor\).
+
+The Taylor coefficients of total order \(j\) of the three functions
+\(P_i f_i/f_i(T_0,A_0)\) at the point are rational and have a
+common denominator at most \(H^{O(j)}\). Indeed the series for
+\(B\) has an integral constant term and denominators dividing
+\(A_0^j\) through order \(j\), by expanding
+\[
+ \frac{(T_0+Z)^2-u}{A_0+Y}
+        =B_0+\frac{2T_0Z+Z^2-B_0Y}{A_0+Y}.
+\]
+The same applies to the \(P_i\) regardless of their degrees.
+For the normalized radicals use the fixed rational polynomials
+\(G_i^2-n\), with integral values \(ab,ac\) at the point for
+\(i=1,2\), and the binomial theorem. Positive orders in their
+series have only the fixed additional rational denominators of
+those polynomials, and a common power \(j\) of \(4ab\,ac\)
+and those fixed denominators suffices after the binomial expansion.
+
+By Cauchy's estimates, taking the scalar product of each Taylor
+row with \((X_0,X_1,X_2)\) gives a rational of absolute value at most
+\[
+ \exp(O(j))\left(
+ H^{\lambda-(1+\kappa)m+o(m)}
+      +H^{(1-\kappa)m-\lambda+o(m)}\right).
+\]
+For sufficiently small fixed \(\epsilon>0\) the denominator times
+this bound tends to zero whenever \(j\le\epsilon m\).
+Thus the products vanish and
+\[
+ \operatorname{ord}_{(T_0,A_0)}
+ \sum_{i=0}^2\eta_i P_i f_i\ \ge\epsilon m,\qquad
+ \eta_i=\frac{X_i}{X_0 f_i(T_0,A_0)}
+                 =1+O(H^{-2\lambda+O(1)}).
+\]
+
+We apply Lemma 10. Clear the common Laurent
+power of \(A\) with the smallest shift making the \(P_i\) polynomials.
+They now have no common nonconstant factor, and this multiplication
+does not change the order at the point. The rational functions
+\(1,G_1^2-n,G_2^2-n\) are fixed, positive and defined there.
+The ratios of their values are nonsquares over \(\mathbb Q\),
+since none of \(ab,ac,bc\) can be a square for large \(H\).
+Each differs by the fixed nonzero integer \(n\) from a square.
+
+Their pairwise ratios are also nonsquares in \(\mathbb C(T,A)\).
+Here are details to exclude an issue with the field of constants.
+If such a ratio were a square over \(\mathbb C(T,A)\), unique
+factorization would make it \(q R^2\) for \(q\in\mathbb Q^\times\)
+and \(R\in\mathbb Q(T,A)\). Indeed each irreducible rational
+polynomial is squarefree in characteristic zero after extension of
+constants, and distinct irreducibles have no common component there.
+Alternatively apply this observation first to polynomials in \(T\)
+over \(\mathbb Q(A)\), using coprimality with their derivatives
+over \(\mathbb C(A)\), and then to rational functions in \(A\).
+Choose positive rational \(\rho,\tau\) that avoid the zeros of the
+highest homogeneous parts of the numerator and denominator of \(R\).
+Substitute \(T=\rho Z,\ A=\tau Z\) and let \(Z\to+\infty\).
+All \(G_i\) have positive degree and positive rational leading
+coefficient under this substitution, by the positive inverse formulas
+with terminal entries of degree one. The leading coefficient of
+the ratio is therefore a rational square. The same is true of
+\(R^2\), forcing \(q\) to be a rational square. This contradicts
+the nonsquare values at the integer point. A rational square root
+in reduced form would be defined there since its squared denominator
+divides any polynomial denominator of the ratio.
+
+Finally \(T_0=H^{(1+\alpha)/2+o(1)}\), so
+\(|\eta_i-1|\le T_0^{-\epsilon' m}\) for some fixed
+\(\epsilon'>0\). All hypotheses of Lemma 10 are satisfied.
+It contradicts the order just obtained, proving the theorem.
+\end{proof}
+
+\clearpage
+\section{Elimination of the persistent case}
+\label{sec:persisttotal}
+
+\begin{theorem}\label{thm:persisttotal}
+The second alternative
+of Section 16 is impossible. In other words, no sequence of
+distinct quadruples can have a limiting direction on which the strict
+subtractions continue indefinitely.
+\end{theorem}
+
+We first give the multiplicity estimate used in the proof.
+\begin{lemma}\label{lem:threeweight}
+Let \(H\to\infty\), and let \(P=(P_1,P_2,P_3)\) be positive
+integer points with \(\log_H P_i\to w_i\), where the \(w_i\)
+are positive and linearly independent over \(\mathbb Q\).
+If \(m\to\infty\) and nonzero integer polynomials \(W\) in
+three variables have degree and logarithmic coefficient norm
+\(O(m)\), then \(\operatorname{ord}_{P}W=o(m)\).
+The norm is the sum of absolute coefficients.
+\end{lemma}
+
+\begin{proof}
+A polynomial of bounded degree and bounded norm cannot vanish at
+these points for large \(H\), since the weights of the finitely many
+possible monomials are distinct. Suppose the order is at least
+\(\epsilon m\) along a subsequence. By the factor argument of
+Lemma 9, some primitive irreducible factor
+\(F\) of order \(h\ge1\) has \(\deg F+\log\|F\|=O(h)\).
+The factor estimate extends to three variables by one more
+application of the same circle-mean bound on coefficients.
+Thus \(h\to\infty\) after passage to a subsequence.
+
+Take a variable \(Z\) of degree \(d\ge h/3\) in \(F\) and put
+\(l=\lfloor h/3\rfloor\). The nonzero polynomial
+\(\operatorname{Res}_{Z}(F,F_Z)\) in the two other variables has
+degree and logarithmic norm \(O(h^2)\), by the Sylvester determinant.
+At the projected point its order is at least \(l(l-1)\).
+Indeed translate the point to zero. The rows from \(Z^j F\) and
+\(Z^j F_Z\) have orders in column \(i\) at least
+\(l+j-i\) and \(l-1+j-i\), respectively.
+The first \(2l-1\) columns in a determinant term use distinct rows.
+The sum of the \(2l-1\) smallest row weights before subtracting
+the column indices, less \(0+\cdots+(2l-2)\), is \(l(l-1)\).
+All other columns contribute nonnegative orders.
+Lemma 9, with parameter \(h^2\), now produces a bounded-degree,
+bounded-norm relation on the two projected coordinates. This is
+impossible by independence of their weights.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:persisttotal}]
+Suppose such a sequence exists. The three limiting proportions are
+positive and linearly independent over \(\mathbb Q\) by Sections
+15 and 16. All three labels occur infinitely
+often in the subtraction sequence. We take a sufficiently long
+but fixed initial segment. The entries at its end will be denoted by
+\(A,B,C\), which we also use as independent variables. We will
+construct small linear forms for the original square roots, using
+polynomials in these later entries and their three pair roots.
+
+\paragraph{Choice of the initial segment.}
+Let \(M_i\) be the identity with row \(i\) replaced by \((1,1,1)\)
+as in Section 14. For a segment \(i_1,\ldots,i_N\) set
+\[
+ M=M_{i_1}\cdots M_{i_N},\qquad
+ p_j=\sum_i M_{ij}.
+\]
+Thus \(M\) sends the current limiting proportions back to the
+original ones. Write \(y\) for the original vector normalized
+to have sum one. For each column we have
+\[
+                      M_{ij}/p_j\longrightarrow y_i
+                      \qquad(N\to\infty).
+\]
+Here is a direct proof. Appending a letter \(i\) adds column \(i\)
+to each other column. Their sums retain the triangle inequalities,
+and the last letter indexes a smallest sum. At a change of letter,
+the new chosen column has sum at least half the largest sum, by the
+triangle inequalities. Consequently the three new normalized columns
+are convex combinations with at least \(1/3\) of their mass on the
+chosen normalized column. The diameter of their convex hull contracts
+by a factor at most \(2/3\) at each change and never increases.
+Every such convex hull contains \(y\), proving the convergence.
+Just after each change of letter we also have
+\(\max p_j\le3\min p_j\).
+
+Let \(x=(x_1,x_2,x_3)\) be the current proportions rescaled so
+that the minimum of the three pairwise sums is one, and put
+\[
+ w_j=\sum_{i\ne j}x_i,\qquad
+ \mathcal L(q)_j=\sum_i q_i-2q_j
+\]
+for a three-vector \(q\). Thus
+\(w\cdot\mathcal L(q)=2x\cdot q\).
+The size parameter \(H\) is chosen so that the three entries are
+\(H^{2x_1+o(1)},H^{2x_2+o(1)},H^{2x_3+o(1)}\).
+For instance take the square root of the product of the two entries
+of smallest limiting proportions. These exponents remain linearly
+independent over \(\mathbb Q\), since the operations were invertible.
+For \((i,j)=(1,2),(1,3),(2,3)\), indexed by \(\nu=1,2,3\) in
+that order, define
+\[
+ q_\nu=(M_{i,*}+M_{j,*})/2,\qquad
+ v_\nu=\mathcal L(q_\nu),\qquad d_\nu=w\cdot v_\nu>0,\qquad
+ l=\frac{\mathcal L(p)}{2p\cdot x}.
+\]
+Here \(M_{i,*}\) denotes a row. The triangle inequalities give
+\(l_j\ge0\), and \(w\cdot l=1\).
+We choose \(N\) just after a change, sufficiently large that
+\begin{equation}\label{eq:persist-close}
+      \sum_j w_j\big|v_{\nu,j}/d_\nu-l_j\big|<10^{-3}
+                        \qquad(\nu=1,2,3).
+\end{equation}
+Indeed, componentwise \(q_{\nu,j}=((y_i+y_{i'})/2+o(1))p_j\)
+for the corresponding pair \(i,i'\), all leading constants positive.
+Errors \(o(\max p_j)\) in \(\mathcal L(q_\nu)\), when summed
+with weights \(w_j\) and divided by \(p\cdot x\), are \(o(1)\),
+since \(\sum w_j=2\sum x_j\) and the sums \(p_j\) are comparable.
+This proves \eqref{eq:persist-close} even when the rescaling
+of the current proportions varies with \(N\).
+For a direct estimate put \(q_\nu=\lambda p+e\) with
+\(\lambda=(y_i+y_{i'})/2>0\) and \(|e_j|\le\eta p_j\),
+\(\eta\to0\). Then
+\(\sum_j w_j|\mathcal L(e)_j|\le 2\eta(\sum p_j)(\sum x_j)
+\le18\eta\,p\cdot x\). Moreover \(d_\nu\ge2(\lambda-\eta)p\cdot x\).
+Normalizing gives an upper bound \(10\eta/(\lambda-\eta)\)
+for the left side of \eqref{eq:persist-close}.
+We require also that all labels occur within this segment.
+From now on \(N\) and the segment are fixed. Constants may depend on
+them, and limits are taken along the sequence of quadruples.
+
+
+\paragraph{The coefficient ring and the inverse formulas.}
+For the fixed nonzero integer twists \(u,v,w_0\) at this stage put
+\[
+ R^2=BC+w_0,\qquad S^2=AC+v,\qquad T^2=AB+u,\qquad
+ \mathcal R=\mathbb Q[A,B,C,R,S,T].
+\]
+The three square classes are independent even over
+\(\mathbb C(A,B,C)\), by the three distinct irreducible factors.
+A basis of \(\mathcal R\) over \(\mathbb Q\) is therefore
+\[
+     A^{b_1}B^{b_2}C^{b_3}R^{e_1}S^{e_2}T^{e_3},
+       \qquad b_i\ge0,\quad e_i\in\{0,1\}.
+\]
+At actual points all roots are taken positive.
+The original entries \(a,b,c\) and roots
+\(G_1=\sqrt{ab+n}, G_2=\sqrt{ac+n}, G_3=\sqrt{bc+n}\)
+are fixed elements of this ring. We recall the formulas.
+If a subtraction at the third entry of a triple \(D,E,F\)
+with twists \(U,V,W\) on \(DE,DF,EF\) gives \(D,E,K\), write
+\(r_0,s_0,t_0\) for the three previous roots in that order.
+The new roots on \(DK,EK\) have signs fixed by
+\[
+ S_0=\operatorname{sgn}(U)(r_0s_0-Dt_0),\qquad
+ J_0=\operatorname{sgn}(U)(r_0t_0-Es_0).
+\]
+Indeed \((r_0s_0)^2-(Dt_0)^2\sim UDF\), and similarly for the
+second root, since the replaced coordinate was strictly largest.
+They have twists \(UV,UW\). The inverse formulas are
+\[
+ \begin{aligned}
+ s_0&=(r_0 S_0+D J_0)/|U|,& t_0&=(E S_0+r_0 J_0)/|U|,\\
+ F&=(2DEK+UV E+UW D+UK+2r_0 S_0 J_0)/U^2 .
+ \end{aligned}
+\]
+Direct substitution verifies the square identities and recovers
+\(S_0,J_0\) by the forward formulas. One then recovers \(K\)
+from \(D K=S_0^2-UV\). Thus the substitutions are birational.
+In particular
+\[
+ \mathbb C(A,B,C,R,S,T)=\mathbb C(a,b,c,G_1,G_2,G_3)=:\mathcal K,
+\]
+and \(a,b,c\) are algebraically independent. Over this field
+the classes of \(ab,ac\) are independent. In fact over
+\(\mathbb C(a,b,c)\) the classes of \(ab,ac,ab+n,ac+n,bc+n\)
+are independent by their prime factors. Adjoining the last
+three square roots therefore leaves the first two independent.
+This uses the elementary multiquadratic degree rule, which follows
+by induction since the square of \(u+v\sqrt{g}\) in the ground
+field requires \(uv=0\) for a nonsquare \(g\).
+
+Use \(f_0=1,\ f_1=\sqrt{ab},\ f_2=\sqrt{ac},\ f_3=\sqrt{bc}\),
+with signs chosen so \(f_1 f_2=a f_3\). These four functions
+give a basis over \(\mathcal K\) of the extension that they
+generate. The free \(\mathcal R\)-module on them is a ring, since
+\(f_1 f_3=b f_2,\ f_2 f_3=c f_1\) and their squares lie in
+\(\mathcal R\). Its four evaluations over any chosen branch of the
+coefficient ring correspond to the sign patterns of product one.
+At the actual point we use the positive sign pattern as primary.
+
+\paragraph{Laurent expansions and weights.}
+Use formal coordinates
+\[
+ X=\sqrt{BC},\quad Y=\sqrt{AC},\quad Z=\sqrt{AB},\qquad
+              A=YZ/X,\quad B=XZ/Y,\quad C=XY/Z .
+\]
+They have weights \(w_1,w_2,w_3\) respectively. The exponent vector
+attached to the displayed basis monomial of \(\mathcal R\) is
+\(\mathcal L(\mathbf b)+e\), where \(\mathbf b=(b_1,b_2,b_3)\).
+It is the leading exponent in the expansion using
+\[
+ R=X(1+w_0/X^2)^{1/2},\quad S=Y(1+v/Y^2)^{1/2},\quad
+ T=Z(1+u/Z^2)^{1/2}.
+\]
+Every other term is obtained by coordinatewise decreases.
+These expansions also apply to the \(G_\nu,f_\nu\) with leading
+exponents \(v_\nu\), which are nonnegative integer vectors.
+Here is the verification. Initially each pair product has leading
+exponent twice a coordinate vector. On recovering a previous
+entry, its two product terms \(2DEK\) and \(2r_0 S_0 J_0\)
+have equal positive leading monomials. Each single-entry term
+relative to this product introduces the reciprocal of a leading
+pair product. Each new leading pair product is a positive constant
+times a product of two old leading pair products or is unchanged.
+Both terms in each recovered root have equal positive leading
+monomials. Consequently all lower terms give only coordinatewise
+decreases, and the leading exponents of entries evolve by the
+row-sum rule defining \(M\). Those of the pair roots are half the
+corresponding sums, namely \(v_\nu\). Finally use
+\(f_\nu=G_\nu(1-n/G_\nu^2)^{1/2}\). These expansions have rational
+coefficients and give the positive values at our point. In this
+calculation the basis elements are kept separate. Their leading
+exponents need not be distinct across the eight choices of \(e\),
+which is why the next estimate uses all eight signs. In
+particular each \(G_\nu\) and \(f_\nu\) has weight \(d_\nu\).
+
+
+\paragraph{A second estimate, on the three axes.}
+To bound a projection in \(\mathcal R\) we must also control the
+degrees when just one of \(X,Y,Z\) tends to infinity, allowing
+\emph{all} signs of \(R,S,T\). We show in this calculation that
+\(G_\nu\) has degree \(v_{\nu,j}>0\) on axis \(j\), with
+\[
+                         G_1G_2G_3\sim abc.
+\]
+Degrees here mean leading powers of the one large coordinate,
+with the other two held at generic nonzero complex constants.
+Equivalently one can work with Laurent series in the reciprocal
+coordinate and independent transcendental values for the other two.
+
+Take \(X\) large. Initially the degrees of the entries are
+\((-1,1,1)\). The pair roots \(S,T\) have algebraically independent
+finite limiting values over \(\mathbb Q\) for generic constants,
+and \(A R\) tends to one of the two roots
+of \((S^2-v)(T^2-u)\). Until \(A\) is replaced, this pattern
+persists. Indeed replacing \(B\) leaves \(S\) fixed and replaces
+\(T\), up to a nonzero constant multiplier, by \(ST+AR\).
+The limiting value of this sum is nonconstant as a function of
+the old \(T\) over \(\overline{\mathbb Q(S)}\), since squaring
+an asserted constant minus \(ST\) would give \(S^2=S^2-v\)
+by comparison of the quadratic terms. Thus the two limits remain
+independent, \(B\) still has degree one by its pair identity
+with \(A\), and the same argument applies when \(C\) is replaced.
+The twists used here are those at the current stage and are
+always nonzero.
+
+When \(A\) is first replaced, the two new roots, up to the same
+nonzero multiplier, are \(RT+BS\) and \(CT+RS\).
+Both have degree one. Cancellation would require \(CT^2\sim BS^2\),
+contradicting independence of the limiting \(S,T\) since
+\(AC=S^2-v,\ AB=T^2-u\) at this stage.
+Their ratio is asymptotic to \(B/R\), as is seen from
+\[
+ (RT+BS)-(B/R)(CT+RS)=T(R^2-BC)/R,
+\]
+of degree \(-1\). If the two new roots on the pairs with \(B,C\)
+are \(s',t'\) respectively, this gives
+\(R s't'\sim B(t')^2\sim BC A'\), where \(A'\) is the new entry.
+Consequently the new entry has degree one and the product of
+the three roots is asymptotic to the product of the three entries.
+All subsequent entries have positive degree. At each subsequent
+inverse step the product asymptotic ensures that the two leading
+terms add in the entry and both roots, and it persists thereafter.
+For example \(r_0 S_0 J_0\sim DEK\) implies
+\(r_0 S_0\sim D J_0\) and \(r_0 J_0\sim E S_0\), giving the
+assertion by the inverse formulas. The degrees at every step
+therefore follow the same row-sum rule, including the initial
+steps with one negative degree. The final root degrees are
+\(v_{\nu,1}\). The other axes follow by relabeling, and the
+chosen segment contains all three labels as required.
+
+A bound by degree \(b_j'\) on an axis for all choices of signs of
+\(R,S,T\) implies that every basis monomial occurring in the
+element of \(\mathcal R\) has exponent at that coordinate at most
+\(b_j'\). In fact average over the eight signs with the indicated
+character to isolate each fixed \(e\). After extracting the
+root factors the remaining polynomial in \(A,B,C\) is Laurent in
+\(X,Y,Z\) with distinct monomials, since \(\mathcal L\) is
+invertible. The generic choices of the other coordinates prevent
+accidental cancellation at the highest power.
+
+\paragraph{Counting basis elements in a box.}
+For a positive three-vector \(b'\) let \(\mathcal B_m(b')\)
+be the span of the basis elements whose attached exponent vectors
+are at most \(mb'\) coordinatewise. We claim
+\[
+ \dim\mathcal B_m(b')=m^3 V(b')+O(m^2),\qquad
+ V(b')=(I-J)(J+D)^2+\tfrac23(J+D)^3-\tfrac43D^3,
+\]
+where \(I\ge J\ge D\) are the coordinates of \(b'\) in decreasing
+order. Bounded translations of the three faces change the count
+by \(O(m^2)\).
+Indeed, \(\mathcal L\) has determinant of modulus four, and
+\(\mathcal L(\mathbb R_{\ge0}^3)\) consists of the vectors with
+all pair sums nonnegative. For each of the eight choices of \(e\),
+we count the points of a translated lattice of covolume four in
+this cone, translated by \(e\), cut off by the three upper faces.
+Translation by a fixed vector costs at most \(O(m^2)\) boundary
+points by comparing fundamental parallelepipeds along the faces.
+Thus \(V\) equals \emph{twice} the volume of the intersection of
+the cone with the three bounds \(I,J,D\).
+At third coordinate \(z\) between \(-J\) and \(D\) the section has
+area \((I+z)(J+z)-2\max(0,z)^2\), by cutting the triangle where
+the first two coordinates have negative sum. Integration proves
+the formula.
+
+For a prescribed positive \(B\) the exact maximum is
+\begin{equation}\label{eq:persist-max}
+ \max_{b'\ge0,\ w\cdot b'=B}6w_1w_2w_3 V(b')=\mathcal C B^3,
+       \qquad \mathcal C\ge8/9.
+\end{equation}
+To see this order \(w\) increasingly as \(1,\theta,\mu\)
+and write \(\alpha=1+\theta-\mu\), with \(0<\alpha\le1\)
+by the strict triangle inequalities.
+By rearrangement, ordering the bounds oppositely minimizes the dot
+product for given \(V\), and one can scale back to the required
+dot product. Set \(k=J+D\), \(r'=I-J\). Then
+\[
+ B=r'+(1+\theta)k-\alpha D,\qquad
+ V=B k^2-(\theta+1/3)k^3+\alpha Dk^2-\tfrac43D^3 .
+\]
+For fixed \(k\) maximize the last two terms at
+\(D=\sqrt{\alpha}\,k/2\), then maximize in \(k\) at
+\(k=2B/(1+3\theta-\alpha^{3/2})\).
+These choices give \(r'=(\theta-1)k/2\ge0\), so are feasible
+with all three bounds positive. We obtain
+\[
+ \mathcal C=\frac{8\theta\mu}{(1+3\theta-\alpha^{3/2})^2}.
+\]
+Putting \(s=\sqrt{\alpha}\), the difference
+\(9\theta\mu-(1+3\theta-\alpha^{3/2})^2\) equals
+\((1-s)^2(3\theta(1+2s)-(1+s+s^2)^2)\ge0\), since
+\(1+s+s^2\le1+2s\le3\). This proves \eqref{eq:persist-max}.
+
+
+\paragraph{The four evaluations and the projection.}
+Choose \(b'\) attaining the maximum in \eqref{eq:persist-max}
+with \(w\cdot b'=1.2\). Put
+\[
+ h=0.4,\qquad k_\nu=\lfloor hm/d_\nu\rfloor,\qquad
+ U_m=\prod_{\nu=1}^3(G_\nu-f_\nu)^{k_\nu},\qquad
+ V_m=\sum_{\nu=0}^3 P_\nu f_\nu,\quad P_\nu\in\mathcal B_m(b').
+\]
+Here \(m\) tends to infinity and we use independent unknown rational
+coefficients in the four \(P_\nu\). The element \(U_m\) is invertible
+since \((G_\nu-f_\nu)(G_\nu+f_\nu)=n\).
+Require the coefficient of \(f_3\) in \(U_mV_m\) to be zero.
+We next bound the dimension of this projection in \(\mathcal R\).
+
+On axis \(j\) use the reference choices \(f_\nu\sim G_\nu\),
+which are consistent since \(G_1G_2G_3\sim abc\), as proved above.
+Indeed taking \(f_1\sim G_1,\ f_2\sim G_2\) determines
+\(f_3=f_1 f_2/a\sim G_3\). On this evaluation
+\(G_\nu-f_\nu\) has degree \(-v_{\nu,j}\), by the norm identity.
+For the opposite sign its degree is \(v_{\nu,j}\).
+There are precisely four evaluation choices. At the reference choice
+the degree of \(U_m\) is negative for large \(m\). At each of the
+other three it is
+\[
+                 -k_i v_{i,j}+k_{i'} v_{i',j}+k_{i''}v_{i'',j}
+               \qquad(\{i,i',i''\}=\{1,2,3\}).
+\]
+Thus every evaluation has degree at most
+\[
+   m(h l_j+\delta_j)+O(1),\qquad
+   \delta_j=h\sum_{\nu=1}^3|v_{\nu,j}/d_\nu-l_j|,
+           \qquad w\cdot\delta<0.01
+\]
+by \eqref{eq:persist-close}. The degree of each evaluation
+of \(V_m\) is at most \(mb'_j+O(1)\).
+Averaging the four products with the sign of \(f_3\) extracts
+the desired coefficient times the reference value of \(f_3\).
+Division by this value costs at most a fixed shift of degrees.
+This works for all eight signs of \(R,S,T\).
+The axis estimate therefore places the projection inside the box
+with bounds \(m(b'+hl+\delta)+O(1)\). Hence its vanishing costs
+at most
+\[
+            \frac{\mathcal C(1.61)^3}{6w_1w_2w_3}m^3+O(m^2)
+\]
+rational linear equations by \eqref{eq:persist-max}.
+
+\paragraph{The four Laurent conditions.}
+In the three-variable Laurent expansions where \(R\sim X\),
+\(S\sim Y\), \(T\sim Z\), impose the following further conditions
+on \(V_m\), independently counting the equations even if some
+are redundant. At the positive evaluation \(f_\nu\sim G_\nu\)
+cancel all terms of weight greater than \(0.19m\). At each other
+evaluation cancel all terms of weight greater than \(0.59m\).
+Each expansion has coordinatewise upper bounds \(mb'+O(1)\)
+on its exponents by the proved support property.
+The number of integer positions with these bounds and weight greater
+than \(um\), for \(u=0.19\) or \(0.59\), is at most
+\[
+             \frac{(1.2-u)^3}{6w_1w_2w_3}m^3+O(m^2).
+\]
+Indeed subtract each exponent from its upper bound and count the
+lattice points in the resulting simplex. The number of unknowns
+less the total number of equations from the projection and all
+four expansions is at least
+\[
+ \frac{m^3}{6w_1w_2w_3}
+ \left(\mathcal C\bigl(4(1.2)^3-(1.61)^3\bigr)
+          -(1.01)^3-3(0.61)^3\right)+O(m^2).
+\]
+The coefficient in parentheses is at least
+\(1627139/2250000>0.7\) by
+\(\mathcal C\ge8/9\). We have a fixed positive fractional surplus.
+
+These rational equations have integer coefficients of size
+\(\exp(O(m))\) after clearing denominators. For the projection,
+multiplication by each \(G_\nu-f_\nu\) uses a fixed matrix
+of polynomials over \(\mathcal R\). Reduction in the three
+quadratic equations for \(R,S,T\) and multiplication by any
+fixed basis expression cost at most a fixed factor in coefficient
+norm and denominator per step. There are \(O(m)\) steps.
+For the Laurent conditions, each basis element has ordinary degree
+\(O(m)\), since the box intersected with the cone of nonnegative
+pair sums is bounded after scaling by \(1/m\). The weight is
+at most \(1.2m+O(1)\) and each coordinate weight is at least one.
+Thus expansion orders \(O(m)\) suffice. Inverse substitutions and
+the normalized series for the \(f_\nu\) involve just a fixed number
+of polynomial, reciprocal and binomial expansions with rational
+coefficients. The lower terms, after factoring out leading monomials,
+are power series in \(X^{-1},Y^{-1},Z^{-1}\). Through total order
+\(j\) the coefficients have common denominator dividing a fixed
+integer to power \(O(j+1)\), and numerators of size
+\(\exp(O(j+1))\). This follows by adding orders in products
+and expanding geometric series and the square root series,
+whose denominators divide the corresponding powers of four.
+For products of \(O(m)\) factors use the same bounds with
+\(j+m\) in place of \(j+1\), by counting ordered distributions
+of the total order.
+
+The integer box argument of Section 10 now
+gives a nonzero solution with integral coefficients of size
+\(\exp(O(m))\). Invertibility of \(U_m\) and the independence of
+the four basis elements imply that \(U_m V_m\) is nonzero.
+Clearing a positive integer denominator \(D_m=\exp(O(m))\) we
+obtain
+\[
+           \mathcal F=D_m U_m V_m=\sum_{i=0}^2 Q_i f_i,
+               \qquad Q_i\in\mathbb Z[A,B,C,R,S,T]
+\]
+with degrees and logarithmic coefficient norms \(O(m)\) for
+the nonzero coefficients.
+
+
+\paragraph{Evaluation at the integer point.}
+Denote the point \((A,B,C)\) by \(P\) when the same letters are
+used for variables. On a complex polydisc about \(P\) of radii
+half the respective coordinates, choose the branches of \(X,Y,Z\)
+positive at \(P\). Their magnitudes are \(H^{w_j+o(1)}\) uniformly,
+and the identities for \(A,B,C\) hold by continuation.
+The three-variable expansions above converge uniformly there for
+large \(H\), since after removing the leading monomials the fixed
+power series are convergent near zero in the reciprocal coordinates.
+In particular \(|G_\nu|,|f_\nu|=H^{d_\nu+o(1)}\).
+The primary branch of \(V_m\) satisfies \(|V_m|\le H^{0.19m+o(m)}\),
+and each other evaluation has magnitude at most \(H^{0.59m+o(m)}\).
+To justify the cancellation after truncation, truncate the
+expansion of each summand separately at total coordinate decrease
+\(4m\). A term of decrease \(j>4m\) has weight at most
+\(1.2m+O(1)-j\) since all \(w_i\ge1\). Hence such a term
+cannot occur at any position subject to cancellation. The
+cancellation equations are still exact for the sum of the truncated
+expansions. All retained exponents have size \(O(m)\). There are
+only polynomially many positions and the coefficients cost
+\(\exp(O(m))\). Each remaining term has the asserted weight bound.
+Before cancellation the tail at decrease \(j>4m\) is bounded
+by \(\exp(O(m+j))H^{1.2m+o(m)-j/2}\), since the moduli of all
+three coordinates are at least \(H^{1/2}\) eventually. This
+geometric majorant sums to at most \(H^{-0.8m+o(m)}\).
+
+On the primary evaluation \(|U_m|=H^{-1.2m+o(m)}\), since
+\(|G_\nu-f_\nu|=H^{-d_\nu+o(1)}\) by the norm identity.
+On each of the other three evaluations \(|U_m|=H^{0.4m+o(m)}\).
+Averaging with the corresponding signs to recover the individual
+terms therefore gives
+\begin{equation}\label{eq:persist-small}
+ |\mathcal F|\le H^{-1.01m+o(m)},\qquad
+ |Q_i f_i|\le H^{0.99m+o(m)} \qquad(0\le i\le2)
+\end{equation}
+on the primary branch.
+
+Take the original integer vector
+\[
+   (X_0,X_1,X_2)=(\sqrt{ad+n},a\sqrt{bd+n},a\sqrt{cd+n}).
+\]
+At \(P\), rationalization yields
+\(X_i=X_0 f_i(P)+O(H^{O(1)}/X_0)\), since the three original
+entries are bounded by fixed powers of \(H\).
+Set \(\lambda=\log_H X_0\), which tends to infinity by Theorem 7. Choose \(m=\lfloor\lambda\rfloor\).
+
+For a multi-index \(\gamma\) of total order \(j\), the Taylor row
+\[
+    C_{\gamma i}
+       =\frac{\partial^\gamma(Q_i f_i)(P)}
+                    {\gamma!\,f_i(P)} \qquad(0\le i\le2)
+\]
+is rational with a common denominator at most \(H^{O(j)}\).
+In fact the constant terms of \(R,S,T\) are integers at the
+point, and their series through order \(j\) have denominators
+dividing the corresponding powers \(j\) of four times the square
+of that integer root. For any polynomial with integer coefficients
+in these six quantities, the common denominator for positive order
+\(j\) can be taken as the product of those three multipliers to
+power \(j\), independently of the polynomial degree, since
+orders add. For \(f_i/f_i(P)\) use the fixed rational polynomials
+\(G_i^2-n\) with integer values \(ab,ac\) at the point, and the
+binomial series. These introduce only a fixed integer and the two
+additional factors \(4ab,4ac\), to powers \(O(j)\). This proves
+the estimate.
+
+Cauchy's estimates in \eqref{eq:persist-small} give
+\[
+ \left|\sum_i C_{\gamma i} X_i\right|
+ \le 2^{O(j)}\left(H^{\lambda-1.01m+o(m)}
+                        + H^{0.99m-\lambda+o(m)}\right).
+\]
+After multiplication by the common denominator this tends to zero
+for \(j\le\epsilon m\) with a sufficiently small fixed \(\epsilon>0\).
+Thus the scalar products vanish exactly. In particular with constants
+\(\eta_i=X_i/(X_0 f_i(P))\ne0\) we have
+\[
+         \operatorname{ord}_P\sum_i\eta_i Q_i f_i\ge\epsilon m .
+\]
+
+\paragraph{Contradiction by multiplicity.}
+The active functions \(g_i=Q_i f_i\), meaning those with
+\(Q_i\ne0\), are linearly independent over \(\mathcal K\) by
+the square classes proved above. As in Lemma 10, take a nonzero determinant of mixed derivatives of these
+functions with one column for each active function and rows of
+orders at most two. To see the rank assertion, consider the row
+spaces over meromorphic functions, starting at order zero. If
+the dimension stops increasing before reaching full rank,
+the space is stable under all three partial derivatives.
+Choose a basis with an identity matrix in the pivot columns.
+Every derivative of a basis row then vanishes, since it is in
+the space and has zero pivot entries. This yields a constant
+linear relation between the functions, a contradiction.
+There are at most three columns, giving the order bound.
+
+Replacing one column by the linear combination with coefficients
+\(\eta_i\) changes the determinant by a nonzero constant factor.
+It follows that the order of the determinant at \(P\) is at least
+\(\epsilon m-2\). Return to the original determinant, using the replaced one
+only to infer the order. Divide each column by \(f_i\) and clear fixed
+denominators to obtain a nonzero element of \(\mathcal R\)
+of at least this order. Indeed logarithmic derivatives of \(f_i\)
+are obtained using the rational polynomials \(G_i^2-n\), and
+derivatives of \(R,S,T\) require only powers of these roots
+in denominators, besides rational constants. Only orders through
+two occur, so fixed powers suffice. All factors used are nonzero
+at \(P\). The degrees and logarithmic coefficient norms are
+\(O(m)\), after clearing rational constants.
+Multiply over all eight sign changes of \(R,S,T\).
+Every conjugate of the cleared element is regular at the point,
+so this gives a nonzero integer polynomial in \(A,B,C\), of order
+at least \(\epsilon m-2\), with degree and logarithmic norm
+\(O(m)\). This contradicts Lemma~\ref{lem:threeweight}, completing
+the proof.
+\end{proof}
+
+
+\paragraph{Conclusion.}
+Theorems~\ref{thm:tietotal} and~\ref{thm:persisttotal} exclude
+both alternatives of Section 16. Thus the supposed infinite sequence
+does not exist. This gives another proof of finiteness for each
+fixed nonsquare \(n\), using Theorem 7 and no polynomial upper
+bound for \(d\).
+
+\end{document}
