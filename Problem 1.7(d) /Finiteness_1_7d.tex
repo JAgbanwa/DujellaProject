@@ -25,7 +25,7 @@
 \setcounter{tocdepth}{1}
 \begin{document}
 \thispagestyle{plain}
-\noindent{\small\sffamily\bfseries\color{teal} PROBLEM 1.7(d) \quad / \quad REVISED RESEARCH DRAFT}\par
+\noindent{\small\sffamily\bfseries\color{teal} PROBLEM 1.7(d) \quad / \quad }\par
 \vspace{6pt}
 \noindent{\LARGE\bfseries\color{navy} Finiteness of \(D(n)\)-quadruples}\par
 \vspace{5pt}
@@ -2871,11 +2871,11 @@ must have both signs, and must retain both signs after each update
 and adds \(v_i\) to each other component. The new range
 (maximum minus minimum) equals the range of the old vector with
 \(v_i\) replaced by zero. It never increases, and decreases strictly
-when a unique extreme is chosen. After stabilization, a nonzero
-chosen value must therefore be a repeated extreme. With three
-coordinates, the two copies then become \(v_i,2v_i\), and the
-third must have the opposite sign. Now both extremes are unique
-and no component is zero, a contradiction at the next step.
+when a unique extreme is chosen. After stabilization,
+suppose \(x=v_i\ne0\) is chosen. The other entries must attain both
+extremes \(m<0<M\). After the update, \(m+x<x<M+x\), so only
+\(i\) can be chosen next. Since \(x\) is unchanged, induction forces
+\(i\) at every subsequent step, contradicting recurrence.
 
 A suffix selecting only zero components would leave the relation
 unchanged and is impossible since all three labels recur. This
