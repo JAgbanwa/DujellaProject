@@ -1,5 +1,5 @@
 -- Problem 1.7(d), first route. Lean formalization.
--- Lean 4.19.0 with mathlib v4.19.0.
+-- Lean 4.19.0 with mathlib v4.19.0, or Lean 4.38.0-rc2 with mathlib 14f472b8ca354627facb3b17829f7e8cc223205c.
 -- This file and its companion duplicate common declarations. Compile separately.
 import Std
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -25,7 +25,6 @@ import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Monic
-import Mathlib.Data.Real.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Identities
@@ -42,6 +41,25 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.RingTheory.PrincipalIdealDomain
+
+/- Lean 4.19 uses several earlier mathlib names. This local notation selects
+   the 4.19 spelling or proof term on that release. Both alternatives prove
+   the same statement. It is used only inside proofs. -/
+local macro "dnCompat% " legacy:term:max modern:term:max : term =>
+  if Lean.version.minor == 19 then pure legacy else pure modern
+
+/- In 4.19 clearing denominators can leave a polynomial identity that
+   the newer field_simp normalizer already closes. -/
+local macro "dnFieldRing" : tactic =>
+  if Lean.version.minor == 19 then `(tactic| (field_simp; ring)) else `(tactic| field_simp)
+
+private theorem Dn.add_suffix_le {α : Type*} [AddCommMonoid α] [PartialOrder α]
+    [IsOrderedAddMonoid α] {a b : α} (h : a ≤ b) (c : α) : a + c ≤ b + c :=
+  add_le_add h (le_refl c)
+
+private theorem Dn.add_prefix_le {α : Type*} [AddCommMonoid α] [PartialOrder α]
+    [IsOrderedAddMonoid α] {a b : α} (h : a ≤ b) (c : α) : c + a ≤ c + b :=
+  add_le_add (le_refl c) h
 
 /-! Source module Dn.Basic -/
 section
@@ -162,7 +180,7 @@ theorem finite_small_c {n : ℤ} (hf : CubicFibers n) (C : ℕ) :
   have hs : s.Finite := by
     apply (hi.prod (hi.prod hi)).subset
     rintro ⟨a,b,c⟩ h
-    simp only [s, mem_setOf_eq] at h
+    change 0 < a ∧ a < b ∧ b < c ∧ c ≤ (C : ℤ) at h
     simp only [I, mem_prod, mem_Icc]
     omega
   let t (p : ℤ × ℤ × ℤ) :=
@@ -211,7 +229,7 @@ theorem polyUpper_iff {n : ℤ} : PolyUpper n ↔ ¬ ∃ s, Escape n s := by
   · intro h
     by_contra hn
     unfold PolyUpper at hn
-    push_neg at hn
+    simp only [not_exists, not_forall, not_le] at hn
     choose s hv hc hd using fun i => hn i i
     apply h
     refine ⟨s,hv,tendsto_atTop.mpr ?_,tendsto_atTop.mpr ?_⟩
@@ -843,7 +861,7 @@ theorem affine_compare {a n α β x y : ℚ} (hn : n ≠ 0) (hxy : x ≠ y)
 private lemma den_succ {P Q : ℚ} (h : Q=P+1) : P.den = Q.den := by
   apply Nat.dvd_antisymm
   · have hh := Rat.add_den_dvd Q (-1)
-    rw [show Q+-1=P by linarith only [h],Rat.den_neg_eq_den,Rat.den_one,mul_one] at hh
+    rw [show Q+-1=P by linarith only [h],(dnCompat% Rat.den_neg_eq_den Rat.neg_den),Rat.den_one,mul_one] at hh
     exact hh
   · have hh := Rat.add_den_dvd P 1
     rw [← h,Rat.den_one,mul_one] at hh
@@ -851,7 +869,7 @@ private lemma den_succ {P Q : ℚ} (h : Q=P+1) : P.den = Q.den := by
 
 private lemma den_same {P Q : ℚ} (h : P+Q=1 ∨ P-Q=1 ∨ Q-P=1) : P.den=Q.den := by
   rcases h with h|h|h
-  · rw [← Rat.den_neg_eq_den]
+  · rw [← (dnCompat% Rat.den_neg_eq_den Rat.neg_den)]
     exact den_succ (by linarith only [h])
   · exact (den_succ (by linarith only [h])).symm
   · exact den_succ (by linarith only [h])
@@ -865,7 +883,7 @@ private lemma den_one {P Q : ℚ} {i j : ℕ} (hi : 0 < i)
   have ht := congrArg Int.natAbs He
   simp only [Int.natAbs_mul,Int.natAbs_pow,Int.natAbs_natCast] at ht
   have hQ : Q.num.natAbs.Coprime P.den := hd.symm ▸ Q.reduced
-  apply ((P.reduced.pow_left i).mul (hQ.pow_left j)).symm.eq_one_of_dvd
+  apply ((dnCompat% Nat.Coprime.mul Nat.Coprime.mul_left) (P.reduced.pow_left i) (hQ.pow_left j)).symm.eq_one_of_dvd
   rw [ht]
   exact dvd_mul_of_dvd_left (dvd_pow_self _ hi.ne') _
 
@@ -877,7 +895,7 @@ theorem power_rigidity {P Q : ℚ} (hp : 0 < P) (hq : 0 < Q)
   have hP := den_one hi hd h
   have one_le : ∀ X : ℚ, 0 < X → X.den=1 → 1 ≤ X := by
     intro X hX he
-    have hh := Rat.coe_int_num_of_den_eq_one he
+    have hh := (dnCompat% Rat.coe_int_num_of_den_eq_one Rat.intCast_num_of_den_eq_one) he
     rw [← hh] at hX ⊢
     have hx : 0 < X.num := by exact_mod_cast hX
     exact_mod_cast (show 1 ≤ X.num by omega)
@@ -1254,9 +1272,9 @@ private lemma bound_rem {c X L M N O E : ℤ} (hc : 0 < c) (hX : X^2 ≤ E*c^2) 
   calc
     _ ≤ |O*c^2|+|L*X^2|+|M*X|+|N| := by
       apply le_trans (abs_add_le _ _)
-      apply add_le_add_right
+      apply Dn.add_suffix_le
       apply le_trans (abs_add_le _ _)
-      apply add_le_add_right
+      apply Dn.add_suffix_le
       apply abs_add_le
     _ ≤ _ := by
       simp only [abs_mul,abs_pow,sq_abs]
@@ -1463,8 +1481,8 @@ private lemma poly_offset {a n S b : ℤ} (ha : 0 < a) (hb : 0 < b)
   have hX : |X| ≤ U*|S|^3 := by
     unfold X U
     apply le_trans (abs_sub _ _)
-    apply le_trans (add_le_add_right (abs_add_le _ _) _)
-    apply le_trans (add_le_add_right (add_le_add_right (abs_sub _ _) _) _)
+    apply le_trans (Dn.add_suffix_le (abs_add_le _ _) _)
+    apply le_trans (Dn.add_suffix_le (Dn.add_suffix_le (abs_sub _ _) _) _)
     rw [abs_mul (_-_), abs_pow, abs_mul (8*a^2*n), abs_mul (32*a^2), abs_pow]
     linarith only [mul_le_mul_of_nonneg_left h2 (abs_nonneg (16*a^3-8*a*n)),
       mul_le_mul_of_nonneg_left (h1.trans h2) (abs_nonneg (8*a^2*n)),
@@ -1472,11 +1490,11 @@ private lemma poly_offset {a n S b : ℤ} (ha : 0 < a) (hb : 0 < b)
   have hY : |Y| ≤ V*|S|^2 := by
     unfold Y V
     apply le_trans (abs_sub _ _)
-    apply le_trans (add_le_add_right (abs_add_le _ _) _)
-    apply le_trans (add_le_add_right (add_le_add_right (abs_add_le _ _) _) _)
-    apply le_trans (add_le_add_right (add_le_add_right (add_le_add_right (abs_sub _ _) _) _) _)
-    apply le_trans (add_le_add_right (add_le_add_right (add_le_add_right
-      (add_le_add_right (abs_sub _ _) _) _) _) _)
+    apply le_trans (Dn.add_suffix_le (abs_add_le _ _) _)
+    apply le_trans (Dn.add_suffix_le (Dn.add_suffix_le (abs_add_le _ _) _) _)
+    apply le_trans (Dn.add_suffix_le (Dn.add_suffix_le (Dn.add_suffix_le (abs_sub _ _) _) _) _)
+    apply le_trans (Dn.add_suffix_le (Dn.add_suffix_le (Dn.add_suffix_le
+      (Dn.add_suffix_le (abs_sub _ _) _) _) _) _)
     rw [abs_mul (4*a*n) b,abs_of_pos hb,abs_mul (16*a^2),abs_pow,abs_mul (4*a*n) S,
       abs_mul (4*n),abs_pow]
     rw [← sq_abs] at hbl
@@ -1576,7 +1594,7 @@ theorem squeeze (a h C L M : ℤ) (ha : 0 < a) (hh : h ≠ 0) :
       _ ≤ |d*(w+R)| := by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hw' (abs_nonneg _)
       _ ≤ |C*x|+|L*e|+|M| := by
         rw [hprod]
-        exact le_trans (abs_add_le _ _) (add_le_add_right (abs_add_le _ _) _)
+        exact le_trans (abs_add_le _ _) (Dn.add_suffix_le (abs_add_le _ _) _)
       _ ≤ _ := by
         rw [abs_mul,abs_mul,abs_of_pos hx']
         unfold D
@@ -1590,8 +1608,8 @@ theorem squeeze (a h C L M : ℤ) (ha : 0 < a) (hh : h ≠ 0) :
     have hu : (4*h*d-C)*x=L*e+M-d^2-2*a*d*B := by linarith only [hd']
     have hv' : |L*e+M-d^2-2*a*d*B| < x := by
       apply lt_of_le_of_lt (abs_sub _ _)
-      apply lt_of_le_of_lt (add_le_add_right (abs_sub _ _) _)
-      apply lt_of_le_of_lt (add_le_add_right (add_le_add_right (abs_add_le _ _) _) _)
+      apply lt_of_le_of_lt (Dn.add_suffix_le (abs_sub _ _) _)
+      apply lt_of_le_of_lt (Dn.add_suffix_le (Dn.add_suffix_le (abs_add_le _ _) _) _)
       rw [abs_mul L, abs_mul _ B,abs_mul _ d,abs_mul,abs_of_pos ha,abs_of_pos (show (0:ℤ)<2 by decide)]
       unfold T at hx
       linarith only [hx,mul_le_mul_of_nonneg_left heb hl,
@@ -1608,7 +1626,7 @@ theorem squeeze (a h C L M : ℤ) (ha : 0 < a) (hh : h ≠ 0) :
     by_contra h
     have h1 := abs_bound (y:=B) (show 2*a*d ≠ 0 by positivity)
     rw [hm'] at h1
-    have h2 := le_trans h1 (le_trans (abs_sub _ _) (add_le_add_right (abs_add_le _ _) _))
+    have h2 := le_trans h1 (le_trans (abs_sub _ _) (Dn.add_suffix_le (abs_add_le _ _) _))
     rw [abs_mul L] at h2
     have h3 : |L|+|M|+D^2+1 ≤ T := by linarith only [ht,ha,had]
     by_cases he0 : e=0
@@ -1724,7 +1742,7 @@ private lemma b_upper {n b c d X z B h E : ℤ}
     rw [sq]; exact mul_le_mul hbc.le (by omega) (by omega) hc.le
   rw [← abs_of_pos hb,← abs_mul,← abs_mul,he]
   apply le_trans (abs_add_le _ _)
-  apply le_trans (add_le_add_right (abs_sub _ _) _)
+  apply le_trans (Dn.add_suffix_le (abs_sub _ _) _)
   simp only [abs_mul,abs_pow,abs_neg,abs_of_pos (sub_pos.mpr hbc),abs_of_pos hb,abs_of_pos hc,sq_abs]
   linarith only [show 0 ≤ n^2*c^3 by positivity,mul_le_mul_of_nonneg_right (show c-b ≤ c by omega) (sq_nonneg n),
     mul_le_mul_of_nonneg_right hc1 (show 0 ≤ c*n^2 by positivity),
@@ -2007,7 +2025,7 @@ theorem escape_of_finiteSlices {n : ℤ} (h : FiniteSlices n)
   obtain ⟨C,hC⟩ := ((h M).image Quad.c).bddAbove
   filter_upwards [hc.eventually (eventually_gt_atTop C)] with i hi
   refine hm.le.trans (((ratio_lt_iff (hv i) M).mpr ?_).le)
-  exact lt_of_not_ge (fun hle => hi.not_le (hC ⟨s i,⟨hv i,hle⟩,rfl⟩))
+  exact lt_of_not_ge (fun hle => not_le_of_gt hi (hC ⟨s i,⟨hv i,hle⟩,rfl⟩))
 
 end Dn
 end
@@ -2380,7 +2398,7 @@ theorem seed_descent (hn : n ≠ 0) (ht : 0 < T)
   have hgt : c^M < c^(M+1) := by
     rw [pow_succ]
     exact lt_mul_of_one_lt_right (pow_pos hc0 M) (by omega)
-  exact hgt.not_le (hl.trans hu)
+  exact not_le_of_gt hgt (hl.trans hu)
 
 end Dn.Growing
 end
@@ -2470,8 +2488,7 @@ lemma mixed_aux {σ τ : ℤ}
       linarith only [hV0]
     rw [h] at hV0
     have h0 : σ*s= -p := by linarith only [hV0]
-    have hsq := congrArg (fun i : ℤ => i^2) h0
-    dsimp at hsq
+    have hsq : (σ*s)^2=(-p)^2 := congrArg (fun i : ℤ => i^2) h0
     rw [mul_pow,hσ] at hsq
     linarith only [hs,hsq,mul_le_mul_of_nonneg_left (show p+1 ≤ c by omega) hp0.le,
       hp,hn0,neg_le_abs n]
@@ -2481,8 +2498,7 @@ lemma mixed_aux {σ τ : ℤ}
     linarith only [hV0,he2]
   rw [htau,hV0] at hV
   have h4 : 2*r*t=2*q*s-σ*n := by linarith only [hV]
-  have h5 := congrArg (fun i : ℤ => i^2) h4
-  dsimp at h5
+  have h5 : (2*r*t)^2=(2*q*s-σ*n)^2 := congrArg (fun i : ℤ => i^2) h4
   rw [mul_pow,mul_pow,ht,hr] at h5
   have h6 : n*(4*q*c+3*n)=0 := by
     linear_combination h5 + n^2*hσ + 4*q^2*hs + 4*q*n*he2
@@ -2854,7 +2870,7 @@ theorem EvenReduction.distinct (hn : n ≠ 0) (hp : |n^(2*m+1)| < p)
   have hpos : 0 ≤ |u|+v := by have := abs_nonneg u; have := abs_nonneg (n^(2*m+1)); omega
   have hlt : |n^(2*m+1)| < |u|+v := hp.trans_le (hv.trans (le_add_of_nonneg_left (abs_nonneg _)))
   rw [hf,abs_mul,abs_of_nonneg hpos] at hlt
-  exact hlt.not_le (le_mul_of_one_le_left hpos (Int.one_le_abs hne))
+  exact not_le_of_gt hlt (le_mul_of_one_le_left hpos (Int.one_le_abs hne))
 
 /-- Shared reduction and the three possible parity cases. -/
 theorem seed_pair (hn : ¬ Square n) (ht : 8 ≤ T)
@@ -2986,7 +3002,7 @@ theorem fixed_descent (hn : n ≠ 0)
             obtain ⟨k,hk⟩ := ho
             exact ⟨k+1,by omega⟩
           by_contra! hm
-          apply (big (i+2) (by omega) (by omega) hev).not_le
+          apply not_le_of_gt (big (i+2) (by omega) (by omega) hev)
           by_cases hne : f (i+1)=0
           · have hpow : 6*|n|^(i+1+1) ≤ K :=
               (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (Int.one_le_abs hn)
@@ -3020,7 +3036,7 @@ theorem fixed_descent (hn : n ≠ 0)
     (show 1 ≤ |f (M+1)| by omega)).trans (shrink (M+1) le_rfl)
   have he := hl.trans (mul_le_mul_of_nonneg_left hu (pow_pos hk (M+1)).le)
   rw [pow_succ' c] at he
-  exact hcost.not_le (le_of_mul_le_mul_right he (pow_pos hc0 M))
+  exact not_le_of_gt hcost (le_of_mul_le_mul_right he (pow_pos hc0 M))
 
 end Dn.Growing
 end
@@ -3259,7 +3275,7 @@ private lemma first {F : ℤ} (ha : 0 < a) (hk : 0 < K) (hn : N ≠ 0)
   have hf' := (le_mul_of_one_le_left (abs_nonneg F) hk1).trans h.le
   have hm := hh
   rw [hid] at hm
-  have hm' := hm.trans ((abs_add_le _ _).trans (add_le_add_right (abs_sub _ _) _))
+  have hm' := hm.trans ((abs_add_le _ _).trans (Dn.add_suffix_le (abs_sub _ _) _))
   rw [abs_of_nonneg (sq_nonneg _),abs_mul,abs_mul,abs_mul,abs_of_pos (by decide : (0:ℤ)<2),
     abs_of_nonneg (show 0 ≤ n^2*w^2 by positivity)] at hm'
   have hu' := mul_le_mul hG hl (abs_nonneg _) (by positivity)
@@ -3303,8 +3319,8 @@ theorem lower (ha : 0<a) (hk : 0<K) (hn : N ≠ 0)
     have hh := le_mul_of_one_le_right (sq_nonneg n) (show 1 ≤ K from hk)
     exact (hh.trans (le_mul_of_one_le_right (by positivity) hf1)).trans h2.le
   have step (i : ℕ) : c*|f (i+1)| ≤ |f (i+2)| := by
-    induction i using Nat.strong_induction_on with
-    | h i ih =>
+    induction i using Nat.strong_induction_on
+    · rename_i i ih
       have hp : n^2*|f i| ≤ c*|f (i+1)| := by
         cases i with
         | zero =>
@@ -3663,7 +3679,7 @@ lemma mag_pos (h : Data n a R K c z w A k) : 0 < |A| := by
   have he := le_antisymm h0 (abs_nonneg _)
   have hc := h.prod'
   rw [he,mul_zero,zero_mul] at hc
-  exact h.pos.not_le hc
+  exact not_le_of_gt h.pos hc
 
 lemma mag_upper (h : Data n a R K c z w A k) (hK : 0 < K) : |A| ≤ K^2*c := by
   rw [sq,mul_assoc]
@@ -3818,7 +3834,7 @@ private lemma obstruction {X Y H : ℤ} (hn : ¬Square n) (hR : R ≠ 0)
     le_of_not_gt (Descent.polynomial_obstruction (scaled hn hR) hX hsq hx)
   apply (h0.trans (abs_sub _ _)).trans
   rw [abs_pow,abs_neg]
-  exact add_le_add_left (pow_le_pow_left₀ (abs_nonneg Y) hY 2) _
+  exact Dn.add_prefix_le (pow_le_pow_left₀ (abs_nonneg Y) hY 2) _
 
 def offsetBound (n R K P : ℤ) (k l : ℕ) :=
   |R| *(|n| *(2*K)+2*((k+1:ℤ)*P+(l+1:ℤ)*P))
@@ -3876,8 +3892,8 @@ theorem pair_large {n a b R K : ℤ} (hn : ¬Square n) (ha : 0 < a) (hab : a < b
   obtain ⟨i,hi,hA,hB⟩ := Large.indices ha hab hK ht h g hc.1 hlarge
   have hle := Large.bounded hn hab hR h g hm (i:=i) (by omega) hA hB
   rcases hi with rfl|rfl
-  · exact hc.2.1.not_le hle
-  · exact hc.2.2.not_le hle
+  · exact not_le_of_gt hc.2.1 hle
+  · exact not_le_of_gt hc.2.2 hle
 
 end Dn.PairRun
 end
@@ -3891,7 +3907,7 @@ variable {n a b R K c z w A v B T : ℤ} {k l : ℕ}
 private lemma div_zero {x : ℤ} (hd : c ∣ x) (h : |x| < c) : x=0 := by
   apply Classical.byContradiction
   intro hx
-  exact h.not_le (Int.le_of_dvd (abs_pos.mpr hx) ((dvd_abs _ _).mpr hd))
+  exact not_le_of_gt h (Int.le_of_dvd (abs_pos.mpr hx) ((dvd_abs _ _).mpr hd))
 
 private def cost (n a R D Y : ℤ) := 2*|D^2*n*a|+|D^2*n*(n*R^2)-Y^2*(n*R^2)|
 
@@ -3939,7 +3955,7 @@ private lemma equal_k (hK : 0 < K) (h : Data n a R K c z w A k)
   apply le_of_not_gt
   intro hlt
   obtain ⟨_,_,hb⟩ := h.separated g hK hc hlt
-  exact hsmall.not_le (g.prod'.trans (by rw [pow_succ']; gcongr))
+  exact not_le_of_gt hsmall (g.prod'.trans (by rw [pow_succ']; gcongr))
 
 private lemma squeeze_lead (ha : 0 < a) (hab : a < b) (k : ℕ) (hk : 0 < k) :
     (lead b k-lead a k)*a < (k:ℤ)*(b-a)*lead b k ∧
@@ -4132,7 +4148,7 @@ private lemma positive_index (hK : 0 < K) (hn : |n| < c) (hc : (K^6+1)^3 < c)
       have h' : d^3 < 0 := by
         rw [show (3:ℕ)=2+1 by decide,pow_succ]
         exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hneg.ne) hneg
-      exact (pow_pos hc0 11).not_le (hd.trans h').le
+      exact not_le_of_gt (pow_pos hc0 11) (hd.trans h').le
     have h2 := pow_le_pow_left₀ hd0 hd' 3
     have hc2 : c ≤ c^2 := by nlinarith only [hc0]
     linarith only [h2,hd,mul_lt_mul_of_pos_right (hc.trans_le hc2) (pow_pos hc0 9)]
@@ -4175,7 +4191,7 @@ private lemma exclude (hn : ¬Square n) (ha : 0 < a) (hab : a < b)
   have hm := form_match h g
   by_cases hlg : c ≤ T*|w| ∨ c ≤ T*|v|
   · exact hU h1 h.1 g.1 hm hlg
-  push_neg at hlg
+  rw [not_or, not_le, not_le] at hlg
   exact hT h0 h.1 g.1 hm hlg.1 hlg.2
 
 private lemma root {q : ℤ} (h : Square q) : ∃ t : ℤ, 0 ≤ t ∧ t^2=q := by
@@ -4190,7 +4206,7 @@ theorem pair_finite_of_small {n a b : ℤ} (hn : ¬Square n) (ha : 0 < a) (hab :
   let K := max A B
   have hK : 0 < K := hA.trans_le (le_max_left _ _)
   obtain ⟨C,hC⟩ := exclude hn ha hab hsmall hK M
-  apply finite_if_c_bounded (n:=n) (M:=M) (fun _ hp => hp.1)
+  refine finite_if_c_bounded (n:=n) (M:=M) (fun _ hp => hp.1) ?_
   refine ⟨max (max K C) (max (4*|n|) (max ((fixedCost n M)^(M+1)) |n^(2*(M+2)+1)|)),?_⟩
   rintro ⟨a',b',c,d⟩ ⟨⟨hv,hu⟩,ha',hb',hd⟩
   change a'=a at ha'
@@ -4470,13 +4486,13 @@ lemma combine (hn : ¬Square n)
   rcases h1 with ⟨hea,hle,ho⟩|⟨hu,hw⟩ <;> rcases h2 with ⟨heb,hle',ho'⟩|⟨hv,hw'⟩
   · exact hab.ne (mul_left_cancel₀ (pow_ne_zero 4 hn0) (hea.symm.trans heb))
   · exact mixed hn0 ha (by omega) (by omega) hbc hs ht hr hs0 ht0 hr0 hy hz ho
-      (hw'.resolve_right hle.not_lt)
+      (hw'.resolve_right (not_lt_of_ge hle))
   · exact mixed hn0 (ha.trans hab) ha0 hbc (by omega) ht hs hr' ht0 hs0 hr0 hx hz ho'
-      (hw.resolve_right hle'.not_lt)
+      (hw.resolve_right (not_lt_of_ge hle'))
   · have hh := (even_bound hn ha0 hab hbc ha' ha'' hr hs ht he hu hv).trans
       (mul_le_mul_of_nonneg_right hK (show 0 ≤ c by omega))
     exact same_two hn ha0 hab hbc hcd hs ht hr hx hy hz
-      ((hw.resolve_right hh.not_lt).symm.trans (hw'.resolve_right hh.not_lt))
+      ((hw.resolve_right (not_lt_of_ge hh)).symm.trans (hw'.resolve_right (not_lt_of_ge hh)))
 
 lemma separation (hn : n ≠ 0) (ha : 100*|n| < a) (hab : a < b) (hbc : b < c)
     (hr : r^2=a*b+n) (hs : s^2=a*c+n) (ht : t^2=b*c+n)
@@ -4933,7 +4949,7 @@ theorem shifted {a n R L : ℤ} (ha : 0<a) (hn : n ≠ 0) (hR : R ≠ 0) (hL : 0
     have h := pow_le_pow_left₀ (abs_nonneg J) hj' 2
     rw [sq_abs] at h
     rw [abs_of_nonneg (sq_nonneg _),abs_of_nonneg (sq_nonneg _)]
-    exact add_le_add_left h _
+    exact Dn.add_prefix_le h _
   have h2 : |s*V+a*w| ≤ A*|w| := by
     have hu1 : |s| ≤ |u+J*s| := by
       rw [abs_mul] at hu'
@@ -4947,7 +4963,7 @@ theorem shifted {a n R L : ℤ} (ha : 0<a) (hn : n ≠ 0) (hR : R ≠ 0) (hL : 0
         _ ≤ |V| * |u+J*s| := mul_le_mul_of_nonneg_left hu1 (abs_nonneg _)
         _ ≤ _ := by
           rw [←abs_mul,h3]
-          exact (abs_add_le _ _).trans (add_le_add_left h1 _)
+          exact (abs_add_le _ _).trans (Dn.add_prefix_le h1 _)
     have h5 := abs_add_le (a*e) (2*J*a*w)
     simp only [abs_mul,abs_of_pos ha,abs_of_pos he,abs_of_pos (show (0:ℤ)<2 by decide)] at h5
     apply le_trans (abs_add_le _ _)
@@ -5042,7 +5058,7 @@ theorem residual (hp : a ≤ p) (hm : p ≤ m) : |n*p*e+n*N-p^2*N| ≤ (|n|+|n*N
     exact mul_le_mul hm s.em he.le hm0.le
   have h : 1 ≤ m^2 := one_le_pow₀ (by omega)
   apply (abs_sub _ _).trans
-  apply (add_le_add_right (abs_add_le _ _) _).trans
+  apply (Dn.add_suffix_le (abs_add_le _ _) _).trans
   rw [abs_mul _ e,abs_mul n p,abs_mul (p^2) N,abs_of_pos hp0,abs_of_pos he,abs_of_nonneg (sq_nonneg p)]
   linarith only [mul_le_mul_of_nonneg_left he' (abs_nonneg n),
     mul_le_mul_of_nonneg_left h (abs_nonneg (n*N)),
@@ -5152,7 +5168,7 @@ theorem Y_bound {E : ℤ} (he' : e ≤ E) (hp : a ≤ p) (hm : p ≤ m)
   apply le_of_mul_le_mul_left _ hw
   rw [mul_left_comm w a,←abs_of_pos hw,←abs_mul,abs_of_pos hw,hi]
   apply le_trans (mul_le_mul_of_nonneg_left ((abs_sub _ _).trans
-    (add_le_add_right (abs_sub _ _) _)) ha.le)
+    (Dn.add_suffix_le (abs_sub _ _) _)) ha.le)
   rw [abs_mul g,abs_mul _ g,abs_mul _ w,abs_mul 2 N,abs_of_pos hw,abs_of_pos (by decide : (0:ℤ)<2)]
   unfold H
   linarith only [h3,s.residual_bound hp hm,
@@ -5291,7 +5307,7 @@ theorem leading (ha : V n N K L < a) : 2*J*w = L*lead N a b e k l := by
   by_contra hh
   have h5 := le_mul_of_one_le_right ha'.le (Int.one_le_abs (sub_ne_zero.mpr hh))
   rw [abs_mul,abs_of_pos hw,←mul_assoc] at h4
-  exact (ha.trans_le h5).not_le (le_of_mul_le_mul_right h4 hw)
+  exact not_le_of_gt (ha.trans_le h5) (le_of_mul_le_mul_right h4 hw)
 
 theorem J_zero (hn : ¬Square n) (hR : R ≠ 0) (hN : N=n*R^2)
     (h₁ : V n N K L < a) (h₂ : W N K L < a) : J = 0 := by
@@ -5454,7 +5470,7 @@ theorem same_index (hN : N ≠ 0) (h₀ : lead N a b e k l = 0)
     unfold Z
     linarith only [h₁,mul_le_mul h.ab.le h₂ (show 0 ≤ |l| *|X| by positivity) hb.le]
   rw [abs_mul,abs_of_pos hb,←mul_assoc] at hbound
-  exact (ha'.trans_le (le_mul_of_one_le_right ha.le (Int.one_le_abs hz))).not_le
+  exact not_le_of_gt (ha'.trans_le (le_mul_of_one_le_right ha.le (Int.one_le_abs hz)))
     (le_of_mul_le_mul_right hbound hb)
 
 theorem no_equal (hn : ¬Square n) (hR : R ≠ 0) (hN : N=n*R^2)
@@ -5556,7 +5572,6 @@ theorem common_even {n R K L : ℤ} (hn : ¬Square n) (hR : R ≠ 0) (hK : 0 < K
   have heq : L*(((γ*α*k)^2*a-(γ*β*l)^2*b)*|w| + γ*α*k*|s*u| - γ*β*l*|t*v|) = c*(γ*J) := by
     rw [mul_pow,mul_pow,mul_pow,mul_pow,hγ,hα,hβ]
     have h' := congrArg (fun q : ℤ => γ*q) hJ
-    dsimp at h'
     rw [mul_assoc k s u,mul_assoc l t v,hwγ,hα',hβ'] at h'
     linear_combination h'-L*(k^2*a-l^2*b)*|w| *hγ
   have hk'' : |γ*α*k| = |k| := by
@@ -5642,7 +5657,7 @@ theorem residual_fixed : b * |4*e*(e*(n*a*e+n*N-a^2*N)-a*N^2)| ≤ 8*D n N*K*e*w
     have h₀ : a*e ≤ m^2 := by rw [sq]; exact mul_le_mul h.am h.sc.em he.le hm.le
     have h₂ : 1 ≤ m^2 := one_le_pow₀ (by omega)
     apply (abs_sub _ _).trans
-    apply (add_le_add_right (abs_add_le _ _) _).trans
+    apply (Dn.add_suffix_le (abs_add_le _ _) _).trans
     rw [abs_mul _ e,abs_mul n a,abs_mul (a^2) N,abs_of_pos ha,abs_of_pos he,abs_of_nonneg (sq_nonneg a)]
     linarith only [mul_le_mul_of_nonneg_left h₀ (abs_nonneg n),
       mul_le_mul_of_nonneg_left h₂ (abs_nonneg (n*N)),
@@ -5803,7 +5818,7 @@ theorem leading (hb : seedThreshold n N K L ≤ b) (he : seedThreshold n N K L �
   by_contra hh
   have h5 := le_mul_of_one_le_right hi.le (Int.one_le_abs (sub_ne_zero.mpr hh))
   rw [abs_mul,abs_of_pos hw,←mul_assoc] at h4
-  exact (ha.trans_le h5).not_le (le_of_mul_le_mul_right h4 hw)
+  exact not_le_of_gt (ha.trans_le h5) (le_of_mul_le_mul_right h4 hw)
 
 theorem J_zero (hn : ¬Square n) (hR : R ≠ 0) (hN : N=n*R^2)
     (h₁ : seedThreshold n N K L ≤ b) (h₁e : seedThreshold n N K L ≤ e)
@@ -5945,7 +5960,7 @@ theorem small_J (he : e ≤ E) (hb : 2*S L^2*K*E < b) : J = 0 := by
   have hp := h.sc.ap
   have hK := h.sc.hp
   have hj1 : 1 ≤ J^2 := by have := sq_pos_of_ne_zero hj; omega
-  exact hb.not_le (((le_mul_of_one_le_right hp.le hj1).trans h.quotient_two).trans
+  exact not_le_of_gt hb (((le_mul_of_one_le_right hp.le hj1).trans h.quotient_two).trans
     (mul_le_mul_of_nonneg_left he (by positivity)))
 
 theorem Gv : |G N e w b v| ≤ F n N K*w :=
@@ -5977,7 +5992,7 @@ theorem last_index (hj : J = 0) (hb : fixedB n N K L a < b) : l = -1 := by
   have hu := h.root_est (le_add_of_nonneg_right (abs_nonneg N)) (le_add_of_nonneg_left ha.le)
   have he' : |l*(l+1)*b*w| ≤ fixedB n N K L a * w := by
     rw [heq]
-    refine (abs_sub _ _).trans ((add_le_add_right (abs_add_le _ _) _).trans ?_)
+    refine (abs_sub _ _).trans ((Dn.add_suffix_le (abs_add_le _ _) _).trans ?_)
     rw [abs_mul _ w,abs_of_pos hw,abs_mul _ a,abs_of_pos ha,abs_pow,abs_mul k u,abs_mul l]
     unfold fixedB
     linarith only [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg k) h.kb 2)
@@ -5986,7 +6001,7 @@ theorem last_index (hj : J = 0) (hb : fixedB n N K L a < b) : l = -1 := by
   by_contra hl
   have h1 := Int.one_le_abs (mul_ne_zero h.ln (show l+1 ≠ 0 by omega))
   rw [abs_mul _ w,abs_of_pos hw,abs_mul _ b,abs_of_pos hb'] at he'
-  exact hb.not_le ((le_mul_of_one_le_left hb'.le h1).trans (le_of_mul_le_mul_right he' hw))
+  exact not_le_of_gt hb ((le_mul_of_one_le_left hb'.le h1).trans (le_of_mul_le_mul_right he' hw))
 
 theorem small (hN : N ≠ 0) (he : e ≤ E) (hj : J=0) (hl : l = -1)
     (hc : fixedC n N K L a E < b) : False := by
@@ -6039,7 +6054,7 @@ theorem small (hN : N ≠ 0) (he : e ≤ E) (hj : J=0) (hl : l = -1)
   have h₇ : b*|T| ≤ 8*D n N*K*E*w^2 := by
     exact h.residual_fixed.trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left he (by positivity)) (sq_nonneg _))
-  apply (mul_lt_mul_of_pos_right hc (sq_pos_of_pos hw)).not_le
+  apply not_le_of_gt (mul_lt_mul_of_pos_right hc (sq_pos_of_pos hw))
   calc
     _ ≤ b*((N^2+4*e^2*a^2*(k^4-k^2))*w^2) :=
       mul_le_mul_of_nonneg_left (le_mul_of_one_le_left (sq_nonneg _) h₅) hb.le
@@ -6116,7 +6131,6 @@ theorem common_fixed {n R K L : ℤ} (hn : ¬Square n) (hR : R ≠ 0) (hK : 0 < 
   have heq : L*(((γ*α*k)^2*a-(γ*β*l)^2*b)*|w| + γ*α*k*|s*u| - γ*β*l*|t*v|) = c*(γ*J) := by
     rw [mul_pow,mul_pow,mul_pow,mul_pow,hγ,hα,hβ]
     have h' := congrArg (fun q : ℤ => γ*q) hJ
-    dsimp at h'
     rw [mul_assoc k s u,mul_assoc l t v,hwγ,hα',hβ'] at h'
     linear_combination h'-L*(k^2*a-l^2*b)*|w| *hγ
   have hk'' : |γ*α*k| = |k| := by
@@ -6320,8 +6334,7 @@ theorem middle_abs_gt (hn : n ≠ 0) (ha : 0 < a)
   have hb0 : 0 < b := by linarith only [hb,show 0 ≤ 2*n^2+a^2*|n|+|n| by positivity]
   have hle := middle_abs_ge ha hb hbc hr hs ht hh
   by_contra! hrev
-  have hsq := congrArg (fun u : ℤ => u^2) (le_antisymm hrev hle)
-  dsimp at hsq
+  have hsq : |h|^2=|n|^2 := congrArg (fun u : ℤ => u^2) (le_antisymm hrev hle)
   rw [sq_abs,sq_abs] at hsq
   have hid : n*(r^2+s^2)=2*h*r*s-h^2+n^2+a^2*n := by
     linear_combination n*hr+n*hs-middle_identity hr hs ht hh-2*h*hh
@@ -6440,7 +6453,6 @@ lemma upper (hn : n ≠ 0) (hp : 0 < p) (hpc : p<c)
   rw [sq_abs] at h2
   have h3 : s^2 ≤ 2*(p*c) := by linarith only [hs,hpc1,le_abs_self n,hc,abs_nonneg n]
   have h4 : (n^2*z)^2 ≤ 40*(1+|n^3|)*p^2*c^3*|B| := by
-    change (n^2*z)^2 ≤ _
     have hr : n^2*z = (n+2*p*c)*w+2*c*s*u := recover hs
     rw [hr]
     linarith only [sq_nonneg ((n+2*p*c)*w-2*c*s*u),
@@ -7200,7 +7212,7 @@ theorem central_strong {n a : ℤ} (hn : ¬Square n) (ha : 0 < a) (M : ℕ) :
     rw [hQ,zero_mul,eq_comm] at hlin
     have hh := le_mul_of_one_le_left hb.le (Int.one_le_abs hnl)
     rw [←abs_of_pos hb,←abs_mul,eq_neg_of_add_eq_zero_left hlin,abs_neg,abs_of_pos hb] at hh
-    exact hbig.2.1.1.not_le (hh.trans hV)
+    exact not_le_of_gt hbig.2.1.1 (hh.trans hV)
   have hD := linear_bound ha hb hbc hc' hs hlin hk hU hV hgap
   exact ⟨A,B'',l,Q,hrel,h1,hQ,hnl,hD.trans (le_max_right _ _),
     hU.trans (le_max_left _ _),hV.trans (le_max_left _ _),hlin⟩
@@ -7356,7 +7368,7 @@ theorem fixed_affine (hn : n ≠ 0) (ha : 0 < a) (hD : D ≠ 0) (hU : U ≠ 0) (
   have hn' : n*(U:ℚ)^2+4*U*(V*a-U*n:ℚ)+4*(D*a:ℚ)^2=0 := by exact_mod_cast h₂
   refine ⟨?_,?_,?_,?_,?_⟩
   · have hh : 0 < (U:ℚ)*(D*a:ℚ) := by exact_mod_cast hp
-    have heq : (U:ℚ)/(D*a) = (U*(D*a):ℚ)/(D*a:ℚ)^2 := by field_simp; ring
+    have heq : (U:ℚ)/(D*a) = (U*(D*a):ℚ)/(D*a:ℚ)^2 := by dnFieldRing
     rw [heq]
     exact div_pos hh (sq_pos_of_ne_zero (mul_ne_zero hD' ha'))
   · field_simp
@@ -7366,7 +7378,7 @@ theorem fixed_affine (hn : n ≠ 0) (ha : 0 < a) (hD : D ≠ 0) (hU : U ≠ 0) (
   · field_simp
     linarith only [hb']
   · field_simp
-    linear_combination ((D:ℚ)*a)^2 * hn'
+    linear_combination (dnCompat% (((D:ℚ)*a)^2) (1:ℚ)) * hn'
 
 end Dn.Growing
 end
@@ -7490,7 +7502,6 @@ private lemma index_small {S : ℤ} (hn : n ≠ 0) (hh : |n| < |h|)
     · rw [ht]
     · rw [ht,abs_neg]
   have ht := congrArg (fun z : ℤ => |z|) he
-  dsimp only at ht
   simp only [abs_mul,hd,abs_of_pos (show 0<2*j+1 by omega),
     abs_of_pos (show (0:ℤ)<2 by decide)] at ht
   have h0 : 2*|h| * |S| = (2*j+1)*|n| := by
@@ -7529,7 +7540,6 @@ theorem nonzero_coeff (hn : ¬Square n) (hh : |n| < |h|)
     subst L
     have hs2 : 4*h^2=9*n^2 := by
       have hsq := congrArg (fun v : ℤ => v^2) eq1
-      dsimp only at hsq
       apply mul_left_cancel₀ (pow_ne_zero 2 hA)
       linear_combination hsq + 9*n^2*hD
     intro hz
@@ -7642,9 +7652,9 @@ theorem form_large (hn : ¬Square n) (ha : 0 < a) (hh : |n| < |h|)
     rw [hx,zero_mul,zero_add] at he
     have ht' := le_mul_of_one_le_left hc0.le (Int.one_le_abs hy)
     rw [←abs_of_pos hc0,←abs_mul,eq_neg_of_add_eq_zero_left he,abs_neg] at ht'
-    exact ((le_max_left _ _).trans_lt hc).not_le ((le_abs_self c).trans ht')
+    exact not_le_of_gt ((le_max_left _ _).trans_lt hc) ((le_abs_self c).trans ht')
   · have hh0 := abs_pos.mp ((abs_nonneg n).trans_lt hh)
-    exact ((le_max_right _ _).trans_lt hc).not_le
+    exact not_le_of_gt ((le_max_right _ _).trans_lt hc)
       (mod_obstruction hn ha hh0 hr hs ht hm hx ⟨-Y,by linarith only [he]⟩)
 
 theorem form_eq (hn : ¬Square n) (ha : 0 < a) (hh : |n| < |h|)
@@ -7745,9 +7755,9 @@ theorem core (hn : ¬Square n) (ha : 0<a) (hR : R ≠ 0) (H T I : ℤ) :
   simp only [max_lt_iff] at hc
   rcases (hB c hc.1 hc0 hr hs ht hm he).2 with hp|hm'
   · rw [hp] at hd
-    exact hc.2.1.not_le (h1 hc0 hr hs ht hm hd)
+    exact not_le_of_gt hc.2.1 (h1 hc0 hr hs ht hm hd)
   · rw [hm'] at hd
-    apply hc.2.2.not_le
+    apply not_le_of_gt hc.2.2
     apply h2 hc0 hr hs ht hm
     simpa only [neg_sq,neg_mul,mul_neg] using hd
 
@@ -7817,7 +7827,7 @@ private theorem eliminate (hn : ¬Square n) (hk : 0 < K) (hp : 8*K^3 < p) (hq : 
     intro hz
     rw [hz,zero_mul] at hquad
     have hd : p ∣ I := ⟨-(G*p+H*q),by linear_combination -hquad⟩
-    exact hI'.not_le (Int.le_of_dvd (abs_pos.mpr hI) ((dvd_abs _ _).mpr hd))
+    exact not_le_of_gt hI' (Int.le_of_dvd (abs_pos.mpr hI) ((dvd_abs _ _).mpr hd))
   have hlin' : s ≤ K*(p+q+|m|) := by
     have h := abs_le_of_eq (y:=s) hF (show F*s= -(A*p+B*q+C*m) by linarith only [hlin])
     rw [abs_neg,abs_of_pos hs0] at h
@@ -7842,7 +7852,7 @@ private theorem eliminate (hn : ¬Square n) (hk : 0 < K) (hp : 8*K^3 < p) (hq : 
     intro hz
     rw [hz,zero_mul] at he
     have hd' : p ∣ B*I := ⟨-((B*G-H*A)*p-H*C*m),by linear_combination -he⟩
-    exact h4.not_le (Int.le_of_dvd (abs_pos.mpr (mul_ne_zero hB hI)) ((dvd_abs _ _).mpr hd'))
+    exact not_le_of_gt h4 (Int.le_of_dvd (abs_pos.mpr (mul_ne_zero hB hI)) ((dvd_abs _ _).mpr hd'))
   have hd' : |D| *s ≤ K*(p^2+p*|m|+1) := by
     rw [← abs_of_pos hs0,← abs_mul,he]
     have hv := abs_lin (a:=p^2) (b:=p*m) (d:=1) h1
@@ -7926,7 +7936,7 @@ theorem impossible (hn : ¬Square n) (hB : B ≠ 0) (hF : F ≠ 0) (hI : I ≠ 0
       linarith only [h,h',mul_le_mul_of_nonneg_right hf hs,hsc,hpc',hqc,hmc]
     apply Classical.byContradiction
     intro hne
-    exact ht.not_le (Int.le_of_dvd (abs_pos.mpr hne)
+    exact not_le_of_gt ht (Int.le_of_dvd (abs_pos.mpr hne)
       ((dvd_abs _ _).mpr (show c ∣ _ from ⟨_,he.symm.trans (mul_comm _ _)⟩)))
   rw [hlin] at he
   have hquad := sub_eq_zero.mp ((mul_eq_zero.mp he).resolve_right hc.ne')
@@ -7939,7 +7949,7 @@ theorem impossible (hn : ¬Square n) (hB : B ≠ 0) (hF : F ≠ 0) (hI : I ≠ 0
 theorem fixed (hn : ¬Square n) (hF : F ≠ 0) (hI : I ≠ 0)
     (hp : threshold n A B C F G H I < p) (hq : 0 < q) (hqp : q < p)
     (hbig : threshold n A B C F G H I *p < c)
-    (hpc : p<c) (hs : 0 ≤ s) (hsq : s^2=p*c+n) 
+    (hpc : p<c) (hs : 0 ≤ s) (hsq : s^2=p*c+n)
     (hm : |m| * (p*q) ≤ 9*n^2*c)
     (he : (J*s-(G*p^2+H*(p*q)+I))*c = A*p+B*q+C*m+F*s) : False := by
   let K := budget n A B C F G H I
@@ -7991,7 +8001,7 @@ theorem fixed (hn : ¬Square n) (hF : F ≠ 0) (hI : I ≠ 0)
       linarith only [h,h',mul_le_mul_of_nonneg_right hf hs,hsc,hpc',hqc,hmc]
     apply Classical.byContradiction
     intro hne
-    exact ht.not_le (Int.le_of_dvd (abs_pos.mpr hne)
+    exact not_le_of_gt ht (Int.le_of_dvd (abs_pos.mpr hne)
       ((dvd_abs _ _).mpr (show c ∣ _ from ⟨_,he.symm.trans (mul_comm _ _)⟩)))
   rw [hlin] at he
   have hquad := sub_eq_zero.mp ((mul_eq_zero.mp he).resolve_right hc.ne')
@@ -8003,7 +8013,7 @@ theorem fixed (hn : ¬Square n) (hF : F ≠ 0) (hI : I ≠ 0)
     intro hz
     rw [hz,zero_mul] at hquad
     have hd : p ∣ I := ⟨-(G*p+H*q),by linear_combination -hquad⟩
-    exact (hi.trans_lt hpk).not_le (Int.le_of_dvd (abs_pos.mpr hI) ((dvd_abs _ _).mpr hd))
+    exact not_le_of_gt (hi.trans_lt hpk) (Int.le_of_dvd (abs_pos.mpr hI) ((dvd_abs _ _).mpr hd))
   have hlin' : s ≤ K*(p+q+|m|) := by
     have h := abs_le_of_eq (y:=s) hF (show F*s= -(A*p+B*q+C*m) by linarith only [hlin])
     rw [abs_neg,abs_of_pos hs0] at h
@@ -8744,15 +8754,15 @@ theorem residual_factor (j : ℕ) :
     | zero => rw [coeff_zero_eq_eval_zero]; simp [residual,P_zero]
     | succ i =>
       have hh := congrArg (fun q : ℝ[X] => q.coeff i) (residual_diff j)
-      dsimp only at hh
-      rw [coeff_derivative,coeff_X_pow_mul',if_neg (by omega)] at hh
+      simp only [coeff_derivative] at hh
+      rw [coeff_X_pow_mul',(dnCompat% if_neg ite_eq_right) (by omega)] at hh
       exact (mul_eq_zero.mp hh).resolve_right (by positivity)
   obtain ⟨Q,hQ⟩ := hd
   refine ⟨Q,hQ,?_⟩
   have hh := congrArg (fun q : ℝ[X] => q.coeff j) (residual_diff j)
-  dsimp only at hh
-  rw [coeff_derivative,coeff_X_pow_mul',if_pos le_rfl,Nat.sub_self,coeff_C_mul,
-    coeff_zero_eq_eval_zero,P_zero,hQ,coeff_X_pow_mul',if_pos le_rfl,
+  simp only [coeff_derivative] at hh
+  rw [coeff_X_pow_mul',(dnCompat% if_pos ite_eq_left) le_rfl,Nat.sub_self,coeff_C_mul,
+    coeff_zero_eq_eval_zero,P_zero,hQ,coeff_X_pow_mul',(dnCompat% if_pos ite_eq_left) le_rfl,
     Nat.sub_self,coeff_zero_eq_eval_zero] at hh
   apply mul_right_cancel₀ (show (j:ℝ)+1 ≠ 0 by positivity)
   linarith only [hh,e_rec j]
@@ -8862,8 +8872,7 @@ theorem leading_constant (j : ℕ) :
   unfold e
   rw [h,div_pow,show (4:ℝ)=2^2 by norm_num,← pow_mul,show 2*j=j*2 by omega, pow_mul,
     pow_succ (-1:ℝ),pow_succ (2:ℝ)]
-  field_simp
-  ring
+  dnFieldRing
 
 end Dn.RegularForms.Series
 end
@@ -9329,7 +9338,7 @@ theorem Table.bound (h : Table t k A B C f)
     rw [← Nat.add_assoc,pow_succ]
     linarith only [hs.trans (abs_sub y z),hy,hz]
   have main := propagate h (fun n x => |x| ≤ 2^(k+n)*U^k*R)
-    (by dsimp only; rw [abs_zero]; positivity)
+    (by simpa only [abs_zero] using (show (0:ℝ) ≤ 2^(k+0)*U^k*R by positivity))
     (fun r _ => jet_bound tx t.hx ux ua k r)
     (fun r _ => jet_bound ty t.hy uy ub k r)
     (fun r _ => jet_bound tz t.hz uz uc k r)
@@ -9374,7 +9383,7 @@ theorem scale_choice {T W : ℝ} (hw : 1 ≤ W) (ht : (10000*W)^20 ≤ T) :
   obtain ⟨k,hl,hu⟩ := exists_nat_pow_near hr1 ha
   have hmk : m ≤ k := by
     by_contra! h
-    exact hu.not_le ((pow_le_pow_right₀ ha.le (show k+1 ≤ m by omega)).trans hR)
+    exact not_le_of_gt hu ((pow_le_pow_right₀ ha.le (show k+1 ≤ m by omega)).trans hR)
   have hc : 5*W*T*A+16*W*T^2 < 2^k :=
     hm.trans_le (pow_le_pow_right₀ (by norm_num) hmk)
   have h1 : 2^k * (W^(k+1) * (R * (5^(k+1)*T/T^(2*k)))) ≤ 5*W*T*A := by
@@ -9451,7 +9460,7 @@ theorem squareCoef_rec (n : ℕ) :
       rw [Nat.add_sub_add_right,show n+1-j=n-j+1 by omega,half_succ 0 j,half_succ 0 (n-j)]
       push_cast
       have hn : (0:ℝ) < ((n-j:ℕ):ℝ)+1 := by positivity
-      rw [Nat.cast_sub hj'] at hn
+      rw [Nat.cast_sub hj'] at hn ⊢
       field_simp
       ring
 
@@ -9674,8 +9683,8 @@ theorem mass_step (hT : 0 ≤ T) (hx : ∀ i, T ≤ s.x i) (i n : ℕ) :
       ring
 
 theorem mass_le (hT : 0 ≤ T) (hx : ∀ i, T ≤ s.x i) (i n : ℕ) : s.mass T i n ≤ major n := by
-  induction n using Nat.strong_induction_on generalizing i with
-  | h n ih =>
+  induction n using Nat.strong_induction_on generalizing i
+  · rename_i n ih
     cases n with
     | zero => exact s.mass_zero hx i
     | succ n =>
@@ -9833,8 +9842,8 @@ theorem dd_table (t : Nodes) (k : ℕ) (A B C : ℝ) :
         ((t.x-t.z)*f (i+1) j (c+1) = f (i+1) j c - f i j (c+1)) ∧
         ((t.y-t.z)*f i (j+1) (c+1) = f i (j+1) c - f i j (c+1)) from this _ a b rfl
     intro m
-    induction m using Nat.strong_induction_on with
-    | h m ih =>
+    induction m using Nat.strong_induction_on
+    · rename_i m ih
       intro i j e
       have step (p q : ℕ) (hp : p+q < m) :
           (t.x-t.z)*f (p+1) (q+1) (c+1) = f (p+1) (q+1) c - f p (q+1) (c+1) := by
@@ -9860,23 +9869,22 @@ private theorem jet_step (u A : ℝ) (hu : 0 < u) (k r : ℕ) :
     jet (k+1) u A (r+1) = u * jet k u A (r+1) + jet k u A r := by
   unfold jet
   rw [half_step, pow_succ u k, pow_succ u r]
-  field_simp
-  ring
+  dnFieldRing
 
 private theorem all_steps (hf : Table t (k+1) A B C f) (hg : Table t k A B C g)
     (m a b c : ℕ) (hm : a+b+c=m) :
     f (a+1) b c = t.x*g (a+1) b c + g a b c ∧
     f a (b+1) c = t.y*g a (b+1) c + g a b c ∧
     f a b (c+1) = t.z*g a b (c+1) + g a b c := by
-  induction m using Nat.strong_induction_on generalizing a b c with
-  | h m ih =>
+  induction m using Nat.strong_induction_on generalizing a b c
+  · rename_i m ih
     refine ⟨?_,?_,?_⟩
     · cases b with
       | zero =>
         cases c with
         | zero =>
           cases a with
-          | zero => simp [hf.x,hg.x,hg.zero,jet,half_zero,pow_succ,mul_assoc,mul_comm,mul_left_comm]
+          | zero => simp [hf.x,hg.x,hg.zero,jet,half_zero,pow_succ,mul_comm,mul_left_comm]
           | succ a => rw [hf.x,hg.x,hg.x]; exact jet_step _ _ t.hx _ _
         | succ c =>
           have e := ih _ (by omega : a+0+c < m) a 0 c rfl
@@ -9891,7 +9899,7 @@ private theorem all_steps (hf : Table t (k+1) A B C f) (hg : Table t k A B C g)
         cases c with
         | zero =>
           cases b with
-          | zero => simp [hf.y,hg.y,hg.zero,jet,half_zero,pow_succ,mul_assoc,mul_comm,mul_left_comm]
+          | zero => simp [hf.y,hg.y,hg.zero,jet,half_zero,pow_succ,mul_comm,mul_left_comm]
           | succ b => rw [hf.y,hg.y,hg.y]; exact jet_step _ _ t.hy _ _
         | succ c =>
           have e := ih _ (by omega : 0+b+c < m) 0 b c rfl
@@ -9906,7 +9914,7 @@ private theorem all_steps (hf : Table t (k+1) A B C f) (hg : Table t k A B C g)
         cases b with
         | zero =>
           cases c with
-          | zero => simp [hf.z,hg.z,hg.zero,jet,half_zero,pow_succ,mul_assoc,mul_comm,mul_left_comm]
+          | zero => simp [hf.z,hg.z,hg.zero,jet,half_zero,pow_succ,mul_comm,mul_left_comm]
           | succ c => rw [hf.z,hg.z,hg.z]; exact jet_step _ _ t.hz _ _
         | succ b =>
           have e := ih _ (by omega : 0+b+c < m) 0 b c rfl
@@ -10062,8 +10070,8 @@ private theorem Euler_yz (hf : Table t k A B C f) (a b c : ℕ) :
 
 private theorem Euler (hf : Table t k A B C f) (m a b c : ℕ) (hm : a+b+c=m) :
     defect t k f a b c = 0 := by
-  induction m using Nat.strong_induction_on generalizing a b c with
-  | h m ih =>
+  induction m using Nat.strong_induction_on generalizing a b c
+  · rename_i m ih
     cases a with
     | zero =>
       cases b with
@@ -10109,8 +10117,8 @@ theorem Table.rank (hf : Table t k A B C f) (a b c : ℕ)
     (hx : f (a+1) b c = 0) (hy : f a (b+1) c = 0) (hz : f a b (c+1) = 0) :
     A=0 ∧ B=0 ∧ C=0 := by
   generalize he : a+b+c = m
-  induction m using Nat.strong_induction_on generalizing a b c with
-  | h m ih =>
+  induction m using Nat.strong_induction_on generalizing a b c
+  · rename_i m ih
     have h := prev_zero hf a b c hx hy hz
     cases a with
     | succ a =>
@@ -10188,7 +10196,7 @@ private theorem zero_by_spacing {X Y R D F G : ℝ} {k : ℕ} (hr : 0 < R)
     exact (mul_le_mul_of_nonneg_left hx hpos.le).trans_lt hsmall
   have hz0 : z = 0 := by
     by_contra hn
-    exact hsmall'.not_le (by exact_mod_cast Int.one_le_abs hn)
+    exact not_le_of_gt hsmall' (by exact_mod_cast Int.one_le_abs hn)
   rw [hz0,Int.cast_zero] at hz
   exact (mul_eq_zero.mp hz).resolve_left hpos.ne'
 
@@ -10237,7 +10245,7 @@ theorem finite_bounded_third {n : ℤ} (hn : n ≠ 0) (C : ℕ) :
   have hs : s.Finite := by
     apply (hi.prod (hi.prod hi)).subset
     rintro ⟨a,b,c⟩ h
-    simp only [s, mem_setOf_eq] at h
+    change 0 < a ∧ a < b ∧ b < c ∧ c ≤ (C : ℤ) at h
     simp only [I, mem_prod, mem_Icc]
     omega
   let t (p : ℤ × ℤ × ℤ) :=
@@ -10422,8 +10430,7 @@ lemma high_error (hn : ¬Square n) (hp : 0 < p) (hpc : p<c)
     unfold R
     linear_combination -hh
   refine ⟨R,?_,?_⟩
-  · have hh := congrArg (fun u : ℤ => u^2) hR
-    dsimp at hh
+  · have hh : (2*c*R)^2=(n^2*W p c s x z 2-n*w)^2 := congrArg (fun u : ℤ => u^2) hR
     have h3 : w^2 ≤ c^3 := by
       have hw : |w| ≤ c := by have := he.low; omega
       have hw' := pow_le_pow_left₀ (abs_nonneg _) hw 2
@@ -10508,7 +10515,7 @@ lemma both_high (hn : ¬Square n) (M : ℤ) (hm : 0 < M) :
     have h1 : (b-a)*w= -(B-A) := by unfold v at h; linarith only [h]
     have h2 := le_mul_of_one_le_left hne.le (Int.one_le_abs (show b-a ≠ 0 by omega))
     rw [←abs_mul,h1,abs_neg] at h2
-    exact hu1.not_le h2
+    exact not_le_of_gt hu1 h2
   have hle := Int.le_of_dvd (abs_pos.mpr (mul_ne_zero hn0 hnz))
     ((dvd_abs _ _).mpr (show c ∣ n*v from ⟨_,heq⟩))
   rw [abs_mul] at hle
@@ -10583,7 +10590,7 @@ private theorem high_seed (hn : n ≠ 0) (hp : 0 < p) (hc : 0 < c)
   have hp' : 1 ≤ p^6 := one_le_pow₀ (show 1 ≤ p by omega)
   have h := (le_mul_of_one_le_left hc.le hp').trans hh.2.1
   by_contra! hl
-  exact hc'.not_le (h.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ he.pos.le hl 3) hD))
+  exact not_le_of_gt hc' (h.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ he.pos.le hl 3) hD))
 
 private theorem no_low (hp : 0 < p) (hc : 0 < c) (hb : p ≤ b)
     (he : 0 < e) (hg : (max b e)^3 ≤ gapK n*c) (hd : H n * gapK n * c^3 < d)
@@ -10591,7 +10598,7 @@ private theorem no_low (hp : 0 < p) (hc : 0 < c) (hb : p ≤ b)
   have hH : 0 < H n := by unfold H; positivity
   have hu : p^2*e ≤ gapK n*c := by
     refine le_trans ?_ hg
-    rw [pow_succ]
+    rw [pow_succ (max b e) 2]
     exact mul_le_mul (pow_le_pow_left₀ hp.le (hb.trans (le_max_left _ _)) 2)
       (le_max_right _ _) he.le (sq_nonneg _)
   linarith only [mul_le_mul_of_nonneg_left hu (show 0 ≤ H n*c^2 by positivity),hd,hl.2]
@@ -10707,7 +10714,7 @@ lemma mixed_end
         exact le_trans (by linarith only [hqc,hc,neg_le_abs n,hN]) (le_abs_self _)
       _ ≤ _ := by
         rw [he']
-        refine le_trans (abs_add_le _ _) (le_trans (add_le_add_right (abs_sub _ _) _) ?_)
+        refine le_trans (abs_add_le _ _) (le_trans (Dn.add_suffix_le (abs_sub _ _) _) ?_)
         simp only [abs_mul,hb,abs_of_pos hq,abs_of_pos hp0,abs_of_pos hs1,
           abs_of_pos (sub_pos.mpr hqp),abs_of_nonneg (sq_nonneg n)]
         norm_num
@@ -10736,7 +10743,7 @@ lemma mixed_end
     change |V| * s ≤ Y*R n*s
     refine le_trans (b:=Y*p^2) ?_ (by linarith only [mul_le_mul_of_nonneg_left hp2 hy.le])
     rw [←abs_of_pos hs1,←abs_mul,hv]
-    refine le_trans (abs_sub _ _) (le_trans (add_le_add_right (abs_add_le _ _) _) ?_)
+    refine le_trans (abs_sub _ _) (le_trans (Dn.add_suffix_le (abs_add_le _ _) _) ?_)
     simp only [abs_mul,hb,abs_of_pos hp0,abs_of_nonneg (sq_nonneg n)]
     norm_num
     unfold Y
@@ -10932,7 +10939,7 @@ theorem ene (hn : (n:ℝ) ≠ 0) : s.E i ≠ 0 :=
   left_ne_zero_of_mul (by rw [(s.data_reg i).1]; exact hn)
 theorem ell_eq : s.ell i = s.W i * s.b i := by
   have := s.vp i
-  rw [W,ell,←s.v2 i]; field_simp; ring
+  rw [W,ell,←s.v2 i]; dnFieldRing
 theorem xnn : (0:ℝ) ≤ s.x i := by exact_mod_cast (show 0 ≤ s.x i from abs_nonneg _)
 theorem ynn : (0:ℝ) ≤ s.y i := by exact_mod_cast (show 0 ≤ s.y i from abs_nonneg _)
 theorem znn : (0:ℝ) ≤ s.z i := by exact_mod_cast (show 0 ≤ s.z i from abs_nonneg _)
@@ -10959,7 +10966,7 @@ theorem AX_id (hn : (n:ℝ) ≠ 0) :
   rw [←s.u2 i] at hx
   rw [←s.w2 i] at hz
   field_simp
-  linear_combination 2*(s.D i)^2*(s.u i)^2*(s.w i)^4*hx - 2*(s.D i)^2*(s.u i)^4*(s.w i)^2*hz
+  linear_combination (dnCompat% (2*(s.D i)^2*(s.u i)^2*(s.w i)^2) (1:ℝ)) * ((s.w i)^2*hx - (s.u i)^2*hz)
 
 set_option maxHeartbeats 800000 in
 theorem AY_id (hn : (n:ℝ) ≠ 0) :
@@ -10974,7 +10981,7 @@ theorem AY_id (hn : (n:ℝ) ≠ 0) :
   rw [←s.v2 i] at hy
   rw [←s.w2 i] at hz
   field_simp
-  linear_combination 2*(s.D i)^2*s.u i*s.v i*(s.w i)^4*hy - 2*(s.D i)^2*s.u i*(s.v i)^3*(s.w i)^2*hz
+  linear_combination (dnCompat% (2*(s.D i)^2*s.u i*s.v i*(s.w i)^2) (1:ℝ)) * ((s.w i)^2*hy - (s.v i)^2*hz)
 
 end Dn.RegWindow
 end
@@ -11072,7 +11079,7 @@ theorem E_mul_lim : Lim (fun i => s.E i*s.ell i) (n/2:ℝ) := by
   intro i
   have := s.ep i
   rw [←(s.data_reg i).1]
-  field_simp; ring
+  dnFieldRing
 
 theorem tu_lim : Lim (fun i => s.t i/s.u i) 1 := by
   refine sqrt_one (fun i => (div_pos (s.tp i) (s.up i)).le) ?_
@@ -11096,7 +11103,8 @@ theorem W_lim : Lim s.W s.W₀ := by
   have hu := s.up i
   have hv := s.vp i
   unfold t k W
-  field_simp
+  rw [div_mul_div_cancel₀ hu.ne', sub_div, div_self hv.ne']
+  abel
 
 theorem U_lim : Lim s.U s.U₀ := by
   refine ((s.k_lim.pow 2).div s.W_lim s.W₀p.ne').congr' ?_
@@ -11105,7 +11113,7 @@ theorem U_lim : Lim s.U s.U₀ := by
   rw [k,W,U,ell,div_pow,s.u2]
   have hv := s.vp i
   have hw := s.wp i
-  field_simp; ring
+  dnFieldRing
 
 theorem qw_lim : Lim (fun i => s.q i/s.w i) s.Q₀ := by
   refine ((lc 1).add ((lc 1).div s.W_lim s.W₀p.ne')).congr' ?_
@@ -11221,7 +11229,7 @@ theorem bt_id (j : ℕ) : s.bt j i =
   have he := s.ep i
   rw [bt,W,div_pow,div_pow]
   field_simp
-  linear_combination (s.ell i)^j * h
+  linear_combination (dnCompat% ((s.ell i)^j) (1:ℝ)) * h
 
 theorem bq_id (j : ℕ) : s.bq (j+1) i =
     ((s.q i/s.w i) * (1/(s.u i*s.v i)) * s.E i * (s.E i/s.ell i)^j -
@@ -11234,8 +11242,8 @@ theorem bq_id (j : ℕ) : s.bq (j+1) i =
   have he := s.ep i
   rw [bq,k,q,t,div_pow,div_pow]
   field_simp
-  rw [pow_succ,ell]
-  linear_combination (s.v i*s.w i)^(j+1) * (s.v i*s.w i)^(j+1) * (s.u i)^2 * h
+  rw [ell]
+  linear_combination (dnCompat% ((s.v i*s.w i)^(j+1)*(s.u i)^2) (1:ℝ)) * (s.v i*s.w i)^(j+1) * h
 
 theorem bt_lim (j : ℕ) (hj : 0 < j) : Lim (s.bt j) (-(s.W₀+1)*2^j/2) := by
   have h := (((s.W_lim.sub (lc 1)).mul (s.E_ell_lim.pow j)).sub
@@ -11271,8 +11279,7 @@ theorem Lr_rec (j : ℕ) :
   rw [RegularForms.L,←bin_real]
   push_cast
   rw [pow_succ]
-  field_simp
-  ring
+  dnFieldRing
 
 theorem δ_zero : s.δ 0 i = -s.dx i - s.dy i := by
   unfold δ Lr Lint Lt dx dy t
@@ -11301,8 +11308,7 @@ theorem A_rec (hn : (n:ℝ) ≠ 0) (j : ℕ) :
     s.A (j+1) i = s.U i * s.A j i + e (j+1)*s.bt (j+1) i*s.AY i := by
   rw [A,A,s.δ_rec,AY,bt,U,pow_succ]
   have he := s.ep i
-  field_simp
-  ring
+  dnFieldRing
 
 end Dn.RegWindow
 end
@@ -11467,7 +11473,7 @@ theorem select_window (b R : ℕ → ℝ) (hb : ∀ i, 1 ≤ b i)
     obtain ⟨i,h₁,h₂⟩ := (hfr.and_eventually (hmin B hp)).exists
     have hs := pow_le_pow_right₀ (hb i) (show m ≤ 1 by omega)
     rw [pow_one] at hs
-    exact h₂.not_le (h₁.trans (mul_le_mul_of_nonneg_left hs hp.le))
+    exact not_le_of_gt h₂ (h₁.trans (mul_le_mul_of_nonneg_left hs hp.le))
   have hl : ¬P (m-1) := Nat.find_min ex (show m-1 < m by omega)
   have ht : Tendsto (fun i => R i / (b i)^(m-1)) atTop atTop := by
     apply tendsto_atTop.mpr
@@ -11603,8 +11609,7 @@ theorem Lint_id (hn : (n:ℝ) ≠ 0) (i : ℕ) :
   rw [← Nat.sub_add_cancel (by omega : 1 ≤ s.m)]
   rw [pow_succ (s.ell i)]
   simp only [Nat.add_sub_cancel]
-  field_simp
-  ring
+  dnFieldRing
 
 theorem Lint_zero (hn : (n:ℝ) ≠ 0) : ∀ᶠ i in atTop, s.Lint s.m i = 0 := by
   have h := ((s.NL_lim hn).const_mul (2^s.m * (n/2:ℝ))).mul s.lo_lim
@@ -11639,8 +11644,7 @@ theorem σ_div_id (hn : (n:ℝ) ≠ 0) (i : ℕ) :
   have hv := s.vp i
   unfold NQ k
   rw [← s.u2]
-  field_simp
-  ring
+  dnFieldRing
 
 theorem σ_div_lim (hn : (n:ℝ) ≠ 0) : Lim (fun i => (s.σ 1 (s.m+1) i:ℝ) / s.a i) 0 := by
   have h := (((s.NQ_lim hn).const_mul (n/2:ℝ)).mul s.uv_lim).div s.R_lim (s.R₀_ne hn)
@@ -11683,9 +11687,9 @@ theorem second_eq (hn : (n:ℝ) ≠ 0) : s.X₀ = (2:ℝ)^s.m := by
 theorem e_scaled (j : ℕ) : (2:ℝ)^j * (-e (j+1)) = (-1:ℝ)^j * RegularForms.B j := by
   have h := leading_constant j
   rw [show (4:ℝ)=2^2 by norm_num,← pow_mul,show 2*j=j*2 by omega,pow_mul,pow_succ (2:ℝ)] at h
-  field_simp at h
-  apply mul_left_cancel₀ (show (2:ℝ)^j ≠ 0 by positivity)
-  linear_combination (1/2:ℝ) * h
+  rw [div_eq_div_iff (by positivity) (by positivity)] at h
+  apply mul_left_cancel₀ (show (2:ℝ)*2^j ≠ 0 by positivity)
+  linear_combination h
 
 include s in
 theorem impossible (hn : (n:ℝ) ≠ 0) : False := by
@@ -11764,7 +11768,7 @@ theorem exponent_c_bound {n : ℤ} {D : ℕ} (hD : 0 < D) (bound : CubicEstimate
   rcases le_total K (max 3000 |n|) with h|h
   · rwa [max_eq_left h] at top
   rw [max_eq_right h] at top
-  exact False.elim ((hh (by omega)).not_le top)
+  exact False.elim (not_le_of_gt (hh (by omega)) top)
 
 theorem exponent_range {n : ℤ} {D : ℕ} (hD : 0 < D) (bound : CubicEstimate n D)
     {M : ℝ} (hm : M ≤ 3+1/(D:ℝ)) :
@@ -11860,7 +11864,7 @@ theorem sq_le (h : Cap R x i) (hy : y^2 ≤ x) (hh : i ≤ j*2) : Cap R y j := b
   have h0 := h.large
   have hgt := pow_lt_pow_left₀ hbig (pow_nonneg (by omega) _) (show (2:ℕ) ≠ 0 by decide)
   rw [← pow_mul,sq_abs] at hgt
-  exact hgt.not_le (hy.trans (h.weaken hh).upper)
+  exact not_le_of_gt hgt (hy.trans (h.weaken hh).upper)
 
 end Cap
 
@@ -11993,7 +11997,7 @@ private theorem squeeze {R₀ : ℤ} (a h C L M : ℤ) (ha : 0 < a) (hh : h ≠ 
       _ ≤ |d*(w+R)| := by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hw' (abs_nonneg _)
       _ ≤ |C*x|+|L*e|+|M| := by
         rw [hprod]
-        exact le_trans (abs_add_le _ _) (add_le_add_right (abs_add_le _ _) _)
+        exact le_trans (abs_add_le _ _) (Dn.add_suffix_le (abs_add_le _ _) _)
       _ ≤ _ := by
         rw [abs_mul,abs_mul,abs_of_pos hx']
         unfold D
@@ -12007,8 +12011,8 @@ private theorem squeeze {R₀ : ℤ} (a h C L M : ℤ) (ha : 0 < a) (hh : h ≠ 
     have hu : (4*h*d-C)*x=L*e+M-d^2-2*a*d*B := by linarith only [hd']
     have hv' : |L*e+M-d^2-2*a*d*B| < x := by
       apply lt_of_le_of_lt (abs_sub _ _)
-      apply lt_of_le_of_lt (add_le_add_right (abs_sub _ _) _)
-      apply lt_of_le_of_lt (add_le_add_right (add_le_add_right (abs_add_le _ _) _) _)
+      apply lt_of_le_of_lt (Dn.add_suffix_le (abs_sub _ _) _)
+      apply lt_of_le_of_lt (Dn.add_suffix_le (Dn.add_suffix_le (abs_add_le _ _) _) _)
       rw [abs_mul L, abs_mul _ B,abs_mul _ d,abs_mul,abs_of_pos ha,abs_of_pos (show (0:ℤ)<2 by decide)]
       unfold T at hx
       linarith only [hx,mul_le_mul_of_nonneg_left heb hl,
@@ -12025,7 +12029,7 @@ private theorem squeeze {R₀ : ℤ} (a h C L M : ℤ) (ha : 0 < a) (hh : h ≠ 
     by_contra h
     have h1 := Dn.Cubic.abs_bound (y:=B) (show 2*a*d ≠ 0 by positivity)
     rw [hm'] at h1
-    have h2 := le_trans h1 (le_trans (abs_sub _ _) (add_le_add_right (abs_add_le _ _) _))
+    have h2 := le_trans h1 (le_trans (abs_sub _ _) (Dn.add_suffix_le (abs_add_le _ _) _))
     rw [abs_mul L] at h2
     have h3 : |L|+|M|+D^2+1 ≤ T := by linarith only [ht,ha,had]
     by_cases he0 : e=0
@@ -12131,7 +12135,7 @@ theorem second {R n a h E G : ℤ}
     have ps := poly_cap ha hn0 pa pn hb (by omega) hpoly
     have hv₂ : 2*S^2 ≤ R^93 := (p2.mul (ps.pow 2)).upper
     rw [hS] at hv₂
-    exact hlarge.not_le (hc'.trans hv₂)
+    exact not_le_of_gt hlarge (hc'.trans hv₂)
   · exact Dn.Cubic.negative_impossible hn0 hs hB hm hc hB₃
       ((mul_le_mul_of_nonneg_right hhV hc.le).trans_lt hz₁)
 
@@ -12940,10 +12944,10 @@ theorem eventually_ne (hn : n ≠ 0) (ha : 0 < a) (hα : 0 < α) (hβ : β^2=a^2
     by_cases hγ : γ^2=1
     · by_cases hf : Form a β j u v
       · have hd := distinct hn ha hα hβ hab hk.1 hl.1 hγ hf
-        obtain ⟨R,hR⟩ := (finite_setOf_isRoot (sub_ne_zero.mpr hd)).bddAbove
+        obtain ⟨R,hR⟩ := ((dnCompat% finite_setOf_isRoot finite_setOfPred_isRoot) (sub_ne_zero.mpr hd)).bddAbove
         filter_upwards [eventually_gt_atTop R] with s hs
         intro _ _ he
-        exact hs.not_le (hR (show IsRoot (left n a j u v k-right n a α β γ l) s
+        exact not_le_of_gt hs (hR (show IsRoot (left n a j u v k-right n a α β γ l) s
           by rw [IsRoot,eval_sub,he,sub_self]))
       · exact Eventually.of_forall fun _ _ hf' => False.elim (hf hf')
     · exact Eventually.of_forall fun _ hγ' => False.elim (hγ hγ')
@@ -12991,8 +12995,8 @@ theorem normalize (hR : R ≠ 0) (hc : 0 < c) (hβ : β^2=a^2+n)
   let T := ε/R
   let j := T*J
   have ht : T^2*R^2=1 := by unfold T; rw [div_pow,hε]; field_simp
-  have hz : T*w'=s := by unfold T; rw [hε']; field_simp;linear_combination R*s*hε
-  have hv' : T*v=ε*δ*r := by unfold T;rw [hδ']; field_simp;ring
+  have hz : T*w'=s := by unfold T; rw [hε']; field_simp; linear_combination (dnCompat% R (1:ℚ))*s*hε
+  have hv' : T*v=ε*δ*r := by unfold T;rw [hδ']; dnFieldRing
   have hj' : T*w=s+j*c := by rw [hj,mul_add,hz,mul_assoc T J c]
   have hγ : (ε*δ)^2=1 := by rw [mul_pow,hε,hδ,one_mul]
   have hf : T^2*f=a+2*j*s+j^2*c := by
@@ -13030,7 +13034,7 @@ theorem eval_left (hn : n ≠ 0) (ha : 0 < a) (hs : s^2=a*c+n)
     eval s (left n a j U V k) = Z (2*c/n) a (T*w) (T*s*u) k := by
   have hi : eval s (initial n a j) = T*w := by
     rw [initial,eval_add,eval_X,eval_mul,eval_C,eval_scaled hn ha hs,hw]
-    field_simp; ring
+    dnFieldRing
   have hh : eval s (haProd U V) = T*s*u := by
     simp only [haProd,eval_add,eval_mul,eval_C,eval_X,eval_pow]
     linear_combination -s*hu
@@ -13298,7 +13302,7 @@ theorem power_dvd_resultant {a b m n : ℕ} {x : R} {P Q : R[X]}
     if i.val < n then b - i.val else a - (i.val - n)
   have he : (∑ i, row i) = deficit b n + deficit a m := by
     rw [Fin.sum_univ_add]
-    simp [row, deficit, Fin.isLt]
+    simp [row, deficit]
   apply power_dvd_det _ x col row
   · rw [he]
     change a * b + (deficit b n + deficit a m) ≤ deficit (a+b) (n+m)
@@ -13405,7 +13409,7 @@ private theorem sum_shiftRow [Nontrivial R] {k i : ℕ} (hi : i < k)
       ((X+C t)^i * p).coeff j := by
   have hd : ((X+C t)^i).natDegree < k :=
     lt_of_le_of_lt natDegree_pow_le (by simpa using hi)
-  conv_rhs => rw [Polynomial.as_sum_range' _ k hd, Finset.sum_mul, finset_sum_coeff]
+  conv_rhs => rw [Polynomial.as_sum_range' _ k hd, Finset.sum_mul, (dnCompat% finset_sum_coeff finsetSum_coeff)]
   simp only [← C_mul_X_pow_eq_monomial, mul_assoc, coeff_C_mul]
   exact Fin.sum_univ_eq_sum_range
     (fun u => ((X + C t)^i).coeff u * (X^u*p).coeff j) k
@@ -13420,11 +13424,11 @@ private theorem mul_shiftCol [Nontrivial R] (P Q : R[X]) {m n : ℕ}
   by_cases hi : i.val < n
   · have h : (X^i.val * P).natDegree < n+m :=
       lt_of_le_of_lt natDegree_mul_le (by rw [natDegree_X_pow]; omega)
-    simp only [matrix, shiftCol, Matrix.of_apply, hi, if_true]
+    simp only [matrix, shiftCol, Matrix.of_apply, hi, (dnCompat% if_true ite_true)]
     rw [sum_shiftCol h, mul_comp, pow_comp, X_comp]
   · have h : (X^(i.val-n) * Q).natDegree < n+m :=
       lt_of_le_of_lt natDegree_mul_le (by rw [natDegree_X_pow]; omega)
-    simp only [matrix, shiftCol, Matrix.of_apply, if_neg hi]
+    simp only [matrix, shiftCol, Matrix.of_apply, (dnCompat% if_neg ite_eq_right) hi]
     rw [sum_shiftCol h, mul_comp, pow_comp, X_comp]
 
 private theorem shiftRow_mul [Nontrivial R] (P Q : R[X]) (m n : ℕ)
@@ -13485,7 +13489,7 @@ theorem order_at_point [Nontrivial S] (f : R →+* S) (u v : S)
     (X-C u) ^ (a*b) ∣ (resultant P Q m n).map f := by
   have h := power_dvd_resultant ha hb hP hQ
   rw [resultant_translate f u v hp hq] at h
-  have h' := (compRingHom (X-C u)).map_dvd h
+  have h' := _root_.map_dvd (compRingHom (X-C u)) h
   simp only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
     C_comp, sub_add_cancel, comp_X] at h'
   exact h'
@@ -13518,7 +13522,7 @@ theorem derivative_power_unrestricted {r d : ℕ} {x : R} {P : R[X]}
     if i.val < d-1 then d-1 - i.val else d - (i.val - (d-1))
   have he : (∑ i, row i) = deficit (d-1) (d-1) + deficit d d := by
     rw [Fin.sum_univ_add]
-    simp [row, deficit, Fin.isLt]
+    simp [row, deficit]
   have hc : ∑ j, col j = deficit (d-1 + d) (d-1 + d) + (d-1+d) * (r-d) := by
     simp [col, add_comm d (d-1), sum_add_distrib, deficit]
   apply power_dvd_det _ x col row
@@ -13544,7 +13548,7 @@ theorem order_deriv_unrestricted {S : Type*} [CommRing S] [Nontrivial S]
   have hq := (natDegree_derivative_le P).trans (Nat.sub_le_sub_right hp 1)
   have he := derivative_power_unrestricted (d := d) (hasOrder_iff_coeff.mpr h)
   rw [← translate_derivative, resultant_translate f u v hp hq] at he
-  have h' := (compRingHom (X-C u)).map_dvd he
+  have h' := _root_.map_dvd (compRingHom (X-C u)) he
   simp only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
     C_comp, sub_add_cancel, comp_X] at h'
   exact h'
@@ -13617,7 +13621,7 @@ theorem order_of_solution (T : Table Q K) (u : Col Q K → ℤ) (h : system T *�
   intro i j hij
   have h0 := congrFun h (p,m,⟨i,by omega⟩,⟨j,by omega⟩)
   change ∑ k, ((T k p m).coeff j).coeff i * u k = 0 at h0
-  simp only [form,finset_sum_coeff,coeff_C_mul]
+  simp only [form,(dnCompat% finset_sum_coeff finsetSum_coeff),coeff_C_mul]
   simpa only [mul_comm] using h0
 
 attribute [local instance] Matrix.seminormedAddCommGroup
@@ -13789,12 +13793,12 @@ theorem resultant_le (P Q : R[X]) (m n : ℕ) :
   rw [Fin.prod_univ_add]
   apply Nat.mul_le_mul
   · rw [show N.l1 P ^ n = ∏ _i : Fin n, N.l1 P by simp]
-    apply Finset.prod_le_prod (fun _ _ => Nat.zero_le _)
+    apply (dnCompat% Finset.prod_le_prod Finset.prod_le_prod₀) (fun _ _ => Nat.zero_le _)
     intro i _
-    simp only [matrix, Matrix.of_apply, Fin.coe_castAdd, i.isLt, if_true]
+    simp only [matrix, Matrix.of_apply, (dnCompat% Fin.coe_castAdd Fin.val_castAdd), i.isLt, (dnCompat% if_true ite_true)]
     exact (N.partial_l1_le _ _).trans (N.l1_X_pow_mul_le _ _)
   · rw [show N.l1 Q ^ m = ∏ _i : Fin m, N.l1 Q by simp]
-    apply Finset.prod_le_prod (fun _ _ => Nat.zero_le _)
+    apply (dnCompat% Finset.prod_le_prod Finset.prod_le_prod₀) (fun _ _ => Nat.zero_le _)
     intro i _
     simp [matrix]
     exact (N.partial_l1_le _ _).trans (N.l1_X_pow_mul_le _ _)
@@ -13839,7 +13843,7 @@ private def bundle {k : ℕ} (a : Fin k → R) : R[X] :=
 
 private theorem bundle_coeff {k : ℕ} (a : Fin k → R) (i : Fin k) :
     (bundle a).coeff i.val = a i := by
-  rw [bundle, finset_sum_coeff, Finset.sum_eq_single i]
+  rw [bundle, (dnCompat% finset_sum_coeff finsetSum_coeff), Finset.sum_eq_single i]
   · simp
   · intro j _ hj
     have h : j.val ≠ i.val := fun h => hj (Fin.ext h)
@@ -13848,14 +13852,14 @@ private theorem bundle_coeff {k : ℕ} (a : Fin k → R) (i : Fin k) :
 
 private theorem bundle_high {k i : ℕ} (a : Fin k → R) (hi : k ≤ i) :
     (bundle a).coeff i = 0 := by
-  rw [bundle, finset_sum_coeff]
+  rw [bundle, (dnCompat% finset_sum_coeff finsetSum_coeff)]
   apply Finset.sum_eq_zero
   intro j _
   simp [C_mul_X_pow_eq_monomial, coeff_monomial, (show j.val ≠ i by omega)]
 
 private theorem bundle_mul {k : ℕ} (a : Fin k → R) (p : R[X]) (j : ℕ) :
     (bundle a * p).coeff j = ∑ i, a i * (X^i.val * p).coeff j := by
-  rw [bundle, Finset.sum_mul, finset_sum_coeff]
+  rw [bundle, Finset.sum_mul, (dnCompat% finset_sum_coeff finsetSum_coeff)]
   simp only [mul_assoc, coeff_C_mul]
 
 variable [IsDomain R]
@@ -13914,7 +13918,16 @@ theorem resultant_derivative_ne_zero_of_prime [NoZeroSMulDivisors ℕ R]
     resultant P P.derivative P.natDegree (P.natDegree-1) ≠ 0 := by
   apply resultant_ne_zero_of_prime hp (natDegree_derivative_le P)
   intro h
-  have hne : P.derivative ≠ 0 := fun h0 => hd (natDegree_eq_zero_of_derivative_eq_zero h0)
+  have hne : P.derivative ≠ 0 := by
+    intro hz
+    apply hd
+    apply Nat.eq_zero_of_le_zero
+    apply natDegree_le_iff_coeff_eq_zero.mpr
+    rintro (_|i) hi
+    · exact (lt_irrefl _ hi).elim
+    have hc : (i+1) • P.coeff (i+1) = 0 := by
+      rw [nsmul_eq_mul, mul_comm, Nat.cast_add, Nat.cast_one, ← coeff_derivative, hz, coeff_zero]
+    exact (smul_eq_zero.mp hc).resolve_left (Nat.succ_ne_zero i)
   exact not_le_of_gt (natDegree_derivative_lt hd) (natDegree_le_of_dvd h hne)
 
 theorem resultant_ne_zero {P Q : (ℤ[X])[X]} {n : ℕ} (hp : Irreducible P)
@@ -14018,7 +14031,7 @@ theorem dvd_det_mul_of_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : ∀ i, d ∣ (M *ᵥ v) i) (j : ι) : d ∣ M.det * v j := by
   have hh : d ∣ (M.adjugate *ᵥ (M *ᵥ v)) j :=
     Finset.dvd_sum fun i _ => dvd_mul_of_dvd_right (h i) _
-  rw [mulVec_mulVec, adjugate_mul, Matrix.smul_mulVec_assoc, Matrix.one_mulVec] at hh
+  rw [mulVec_mulVec, adjugate_mul, (dnCompat% Matrix.smul_mulVec_assoc Matrix.smul_mulVec), Matrix.one_mulVec] at hh
   exact hh
 
 private theorem eval₂_fin (φ : R →+* S) (v : S) {P : R[X]} {n : ℕ}
@@ -14040,14 +14053,14 @@ theorem dvd_resultant_of_eval [Nontrivial R] (φ : R →+* S) (v d : S)
         apply lt_of_le_of_lt natDegree_mul_le
         rw [natDegree_X_pow]
         omega
-      simp only [matrix, of_apply, if_pos hi]
+      simp only [matrix, of_apply, (dnCompat% if_pos ite_eq_left) hi]
       rw [eval₂_fin φ v hdeg, eval₂_mul]
       exact dvd_mul_of_dvd_right hp _
     · have hdeg : (X^(i.val-n) * Q).natDegree < n+m := by
         apply lt_of_le_of_lt natDegree_mul_le
         rw [natDegree_X_pow]
         omega
-      simp only [matrix, of_apply, if_neg hi]
+      simp only [matrix, of_apply, (dnCompat% if_neg ite_eq_right) hi]
       rw [eval₂_fin φ v hdeg, eval₂_mul]
       exact dvd_mul_of_dvd_right hq _
   have h := dvd_det_mul_of_mulVec M powers d row ⟨0,hpos⟩
@@ -14056,7 +14069,7 @@ theorem dvd_resultant_of_eval [Nontrivial R] (φ : R →+* S) (v d : S)
 
 theorem coeff_le_l1 (T : ℤ[X]) (i : ℕ) :
     |(T.coeff i : ℝ)| ≤ (Size.int.l1 T : ℝ) := by
-  rw [← Int.cast_abs, ← Int.cast_natAbs]
+  rw [← Int.cast_abs, ← (dnCompat% Int.cast_natAbs Nat.cast_natAbs)]
   apply Nat.cast_le.mpr
   by_cases h : T.coeff i = 0
   · simp [h]
@@ -14164,7 +14177,7 @@ theorem leading_order {P : (ℤ[X])[X]} {x y : ℝ} {r : ℕ}
   rw [top_shift _ _ natDegree_map_le, coeff_map, coeff_natDegree] at hh
   change X ^ (r-P.natDegree) ∣
     (P.leadingCoeff.map (Int.castRingHom ℝ)).comp (X+C x) at hh
-  have ht := (compRingHom (X-C x)).map_dvd hh
+  have ht := _root_.map_dvd (compRingHom (X-C x)) hh
   simpa only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
     C_comp, sub_add_cancel, comp_X] using ht
 
@@ -14231,7 +14244,7 @@ theorem small_factor_simple {P : (ℤ[X])[X]} {x y B : ℝ} {D r : ℕ}
         D*r ≤ D*(2*(r-P.natDegree)) := Nat.mul_le_mul_left _ (by omega)
         _ = (2*D)*(r-P.natDegree) := by ring
         _ ≤ _ := Nat.mul_le_mul_right _ (by nlinarith)
-    exact (scale_lt hB hx (by omega) h1).not_le ((height_le_of_order hx' hp ho).trans hh)
+    exact not_le_of_gt (scale_lt hB hx (by omega) h1) ((height_le_of_order hx' hp ho).trans hh)
   refine ⟨?_, by omega⟩
   by_contra hr1
   let s := min P.natDegree r
@@ -14250,7 +14263,7 @@ theorem small_factor_simple {P : (ℤ[X])[X]} {x y B : ℝ} {D r : ℕ}
       _ = 24 * (D^2*(s*(s-1))) := by ring
       _ ≤ 32 * (D^2*(s*(s-1))) := by gcongr; norm_num
       _ = _ := by ring
-  exact (scale_lt hB hx (Nat.mul_ne_zero (by omega) (by omega)) h2).not_le
+  exact not_le_of_gt (scale_lt hB hx (Nat.mul_ne_zero (by omega) (by omega)) h2)
     (hl.trans (numerical_upper hB (by positivity) hh hd))
 
 
@@ -14293,7 +14306,7 @@ theorem smooth_factor {P : (ℤ[X])[X]} {x y B : ℝ} {D : ℕ}
   push_cast at up
   have hh' := numerical_upper (r := 1) (d := P.natDegree) (D := D) hB
     (by positivity : 0 ≤ (bheight P : ℝ)) (by simpa using hh) (by simpa using hd)
-  exact hx.not_le (((hl.trans up).trans hh').trans (pow_le_pow_right₀ (by linarith) (by
+  exact not_le_of_gt hx (((hl.trans up).trans hh').trans (pow_le_pow_right₀ (by linarith) (by
     simp only [one_pow, mul_one]
     exact Nat.mul_le_mul_right _ (by decide))))
 
@@ -14358,7 +14371,7 @@ theorem hensel_step {F : (K[X])[X]} {v : K[X]} {x : K} {k : ℕ}
   let a := -(p.eval x)/(F.derivative.eval v).eval x
   let t := X - C x
   refine ⟨a, ?_⟩
-  obtain ⟨q,hq⟩ := binomExpansion F v (t^k*C a)
+  obtain ⟨q,hq⟩ := (dnCompat% binomExpansion binom_expansion) F v (t^k*C a)
   change t^(k+1) ∣ F.eval (v + t^k*C a)
   have he : F.eval (v+t^k*C a) =
       t^k * (p + F.derivative.eval v * C a + q * t^k * (C a)^2) := by
@@ -14423,7 +14436,7 @@ theorem graph_lift_unique {F : (ℤ[X])[X]} {x y : ℝ} {v w : ℝ[X]} {r : ℕ}
   rw [graphHom_as_eval, ← derivative_map] at hd
   rw [graphHom_as_eval] at hp hq
   have hn : (G.derivative.eval v).eval x ≠ 0 := by rw [eval_on_graph hv]; exact hd
-  obtain ⟨q, he⟩ := binomExpansion G v (w-v)
+  obtain ⟨q, he⟩ := (dnCompat% binomExpansion binom_expansion) G v (w-v)
   rw [add_sub_cancel] at he
   have hdiv : (X-C x)^r ∣ (w - v) * (G.derivative.eval v + q * (w-v)) := by
     rw [show (w - v) * (G.derivative.eval v + q * (w-v)) = G.eval w - G.eval v by
@@ -14490,7 +14503,7 @@ theorem graph_order {F : (ℤ[X])[X]} {x y : ℝ} {v : ℝ[X]} {r : ℕ}
         simp [IsRoot.def, eval_comp, hv]))
   have he := (hasOrder_iff_coeff.mpr ho).eval_dvd hh
   rw [← graph_subst_translation] at he
-  have h' := (compRingHom (X-C x)).map_dvd he
+  have h' := _root_.map_dvd (compRingHom (X-C x)) he
   simpa only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
     C_comp, sub_add_cancel, comp_X] using h'
 
@@ -14528,7 +14541,7 @@ theorem chain (v : ℝ[X]) (P : R₂) :
       graphHom v (dx P) + graphHom v P.derivative * v.derivative := by
   induction P using Polynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, derivative_add, dx_add, hp, hq]
+    simp only [map_add, dx_add, hp, hq]
     ring
   | monomial n a =>
     rw [dx_monomial, derivative_monomial, graph_monomial, graph_monomial, graph_monomial,
@@ -14716,7 +14729,7 @@ theorem combination_subst (v : ℝ[X]) (x y : ℝ) (L : Fin N → R₂)
     (a b : Fin N → ℕ) (e : Fin N → ℝ) :
     (combination v L a b e).comp (X+C x) =
     (translatedSum x y L a b e).eval (v.comp (X+C x)-C y) := by
-  simp only [combination, M, translatedSum, Polynomial.sum_comp, eval_finset_sum,
+  simp only [combination, M, translatedSum, Polynomial.sum_comp, (dnCompat% eval_finset_sum eval_finsetSum),
     mul_comp, pow_comp, C_comp, X_comp, graph_subst_translation _ x y,
     eval_mul, eval_C, eval_pow, eval_add, eval_X, sub_add_cancel]
 
@@ -14730,7 +14743,7 @@ theorem combination_order {x y : ℝ} {v : ℝ[X]} {r : ℕ} {L : Fin N → R₂
         simp [IsRoot.def, eval_comp, hv]))
   have he := ho.eval_dvd hh
   rw [← combination_subst] at he
-  have h' := (compRingHom (X-C x)).map_dvd he
+  have h' := _root_.map_dvd (compRingHom (X-C x)) he
   simpa only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
     C_comp, sub_add_cancel, comp_X] using h'
 
@@ -14831,7 +14844,7 @@ theorem coeff_dx (P : R₂) (i : ℕ) : (dx P).coeff i = (P.coeff i).derivative 
   induction P using Polynomial.induction_on' with
   | add p q hp hq => rw [dx_add, coeff_add, coeff_add, hp, hq, derivative_add]
   | monomial n a =>
-    rw [dx_monomial, coeff_monomial, coeff_monomial]
+    rw [dx_monomial, (dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% coeff_monomial coeff_monomial_apply)]
     split <;> simp
 
 theorem pdx (hp : Bound P d h) : Bound (dx P) d (d*h) := by
@@ -14907,7 +14920,7 @@ private theorem sum_bound {ι : Type*} (p : ι → R₂) (s : Finset ι)
   induction s using Finset.induction_on with
   | empty => exact ⟨by simp, by simp, by simp [Size.l1]⟩
   | @insert i s hi ih =>
-    rw [sum_insert hi, card_insert_of_not_mem hi, Nat.succ_mul, add_comm (s.card*h)]
+    rw [sum_insert hi, (dnCompat% card_insert_of_not_mem card_insert_of_notMem) hi, Nat.succ_mul, add_comm (s.card*h)]
     exact ((hp i).add ih).mono (by simp) le_rfl
 
 private theorem product_bound {ι : Type*} (p : ι → R₂) (s : Finset ι)
@@ -14917,7 +14930,7 @@ private theorem product_bound {ι : Type*} (p : ι → R₂) (s : Finset ι)
   induction s using Finset.induction_on with
   | empty => simpa using nat 1
   | @insert i s hi ih =>
-    rw [prod_insert hi, card_insert_of_not_mem hi, Nat.succ_mul, add_comm (s.card*d), pow_succ']
+    rw [prod_insert hi, (dnCompat% card_insert_of_not_mem card_insert_of_notMem) hi, Nat.succ_mul, add_comm (s.card*d), pow_succ']
     exact (hp i).mul ih
 
 theorem determinant {M : Matrix (Fin N) (Fin N) R₂}
@@ -14926,9 +14939,10 @@ theorem determinant {M : Matrix (Fin N) (Fin N) R₂}
   have hh : Size.int.poly.l1 M.det ≤ (N*h)^N := by
     apply (Size.int.poly.poly.det_le _).trans
     rw [show (N*h)^N = ∏ _i : Fin N, N*h by simp]
-    apply Finset.prod_le_prod (fun _ _ => Nat.zero_le _)
+    apply (dnCompat% Finset.prod_le_prod Finset.prod_le_prod₀) (fun _ _ => Nat.zero_le _)
     intro i _
     have hl := Finset.sum_le_sum (s := univ) (fun j _ => (hm i j).size)
+    change (∑ j, Size.int.poly.l1 (M i j)) ≤ N*h
     simpa using hl
   rw [Matrix.det_apply'] at *
   have ht : ∀ σ : Equiv.Perm (Fin N),
@@ -14989,7 +15003,7 @@ theorem shift {P : (ℤ[X])[X]} {c x y : ℤ} {K : ℕ}
     c^(K-i-j) ∣ ((translate (RingHom.id ℤ) x y P).coeff j).coeff i := by
   let ψ := (compRingHom (X+C x)).comp (mapRingHom (RingHom.id ℤ))
   change c^(K-i-j) ∣ ((taylor (C y) (P.map ψ)).coeff j).coeff i
-  rw [taylor_coeff, eval_eq_sum_range, finset_sum_coeff]
+  rw [taylor_coeff, eval_eq_sum_range, (dnCompat% finset_sum_coeff finsetSum_coeff)]
   apply Finset.dvd_sum
   intro l _
   rw [hasseDeriv_coeff,coeff_map,← C_pow, coeff_mul_C, ← C_eq_natCast, coeff_C_mul]
@@ -15047,7 +15061,7 @@ theorem vanishing {K k h : ℕ} {c D₀ D₁ : ℤ} {L : ℝ}
       _ ≤ (c:ℝ)^(K/10) * ((c:ℝ)^9)^h * (c:ℝ)^(4*k+K/10) := by gcongr
       _ = (c:ℝ)^(K/10+9*h+(4*k+K/10)) := by rw [← pow_mul, ← pow_add, ← pow_add]
       _ < _ := pow_lt_pow_right₀ hc' (by omega)
-  exact hu.not_le he
+  exact not_le_of_gt hu he
 
 end Dn.Jets
 end
@@ -15086,7 +15100,7 @@ theorem discarded (s : Columns) (v t : ℝ[X]) (F : (ℤ[X])[X])
   apply Finset.dvd_sum
   intro i _
   exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_right
-    (hf.trans ((graphHom v).map_dvd (hl i))) _) _
+    (hf.trans (_root_.map_dvd (graphHom v) (hl i))) _) _
 
 theorem restrict_sum (s z : Columns) {x y : ℝ} {q : ℕ} (v : ℝ[X]) (hv : v.eval x = y)
     (h : HasOrder X q (s.value x y + z.value x y)) :
@@ -15097,7 +15111,7 @@ theorem restrict_sum (s z : Columns) {x y : ℝ} {q : ℕ} (v : ℝ[X]) (hv : v.
         simp [IsRoot.def,eval_comp,hv]))
   have he := h.eval_dvd hh
   rw [eval_add,value,value,← combination_subst,← combination_subst,← add_comp] at he
-  have hh' := (compRingHom (X-C x)).map_dvd he
+  have hh' := _root_.map_dvd (compRingHom (X-C x)) he
   simpa only [onGraph,coe_compRingHom_apply,pow_comp,X_comp,comp_assoc,
     add_comp,C_comp,sub_add_cancel,comp_X] using hh'
 
@@ -15220,12 +15234,12 @@ private def poly {k : ℕ} (u : Idx k → ℤ) : R₂ := ∑ p, term (u p) p.1 p
 
 private theorem poly_coeff {k : ℕ} (u : Idx k → ℤ) (p : Idx k) :
     ((poly u).coeff p.2.val).coeff p.1.val = u p := by
-  rw [poly, finset_sum_coeff, finset_sum_coeff, sum_eq_single p]
-  · simp only [term_eq, coeff_monomial, if_true]
+  rw [poly, (dnCompat% finset_sum_coeff finsetSum_coeff), (dnCompat% finset_sum_coeff finsetSum_coeff), sum_eq_single p]
+  · simp only [term_eq, (dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% if_true ite_true)]
   · intro j _ hj
-    rw [term_eq,coeff_monomial]
+    rw [term_eq,(dnCompat% coeff_monomial coeff_monomial_apply)]
     split_ifs with h
-    · rw [coeff_monomial, if_neg (fun e => hj (Prod.ext (Fin.ext e) (Fin.ext h)))]
+    · rw [(dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% if_neg ite_eq_right) (fun e => hj (Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))))]
     · exact coeff_zero _
   · simp
 
@@ -15238,10 +15252,10 @@ private theorem poly_bound {k H : ℕ} (u : Idx k → ℤ) (hu : ∀ p, (u p).na
     rw [term_eq]
     exact (natDegree_monomial_le _).trans (Nat.le_of_lt_succ p.2.isLt)
   · intro i
-    rw [finset_sum_coeff]
+    rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
     apply natDegree_sum_le_of_forall_le
     intro p _
-    rw [term_eq,coeff_monomial]
+    rw [term_eq,(dnCompat% coeff_monomial coeff_monomial_apply)]
     split
     · exact (natDegree_monomial_le _).trans (Nat.le_of_lt_succ p.1.isLt)
     · simp
@@ -15330,9 +15344,9 @@ private theorem shift_sum (a b : Idx Q → ℕ) (M : Idx Q → Row Q → ℤ)
   apply Finset.sum_congr rfl
   intro p _
   rw [entry,← shift_C (u _),← map_mul]
-  congr 1
+  apply congrArg shift
   simp only [term,pow_add]
-  ring
+  ac_rfl
 
 private theorem order (a b : Idx Q → ℕ) (M : Idx Q → Row Q → ℤ)
     (u : Unknowns Q k → ℤ) (hz : system k a b M *ᵥ u = 0) (j : Row Q) :
@@ -15343,7 +15357,7 @@ private theorem order (a b : Idx Q → ℕ) (M : Idx Q → Row Q → ℤ)
   intro p q hpq
   have hh := congrFun hz (j,⟨p,by omega⟩,⟨q,by omega⟩)
   change ∑ w, ((entry a b M j w).coeff q).coeff p * u w = 0 at hh
-  simp only [finset_sum_coeff,coeff_C_mul]
+  simp only [(dnCompat% finset_sum_coeff finsetSum_coeff),coeff_C_mul]
   simpa only [mul_comm] using hh
 
 theorem select (hQ : 10^8 ≤ Q) (hk : 0 < k) (hH : 1 ≤ H)
@@ -15435,14 +15449,14 @@ theorem HasOrder.mul_left (h : HasOrder X k P) (Q : (R[X])[X]) :
     HasOrder X k (Q*P) := by simpa only [zero_add] using (order_zero Q).mul h
 
 theorem HasOrder.mul_right (h : HasOrder X k P) (Q : (R[X])[X]) :
-    HasOrder X k (P*Q) := h.mul (order_zero Q)
+    HasOrder X k (P*Q) := by simpa only [add_zero] using h.mul (order_zero Q)
 
 theorem HasOrder.substitute (h : HasOrder X k P) (φ : (R[X])[X] →+* (R[X])[X])
     (hx : HasOrder X 1 (φ (C X))) (hy : HasOrder X 1 (φ X)) :
     HasOrder X k (φ P) := by
   rw [← sum_C_mul_X_pow_eq P,Polynomial.sum_def,map_sum]
   intro j
-  rw [finset_sum_coeff]
+  rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
   apply Finset.dvd_sum
   intro i _
   obtain ⟨g,hg⟩ := h i
@@ -15504,7 +15518,7 @@ theorem bheight_sum (F : (ℤ[X])[X]) :
   rw [sum_bsupport]
   change ((∑ j ∈ F.support, ∑ i ∈ (F.coeff j).support,
     ((F.coeff j).coeff i).natAbs : ℕ) : ℝ) = _
-  simp only [Nat.cast_sum, Int.cast_natAbs, Int.cast_abs]
+  simp only [Nat.cast_sum, (dnCompat% Int.cast_natAbs Nat.cast_natAbs), Int.cast_abs]
 
 theorem graph_eval_sum (F : (ℤ[X])[X]) (u v : ℝ) :
     (graphHom (C v) F).eval u =
@@ -16360,16 +16374,17 @@ theorem center_affine {n R : ℤ} (hn : n ≠ 0) (hr : 0 ≤ R) (hs : Square (R+
   have hsqrt : Real.sqrt ((R+n : ℤ) : ℝ) = ((|z|:ℤ):ℝ) := by
     rw [← hz,Int.cast_pow,Real.sqrt_sq_eq_abs,Int.cast_abs]
   have hx := Real.sq_sqrt (show (0:ℝ) ≤ R by exact_mod_cast hr)
-  have hy : ((|z|:ℤ):ℝ)^2=(R:ℝ)+n := by
+  have hy : |(z:ℝ)|^2=(R:ℝ)+n := by
     exact_mod_cast (show |z|^2=R+n by rw [sq_abs,hz])
-  rw [Int.cast_abs] at hy
   refine ⟨(2*(R:ℚ)+n)/n,2*((|z|:ℤ):ℚ)/n,?_,?_⟩
   · unfold center
     rw [hsqrt]
     simp only [Rat.cast_div,Rat.cast_add,Rat.cast_mul,Rat.cast_intCast,Rat.cast_ofNat]
+    simp only [Int.cast_abs]
     field_simp
     linarith only [hx,hy]
   · simp only [Rat.cast_div,Rat.cast_add,Rat.cast_mul,Rat.cast_intCast,Rat.cast_ofNat]
+    simp only [Int.cast_abs]
     field_simp
     rw [← sq_sub_sq,mul_pow,mul_pow,hy,hx]
     ring
@@ -16534,9 +16549,8 @@ theorem ratio_minor {A : ℕ → ι → K} {M f : ι → K} {δ : K → K}
       intro a _
       rw [mul_left_comm,scale]
       unfold c
-      field_simp
-      ring
-    · simp [firstRows,Function.update_apply,hli,Matrix.updateCol_apply]
+      dnFieldRing
+    · simp [firstRows,Function.update_apply,hli]
   rw [he,det_updateCol_sum,smul_eq_mul]
   unfold c
   field_simp
@@ -16580,7 +16594,7 @@ theorem independent (A : ℕ → ι → K) (M f : ι → K) (δ : K → K) (b : 
     rw [w.mul (hM _) hnz', w.mul (mul_ne_zero hi (hM _)) hdet, w.mul hi (hM _),
       w.const hi (hconst i)] at hh
     rw [abs_le] at hu ht
-    exact hsep.not_le (abs_le.mpr (by constructor <;> linarith))
+    exact not_le_of_gt hsep (abs_le.mpr (by constructor <;> linarith))
 
 end Dn.Curve
 end
@@ -16807,7 +16821,7 @@ theorem not_dvd_of_independent (φ : R₂ →+* K) (D : K →+ K)
     intro i j
     simp [A, Function.iterate_succ_apply']) hind
   intro hd
-  have hh := φ.map_dvd hd
+  have hh := _root_.map_dvd φ hd
   rw [hf, zero_dvd_iff] at hh
   have he := field_det_identity φ D dm dc L a b
   rw [hh, mul_zero] at he
@@ -16973,7 +16987,7 @@ theorem separate_by_orders (A : ℕ → ι → K) (u v : K) (a b : ι → ℕ)
   dsimp only at h'
   rw [he w] at h
   rw [he z] at h'
-  exact (gap _ _ hij).not_le (two_rows hne h₁ h₂ h₃ h₄ (le_of_not_gt h) (le_of_not_gt h'))
+  exact not_le_of_gt (gap _ _ hij) (two_rows hne h₁ h₂ h₃ h₄ (le_of_not_gt h) (le_of_not_gt h'))
 
 def degCost (N D k : ℕ) := N*(k+N*(2*D+4))
 
@@ -17039,7 +17053,7 @@ theorem Branch.nondivides {F : R₂} {s : Columns} {d h k l A : ℕ}
     (fun i j => field_cleared g.φ g.D g.prod g.chain (s.L j) (s.a j) (s.b j) i)
     hsep le_rfl id Function.injective_id
   intro hd
-  have hh := g.φ.map_dvd hd
+  have hh := _root_.map_dvd g.φ hd
   rw [g.zero,zero_dvd_iff] at hh
   have he := field_det_identity g.φ g.D g.prod g.chain s.L s.a s.b
   unfold Columns.det at hh
@@ -17065,18 +17079,31 @@ namespace Dn.Curve
 open Polynomial Jet Sylvester
 local notation "R₂" => (ℤ[X])[X]
 
+private theorem restriction_field {R : Type} [CommRing R] (I : Ideal R) [I.IsPrime] :
+    ∃ (K : Type) (_ : Field K) (φ : R →+* K), (∀ P, φ P = 0 ↔ P ∈ I) ∧
+      ∀ z : K, ∃ p q : R, φ q ≠ 0 ∧ φ p = z * φ q := by
+  let A := R ⧸ I
+  let K := FractionRing A
+  let φ : R →+* K := (algebraMap A K).comp (Ideal.Quotient.mk I)
+  refine ⟨K, inferInstance, φ, ?_, ?_⟩
+  · intro P
+    rw [show φ P=algebraMap A K (Ideal.Quotient.mk I P) by rfl,
+      IsFractionRing.to_map_eq_zero_iff,Ideal.Quotient.eq_zero_iff_mem]
+  · intro z
+    obtain ⟨p,q,hq,hpq⟩ := IsFractionRing.div_surjective (A:=A) z
+    obtain ⟨p,rfl⟩ := Ideal.Quotient.mk_surjective p
+    obtain ⟨q,rfl⟩ := Ideal.Quotient.mk_surjective q
+    have hq' : φ q ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (R:=A) (K:=K) hq
+    exact ⟨p,q,hq',(div_eq_iff hq').mp hpq⟩
+
 /-- Restrict integral polynomials to the generic point of an irreducible
 arithmetic curve. The kernel statement uses divisibility over the integers. -/
 theorem restriction_exists {F : R₂} (hf : Irreducible F) :
     ∃ (K : Type) (_ : Field K) (φ : R₂ →+* K), ∀ P, φ P = 0 ↔ F ∣ P := by
   let I := Ideal.span ({F} : Set R₂)
-  letI : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  let A := R₂ ⧸ I
-  let K := FractionRing A
-  refine ⟨K, inferInstance, (algebraMap A K).comp (Ideal.Quotient.mk I), ?_⟩
-  intro P
-  rw [RingHom.comp_apply, IsFractionRing.to_map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.mem_span_singleton
+  let _ : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
+  obtain ⟨K,hK,φ,hker,_⟩ := restriction_field I
+  exact ⟨K,hK,φ,fun P => (hker P).trans Ideal.mem_span_singleton⟩
 
 /-- Smoothness and invertibility of the two coordinates at one point
 ensure that B is nonzero at the generic point. -/
@@ -17166,7 +17193,6 @@ theorem independent_of_weights {φ : R₂ →+* K} {F : R₂} (hker : ∀ P, φ 
   have hleft : left ≠ 0 := mul_ne_zero (pow_ne_zero _ hu) (pow_ne_zero _ hv)
   have heq : φ (Q F p.toNat q.toNat) = φ (Q F (-p).toNat (-q).toNat) := by
     apply mul_left_cancel₀ hleft
-    change left * _ = left * _
     have hl : δ left * φ (B F) = left * φ (Q F p.toNat q.toNat) :=
       field_monomial φ δ dm dc _ _
     have hr : δ right * φ (B F) = right * φ (Q F (-p).toNat (-q).toNat) :=
@@ -17548,7 +17574,7 @@ private theorem coordinate_derivative {K : Type} [Field K]
   let θ := fun P : R₂ => φ (F.derivative*dx P - dx F*P.derivative) / φ F.derivative
   have hadd (P Q : R₂) : θ (P+Q)=θ P+θ Q := by
     unfold θ
-    simp only [dx_add,derivative_add,map_mul,map_add,map_sub]
+    simp only [dx_add,map_mul,map_add,map_sub]
     ring
   have hmul (P Q : R₂) : θ (P*Q)=θ P*φ Q + φ P*θ Q := by
     unfold θ
@@ -17564,8 +17590,7 @@ private theorem coordinate_derivative {K : Type} [Field K]
   intro P
   rw [hθ, B,delta,map_mul φ (C X*X),map_mul φ (C X*X)]
   unfold θ
-  field_simp
-  ring
+  dnFieldRing
 
 set_option synthInstance.maxHeartbeats 500000 in
 theorem function_field {F : R₂} (hp : Irreducible F)
@@ -17575,14 +17600,10 @@ theorem function_field {F : R₂} (hp : Irreducible F)
       (∀ P, φ P=0 ↔ F ∣ P) ∧ (∀ a b, D (a*b)=D a*b+a*D b) ∧
       (∀ P, D (φ P)*φ (B F)=φ (delta F P)) := by
   let I := Ideal.span ({F} : Set R₂)
-  letI : I.IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp.prime
-  let A := R₂ ⧸ I
-  let K := FractionRing A
-  let φ : R₂ →+* K := (algebraMap A K).comp (Ideal.Quotient.mk I)
-  have hker (P : R₂) : φ P=0 ↔ F ∣ P := by
-    rw [show φ P=algebraMap A K (Ideal.Quotient.mk I P) by rfl,
-      IsFractionRing.to_map_eq_zero_iff,Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton
+  let _ : I.IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp.prime
+  obtain ⟨K,hK,φ,hI,hfrac⟩ := restriction_field I
+  have hker (P : R₂) : φ P=0 ↔ F ∣ P :=
+    (hI P).trans Ideal.mem_span_singleton
   let ψ := (evalRingHom x).comp (graphHom (C y))
   have hz' : ψ F = 0 := hz
   have vanish (P : R₂) (h : φ P=0) : ψ P = 0 := by
@@ -17595,12 +17616,6 @@ theorem function_field {F : R₂} (hp : Irreducible F)
     rw [map_sub,map_natCast,map_natCast,sub_eq_zero] at h
     exact_mod_cast h
   have hfy : φ F.derivative ≠ 0 := fun h => hs (vanish _ h)
-  have hfrac (z : K) : ∃ p q : R₂, φ q ≠ 0 ∧ φ p=z*φ q := by
-    obtain ⟨p,q,hq,hpq⟩ := IsFractionRing.div_surjective (A:=A) z
-    obtain ⟨p,rfl⟩ := Ideal.Quotient.mk_surjective p
-    obtain ⟨q,rfl⟩ := Ideal.Quotient.mk_surjective q
-    have hq' : φ q ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (R:=A) (K:=K) hq
-    exact ⟨p,q,hq',(div_eq_iff hq').mp hpq⟩
   obtain ⟨D,hprod,hchain⟩ := coordinate_derivative F φ hker hfy hfrac
   exact ⟨K,inferInstance,hchar,φ,D,hker,hprod,hchain⟩
 
@@ -17670,7 +17685,7 @@ theorem px_coeff (P : S₂) (i : ℕ) : (px P).coeff i = (P.coeff i).derivative 
   induction P using Polynomial.induction_on' with
   | add p q hp hq => rw [px_add,coeff_add,coeff_add,hp,hq,derivative_add]
   | monomial n a =>
-    rw [px_monomial,coeff_monomial,coeff_monomial]
+    rw [px_monomial,(dnCompat% coeff_monomial coeff_monomial_apply),(dnCompat% coeff_monomial coeff_monomial_apply)]
     split <;> simp
 
 theorem px_order {P : S₂} {r : ℕ} (h : HasOrder X r P) :
@@ -17724,7 +17739,7 @@ theorem jet_const (i j : ℕ) (u v : ℝ) (a : ℤ) (P : R₂) :
 
 theorem jet_sum {ι : Type} (i j : ℕ) (u v : ℝ) (s : Finset ι) (P : ι → R₂) :
     jet i j u v (∑ z ∈ s, P z) = ∑ z ∈ s, jet i j u v (P z) := by
-  simp only [jet,map_sum,finset_sum_coeff]
+  simp only [jet,map_sum,(dnCompat% finset_sum_coeff finsetSum_coeff)]
 
 theorem expand (L : R₂) (a b : ℕ) :
     (C X)^a * X^b * L = ∑ p ∈ bsupport L,
@@ -17756,9 +17771,12 @@ private theorem one_power {u c : ℝ} (hc : 1 ≤ c) (hu : u ≠ 0)
   rw [abs_mul,abs_of_nonneg (Nat.cast_nonneg ((a+p).choose i) : (0:ℝ) ≤ _)]
   apply mul_le_mul hv _ (by positivity) (by have : 0 ≤ c := (by linarith); positivity)
   have he : (a+p).choose i ≤ 2^(a+p) := by
-    by_cases h : a+p=0
-    · rw [h]; cases i <;> simp
-    · exact (Nat.choose_le_two_pow _ _ (by omega)).le
+    by_cases hi : i ≤ a+p
+    · rw [← Nat.sum_range_choose (a+p)]
+      exact Finset.single_le_sum (f:=fun t => (a+p).choose t) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_range.mpr (by omega))
+    · rw [Nat.choose_eq_zero_of_lt (by omega)]
+      exact Nat.zero_le _
   exact_mod_cast he
 
 theorem jet_bound {i j a b A k l : ℕ} {u v c e : ℝ} {L : R₂}
@@ -17789,7 +17807,7 @@ theorem jet_bound {i j a b A k l : ℕ} {u v c e : ℝ} {L : R₂}
         (|e*u^a*v^b| * c^(3*(p.1+i)+3*(p.2+j)) * 2^((a+p.1)+(b+p.2))) := by
         rw [abs_mul,abs_mul,pow_add,pow_add]; ring
     _ ≤ _ := by
-      gcongr _ * (?_ * c^?_ * (2:ℝ)^?_) <;> first | assumption | omega | norm_num
+      gcongr _ * (?_ * c^?_ * (2:ℝ)^?_) <;> first | omega | linarith
 
 end Dn.Box
 end
@@ -17986,7 +18004,6 @@ theorem monomial_integral {a b c n s t : ℤ} {i j r A : ℕ}
   have h5 := h4.mul (IntegralFamily.V.pow (j-2*l))
   apply (((h1.mul h2).mul h3).mul h5).congr
   intro U V hu hv
-  dsimp only
   rw [clear_n hn hs ht hu hv hij,clear_c hu hv hk hl,hkl,
     eq_div_iff (pow_ne_zero _ hc')]
   push_cast
@@ -18049,7 +18066,7 @@ theorem coeff_innerHasse (i m : ℕ) (P : R₂) :
   induction P using Polynomial.induction_on' with
   | add P Q hp hq => rw [innerHasse_add, coeff_add, coeff_add, hp, hq, map_add]
   | monomial n a =>
-    rw [innerHasse_monomial, coeff_monomial, coeff_monomial]
+    rw [innerHasse_monomial, (dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% coeff_monomial coeff_monomial_apply)]
     split <;> simp
 
 def mixedHasse (i j : ℕ) (P : R₂) : R₂ := innerHasse i (hasseDeriv j P)
@@ -18118,8 +18135,8 @@ theorem recenter (x y : ℝ) (P : R₂) :
     intro p
     simp only [φ, ψ, RingHom.coe_comp, Function.comp_apply,
       coe_mapRingHom, coe_compRingHom_apply, Polynomial.map_id, map_comp,
-      Polynomial.map_add, map_X, map_C, map_one, comp_assoc, add_comp,
-      X_comp, C_comp, add_assoc, ← C_add, sub_add_cancel]
+      Polynomial.map_add, map_X, map_one, comp_assoc, add_comp,
+      X_comp, add_assoc]
     rw [Polynomial.map_one, one_comp, ← C_1, ← C_add, sub_add_cancel]
   change (((P.map ψ).comp (X+C (C 1))).map (φ (x-1))).comp (X+C (C (y-1))) =
     (P.map (φ x)).comp (X+C (C y))
@@ -18510,7 +18527,8 @@ private lemma scaled {c d t A B : ℝ} {i : ℕ} (hc : 16 ≤ c)
       _ ≤ c^4*(|t|^2)^i*|t|^2 := by rw [mul_assoc]; exact hu.trans (by gcongr)
       _ ≤ c^4*(|t|^2)^i*c^6 := by gcongr
       _ = (c^5*|t|^i)^2 := by ring
-      _ ≤ (c^8*|t|^i)^2 := by gcongr <;> first | assumption | decide
+      _ ≤ (c^8*|t|^i)^2 := pow_le_pow_left₀ (by positivity)
+        (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hc' (by decide)) (by positivity)) 2
 
 private lemma inversion {a c n s : ℤ} {T : ℝ} (hn : n ≠ 0) (hs : s^2=a*c+n)
     (ht : T^2=((a*c:ℤ):ℝ)) : u n s (-T) = (u n s T)⁻¹ := by
@@ -18610,7 +18628,7 @@ theorem integral {Q k A i j : ℕ} {a b c d n x y z s t : ℤ}
     have h₂ : ∀ l, ((T q).coeff l).natDegree ≤ A := by
       intro l
       unfold T
-      rw [finset_sum_coeff]
+      rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
       apply natDegree_sum_le_of_forall_le
       intro p _
       rw [coeff_C_mul]
@@ -18824,9 +18842,9 @@ theorem simultaneous (r s : ℤ) (T E : ℕ) (ht : 0 < T) (he : 0 < E) :
     change ((x%M/E).toNat:ℤ) = ((y%M/E).toNat:ℤ) at hh
     rw [Int.toNat_of_nonneg (nn x),Int.toNat_of_nonneg (nn y)] at hh
     refine ⟨x/M-y/M,x%M-y%M,?_,?_⟩
-    · linear_combination Int.ediv_add_emod y M - Int.ediv_add_emod x M
-    · have h₁ := Int.ediv_add_emod (x%M) E
-      have h₂ := Int.ediv_add_emod (y%M) E
+    · linear_combination (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) y M - (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) x M
+    · have h₁ := (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) (x%M) E
+      have h₂ := (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) (y%M) E
       rw [hh] at h₁
       have hx := Int.emod_nonneg (x%M) he'.ne'
       have hy := Int.emod_nonneg (y%M) he'.ne'
@@ -18975,7 +18993,7 @@ private def boxMono (L : Type) [Field L] (m : ℕ) (u : Fin m × Fin m) : L[X][X
 private lemma double_smul (x : L) (Q : L[X][X]) :
     x • Q = C (C x)*Q := by
   ext i
-  rw [coeff_smul,coeff_C_mul,Polynomial.smul_eq_C_mul]
+  rw [(dnCompat% coeff_smul AddMonoidAlgebra.coeff_smul_apply),coeff_C_mul,Polynomial.smul_eq_C_mul]
 
 private lemma box_free (L : Type) [Field L] (m : ℕ) :
     LinearIndependent L (boxMono L m) := by
@@ -18984,7 +19002,7 @@ private lemma box_free (L : Type) [Field L] (m : ℕ) :
   obtain ⟨i,j⟩ := u
   rw [Fintype.sum_prod_type] at hf
   have hh := congrArg (fun Q : L[X][X] => (Q.coeff j.val).coeff i.val) hf
-  simp only [finset_sum_coeff,coeff_smul,boxMono,coeff_C_mul_X_pow,←Fin.ext_iff,
+  simp only [(dnCompat% finset_sum_coeff finsetSum_coeff),(dnCompat% coeff_smul AddMonoidAlgebra.coeff_smul_apply),boxMono,coeff_C_mul_X_pow,←Fin.ext_iff,
     coeff_zero] at hh
   simpa [ite_apply,apply_ite,coeff_X_pow,←Fin.ext_iff] using hh
 
@@ -19118,7 +19136,7 @@ theorem dimension_box (φ : R₂ →+* K) {F : R₂} (hf : F ≠ 0) (hz : φ F=0
     | inr u =>
       obtain ⟨h₁,h₂⟩ := liftZ_degree L F hF hF'
       exact mem_shift _ h₁ h₂ u
-  haveI : Module.Finite L B := Module.Finite.span_of_finite L (Set.finite_range _)
+  have : Module.Finite L B := Module.Finite.span_of_finite L (Set.finite_range _)
   have hh := Submodule.finrank_mono hB
   unfold B at hh
   rw [finrank_span_eq_card hv,finrank_span_eq_card (box_free L (h+1))] at hh
@@ -19581,7 +19599,8 @@ theorem coeff_flipVars (P : R₂) (i j : ℕ) :
     by_cases h : j = n
     · subst j
       simp
-    · simp [h, Ne.symm h]
+    · have h' : n ≠ j := Ne.symm h
+      simp_all
 
 theorem flip_ne {P : R₂} (hp : P ≠ 0) : flipVars P ≠ 0 := by
   intro h
@@ -19654,10 +19673,10 @@ private theorem grid_root (n : ℕ) (hn : 0 < n) :
   refine ⟨Complex.exp (z/n),?_,?_,?_⟩
   · rw [show z/n=↑(2*Real.pi/(n:ℝ))*Complex.I by unfold z; push_cast; ring]
     exact Complex.norm_exp_ofReal_mul_I _
-  · rw [←Complex.exp_nat_mul,mul_div_cancel₀ _ hn']
+  · rw [←(dnCompat% Complex.exp_nat_mul Complex.exp_natCast_mul),mul_div_cancel₀ _ hn']
     exact Complex.exp_two_pi_mul_I
   · intro j hj hj' h
-    rw [←Complex.exp_nat_mul,Complex.exp_eq_one_iff] at h
+    rw [←(dnCompat% Complex.exp_nat_mul Complex.exp_natCast_mul),Complex.exp_eq_one_iff] at h
     obtain ⟨k,hk⟩ := h
     change (j:ℂ) * (z/n)=k*z at hk
     have he : (j:ℂ)=(k:ℂ)*n := by
@@ -19667,13 +19686,13 @@ private theorem grid_root (n : ℕ) (hn : 0 < n) :
       ring
     have he' : (j:ℤ)=k*n := by exact_mod_cast he
     have hd : (n:ℤ) ∣ j := ⟨k,by rw [mul_comm];exact he'⟩
-    exact (show (j:ℤ) < n by exact_mod_cast hj').not_le
+    exact not_le_of_gt (show (j:ℤ) < n by exact_mod_cast hj')
       (Int.le_of_dvd (by exact_mod_cast hj) hd)
 
 private theorem mean {w : ℂ} {n : ℕ} (hw : w^n=1)
     (hw' : ∀ j : ℕ, 0<j → j<n → w^j≠1) (p : ℂ[X]) (hp : p.natDegree<n) :
     ∑ i ∈ range n, p.eval (w^i) = n * p.eval 0 := by
-  conv_lhs => arg 2; ext i; rw [as_sum_range_C_mul_X_pow p,eval_finset_sum]
+  conv_lhs => arg 2; ext i; rw [as_sum_range_C_mul_X_pow p,(dnCompat% eval_finset_sum eval_finsetSum)]
   rw [sum_comm]
   simp only [eval_mul,eval_C,eval_pow,eval_X]
   rw [sum_eq_single_of_mem 0 (mem_range.mpr (Nat.succ_pos _))]
@@ -19731,8 +19750,8 @@ theorem l1_range (p : ℂ[X]) (k : ℕ) (hk : p.natDegree < k) :
 
 theorem eval_le (p : ℂ[X]) {x : ℂ} (hx : ‖x‖=1) : ‖p.eval x‖ ≤ l1 p := by
   rw [l1_range p (p.natDegree+1) (Nat.lt_succ_self _)]
-  conv_lhs => rw [as_sum_range_C_mul_X_pow p,eval_finset_sum]
-  exact (norm_sum_le _ _).trans (by simp [norm_mul,norm_pow,hx])
+  conv_lhs => rw [as_sum_range_C_mul_X_pow p,(dnCompat% eval_finset_sum eval_finsetSum)]
+  exact (norm_sum_le _ _).trans (by simp [norm_pow,hx])
 
 theorem l1_add (p q : ℂ[X]) : l1 (p+q) ≤ l1 p + l1 q := by
   let k := max p.natDegree q.natDegree + 1
@@ -19749,7 +19768,7 @@ private lemma l1_sum (s : Finset ι) (f : ι → ℂ[X]) :
   | empty => simp [l1]
   | @insert i s hi ih =>
     rw [sum_insert hi,sum_insert hi]
-    exact (l1_add _ _).trans (add_le_add_left ih _)
+    exact (l1_add _ _).trans (Dn.add_prefix_le ih _)
 
 private lemma l1_monomial (a : ℂ) (n : ℕ) : l1 (monomial n a) = ‖a‖ :=
   sum_monomial_index _ (fun _ b => ‖b‖) norm_zero
@@ -19782,7 +19801,7 @@ private lemma l1_step (p g : ℂ[X]) {a : ℂ} (ha : ‖a‖=1)
   apply (l1_add _ _).trans
   rw [l1_C]
   rw [←h]
-  exact add_le_add_right (l1_mul (X-C a) g) _
+  exact Dn.add_suffix_le (l1_mul (X-C a) g) _
 
 private theorem witness {w : ℂ} (hw : ‖w‖=1) (D : ℕ) (d : ℕ) (p : ℂ[X])
     (hp : p.natDegree ≤ d) :
@@ -19845,7 +19864,7 @@ theorem prod_eval (s : Finset ι) (p : ι → ℂ[X]) :
   obtain ⟨j,hj,hj'⟩ := hgrid _ hd
   rw [eval_prod,eval_prod,norm_prod,norm_prod] at hj'
   simp only [hq₀,prod_const_one] at hj'
-  have hh := Finset.prod_le_prod (s:=s)
+  have hh := (dnCompat% (Finset.prod_le_prod (s:=s)) (Finset.prod_le_prod₀ (s:=s)))
     (fun i _ => mul_nonneg (l1_nonneg (p i)) (norm_nonneg _))
     (fun i _ => hq' i j hj)
   rw [prod_mul_distrib,prod_mul_distrib,prod_pow_eq_pow_sum] at hh
@@ -19895,7 +19914,7 @@ theorem l1_int (p : ℤ[X]) :
   intro i _
   rw [coeff_map,Int.coe_castRingHom,Complex.norm_intCast]
   change _ = (↑(p.coeff i).natAbs:ℝ)
-  rw [Int.cast_natAbs,Int.cast_abs]
+  rw [(dnCompat% Int.cast_natAbs Nat.cast_natAbs),Int.cast_abs]
 
 private lemma bheight_eq (P : R₂) :
     (bheight P:ℝ) = ∑ j ∈ range (P.natDegree+1), l1 (row P j) := by
@@ -19943,7 +19962,7 @@ private theorem rows_bound (s : Finset ι) (P : ι → R₂) (j : ι → ℕ) :
   rw [eval_prod,norm_prod] at hz'
   have hm : (∏ i ∈ s, ‖(row (P i) (j i)).eval z‖) ≤
       ∏ i ∈ s, l1 (atPoint z (P i)) := by
-    apply prod_le_prod (fun _ _ => norm_nonneg _)
+    apply (dnCompat% prod_le_prod prod_le_prod₀) (fun _ _ => norm_nonneg _)
     intro i _
     rw [←specialize_coeff]
     exact coeff_le_l1 _ _
@@ -19967,7 +19986,7 @@ theorem prod_bheight (s : Finset ι) (P : ι → R₂) :
     (∏ i ∈ s, bheight (P i)) ≤
       10^(∑ i ∈ s, degreeCost (P i)) * bheight (∏ i ∈ s, P i) := by
   choose j hj using fun i => max_row (P i)
-  have hh := prod_le_prod (s:=s) (fun i _ => Nat.cast_nonneg (α:=ℝ) (bheight (P i)))
+  have hh := (dnCompat% (prod_le_prod (s:=s)) (prod_le_prod₀ (s:=s))) (fun i _ => Nat.cast_nonneg (α:=ℝ) (bheight (P i)))
     (fun i _ => hj i)
   rw [prod_mul_distrib,prod_pow_eq_pow_sum] at hh
   have hd : (∑ i ∈ s, (P i).natDegree) ≤ ∑ i ∈ s, degreeCost (P i) :=
@@ -20124,7 +20143,7 @@ theorem factors_of_product_bound {P : R₂} {x y : ℝ} {r d h B D k : ℕ}
       fun i => (hpr _ (L.get_mem i)).1
     have hg := hgt (fun i => (L.get i).1) hif hl hu
     rw [list_sum, ← Nat.pow_le_pow_iff_right (a := B) hB, ← prod_pow_eq_pow_sum]
-    exact (prod_le_prod' (fun i _ =>
+    exact ((dnCompat% prod_le_prod' prod_le_prod) (fun i _ =>
       Nat.pow_log_le_self B (height_pos (hif i).ne_zero).ne')).trans hg
   have hk := active_budget L B hpr
   have hsum := (active_sum L).trans hs
@@ -20223,8 +20242,8 @@ theorem divisor_bound {P Q : R₂} {k l : ℕ} (hp : P ≠ 0)
   refine ⟨(natDegree_le_of_dvd (dvd_mul_left _ _) hn).trans h.outer,
     fun j => (inner_le _ _).trans (by omega),?_⟩
   have hv := Mahler.prod_bheight Finset.univ (fun i : Fin 2 => if i=0 then P else Q)
-  simp only [Fin.prod_univ_two,Fin.sum_univ_two,if_true,Fin.zero_eq_mk,Fin.one_eq_mk,
-    Fin.mk.injEq,one_ne_zero,if_false] at hv
+  simp only [Fin.prod_univ_two,Fin.sum_univ_two,(dnCompat% if_true ite_true),
+    one_ne_zero,(dnCompat% if_false ite_false)] at hv
   have hd' := degreeCost_le h
   rw [degreeCost_mul hp hq] at hd'
   have hu : 10^(degreeCost P+degreeCost Q) ≤ 2^(8*k) := by
@@ -20331,16 +20350,16 @@ private theorem prod_coeff {R : Type*} [CommRing R] {N : ℕ}
   | empty => simp
   | @insert a S ha ih =>
     rw [prod_insert ha, sum_insert ha, prod_insert ha,
-      coeff_mul_of_natDegree_le (h a) ((natDegree_prod_le S f).trans
+      (dnCompat% coeff_mul_of_natDegree_le coeff_mul_add_eq_of_natDegree_le) (h a) ((natDegree_prod_le S f).trans
         (Finset.sum_le_sum fun i _ => h i)), ih]
 
 private theorem det_coeff {R : Type*} [CommRing R] {N : ℕ}
     (M : Matrix (Fin N) (Fin N) R[X]) (d : Fin N → ℕ)
     (h : ∀ i j, (M i j).natDegree ≤ d j) :
     M.det.coeff (∑ j, d j) = (Matrix.of fun i j => (M i j).coeff (d j)).det := by
-  rw [Matrix.det_apply, Matrix.det_apply, finset_sum_coeff]
+  rw [Matrix.det_apply, Matrix.det_apply, (dnCompat% finset_sum_coeff finsetSum_coeff)]
   refine sum_congr rfl fun σ _ => ?_
-  rw [coeff_smul, prod_coeff (fun j => M (σ j) j) d (fun j => h (σ j) j)]
+  rw [(dnCompat% coeff_smul AddMonoidAlgebra.coeff_smul_apply), prod_coeff (fun j => M (σ j) j) d (fun j => h (σ j) j)]
   rfl
 
 private theorem powers_zero {n : ℕ} (u v : Fin n → ℤ)
@@ -20352,7 +20371,7 @@ private theorem powers_zero {n : ℕ} (u v : Fin n → ℤ)
     simp only [card_empty, add_zero] at hk
     simpa using h ⟨k, hk⟩
   | @insert i S hi ih =>
-    rw [card_insert_of_not_mem hi] at hk
+    rw [(dnCompat% card_insert_of_not_mem card_insert_of_notMem) hi] at hk
     calc
       _ = ∑ j, ((u j ^ (k+1) * v j * ∏ a ∈ S, (u j - u a)) -
           u i * (u j ^ k * v j * ∏ a ∈ S, (u j - u a))) := by
@@ -20493,10 +20512,10 @@ theorem cancel_weight {r : ℕ} {P : S₂} {x y e : ℝ} {a b : ℕ}
   have hp : Prime (C (X : ℝ[X])) := prime_C_iff.mpr prime_X
   refine hp.pow_dvd_of_dvd_mul_right _ ?_ hh
   intro hd
-  have hh' := ((evalRingHom (0 : ℝ)).comp (evalRingHom (0 : ℝ[X]))).map_dvd hd
+  have hh' := _root_.map_dvd ((evalRingHom (0 : ℝ)).comp (evalRingHom (0 : ℝ[X]))) hd
   simp only [RingHom.coe_comp,Function.comp_apply,coe_evalRingHom,eval_C,eval_X,
-    zero_dvd_iff,eval_comp,weight,eval_mul,eval_pow,eval_add,zero_mul,mul_zero,
-    zero_add,add_zero] at hh'
+    zero_dvd_iff,eval_comp,weight,eval_mul,eval_pow,eval_add,mul_zero,
+    zero_add] at hh'
   exact mul_ne_zero (mul_ne_zero he (pow_ne_zero _ hx)) (pow_ne_zero _ hy) hh'
 
 theorem det_vanishes (s : Columns) (H : ℕ) {x y : ℝ} {q r : ℕ}
@@ -20513,9 +20532,9 @@ theorem det_vanishes (s : Columns) (H : ℕ) {x y : ℝ} {q r : ℕ}
   have hd : HasOrder X r ((M.adjugate *ᵥ (M *ᵥ weights x y s)) j) := by
     intro i
     change X^(r-i) ∣ (∑ z, M.adjugate j z * (M *ᵥ weights x y s) z).coeff i
-    rw [finset_sum_coeff]
+    rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
     exact Finset.dvd_sum (fun z _ => ((hh z).mul_left _) i)
-  rw [mulVec_mulVec,adjugate_mul,Matrix.smul_mulVec_assoc,Matrix.one_mulVec] at hd
+  rw [mulVec_mulVec,adjugate_mul,(dnCompat% Matrix.smul_mulVec_assoc Matrix.smul_mulVec),Matrix.one_mulVec] at hd
   have ht : tr x y (matrix s H).det = M.det := RingHom.map_det _ _
   apply hasOrder_iff_coeff.mp
   rw [← tr_eq,ht]
@@ -21074,7 +21093,7 @@ theorem sparse_order {n : ℤ} {q : Quad} (hv : Valid n q) (hn : n ≠ 0)
   have he := hb.small _ hN
   have he' : (expense t.N D (B^D) k (2^(8*k)*l) A : ℝ) < ((B:ℝ)^(32*D^2))^k :=
     by exact_mod_cast he
-  exact he'.not_le ((pow_le_pow_left₀ (by positivity) hx.le k).trans hmin)
+  exact not_le_of_gt he' ((pow_le_pow_left₀ (by positivity) hx.le k).trans hmin)
 
 end Dn.Curve
 end
@@ -21237,7 +21256,7 @@ private theorem small_real {N Q A k J : ℕ} {n c : ℤ} (hn : n ≠ 0) (hk : 0 
   have he : (c.toNat : ℝ) = c := by
     exact_mod_cast (Int.toNat_of_nonneg (by omega : 0 ≤ c))
   push_cast at hh'
-  rw [Int.cast_natAbs, Int.cast_abs, he] at hh'
+  rw [(dnCompat% Int.cast_natAbs Nat.cast_natAbs), Int.cast_abs, he] at hh'
   rw [div_lt_div_iff₀ (by positivity) (by norm_num), one_mul, mul_comm _ (10:ℝ)]
   exact hh'
 
@@ -21383,7 +21402,7 @@ theorem vanishing (r : Roots n p) (hv : Valid n p) (hn : n ≠ 0)
   rw [_root_.div_eq_zero_iff, mul_eq_zero] at hz
   have hz' := (hz.resolve_right (pow_ne_zero _ hc₀)).resolve_left (pow_ne_zero _ hn')
   rw [he₁,he₂] at hz'
-  simp only [finset_sum_coeff,coeff_C_mul]
+  simp only [(dnCompat% finset_sum_coeff finsetSum_coeff),coeff_C_mul]
   exact hz'
 
 end Dn.Box
@@ -21425,10 +21444,10 @@ namespace Dn
 
 theorem theorem_eight {n : ℤ} (hn : n ≠ 0) : ¬ ∃ s, Escape n s := by
   rintro ⟨s,he⟩
-  let Q : ℕ := 10^8
+  obtain ⟨Q,hQ⟩ : ∃ Q : ℕ, 10^8 ≤ Q := ⟨_,le_rfl⟩
   obtain ⟨m,i,j,k,L,B,D,hi,hj,hc,hc₁,hn₂,hg,hb,hxy,hcost⟩ :=
     Box.parameters hn he Q (Fintype.card (Box.Idx Q)) Fintype.card_pos
-  exact Box.exclude (he.valid m) hn (Q:=Q) le_rfl hi hj hc hc₁ hn₂ hg hb hxy hcost
+  exact Box.exclude (he.valid m) hn (Q:=Q) hQ hi hj hc hc₁ hn₂ hg hb hxy hcost
 
 theorem polynomial_upper {n : ℤ} (hn : n ≠ 0) : PolyUpper n :=
   polyUpper_iff.mpr (theorem_eight hn)
