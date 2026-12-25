@@ -1,0 +1,6 @@
+{
+  "challenge_module": "CheckFirst",
+  "solution_module": "CheckSecond",
+  "theorem_names": ["Dujella.problem_1_7d"],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}

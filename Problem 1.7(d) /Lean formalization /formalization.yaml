@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+project:
+  name: "Finiteness of D(n)-quadruples, Problem 1.7(d)"
+  authors: ["JAgbanwa"]
+  license: "NOASSERTION"
+  description: >-
+    Two Lean proofs that for each fixed nonsquare integer n, only finitely
+    many increasing quadruples of positive integers have all six pairwise
+    products plus n equal to integer squares.
+repository:
+  role: substantive-development
+sources:
+  - title: "Finiteness of D(n)-quadruples"
+    id: "https://github.com/JAgbanwa/DujellaProject/blob/main/Problem%201.7%28d%29%20/Finiteness_1_7d.pdf"
+    type: manuscript
+    location: "Problem 1.7(d)"
+    relationship: adapts
+    note: "The proofs share the bounded-index argument and use different final arguments."
+classification:
+  arxiv: ["math.NT"]
+automation:
+  methods:
+    - method: agent
+      framework: "OpenAI Codex"
+      tool_setup: "Lean 4.19.0, mathlib v4.19.0 and Lake. See lake-manifest.json."
+status:
+  scope: >-
+    Each standalone file proves finiteness for strictly increasing integer
+    quadruples with positive first entry. The count is bounded and eventually
+    constant for each fixed nonsquare n. No numerical cutoff is asserted.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+  main_results:
+    - declaration: Dn.First.finiteness_explicit
+      file: FirstProof.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: Dn.Second.finiteness_explicit
+      file: SecondProof.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: Dujella.problem_1_7d
+      file: CheckSecond.lean
+      comparator_config: comparator.json
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+review:
+  status: agent-reviewed
+  notes: >-
+    Lake checks the same explicit statement separately in CheckFirst and
+    CheckSecond. ProofAudit inspects the compiled declarations and axiom
+    dependencies. The local verification scripts do not run the external
+    Comparator program or review every inference in the manuscript.
