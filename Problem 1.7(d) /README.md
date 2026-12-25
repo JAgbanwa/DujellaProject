@@ -181,7 +181,8 @@ lake env lean -DwarningAsError=true SecondProof.lean
 
 ### Modular project
 
-The following paths and commands refer to the extracted modular project.
+Download [DnLean.zip](Lean%20formalization%20/DnLean.zip) and extract it. Run the
+following checks from the extracted `DnLean` directory.
 
 The compiler and mathlib are pinned to Lean 4.19.0 and mathlib v4.19.0.
 With those dependencies available locally, run from the project directory.
