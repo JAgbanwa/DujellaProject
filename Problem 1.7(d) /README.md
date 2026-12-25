@@ -1,228 +1,226 @@
 # Problem 1.7(d) in Lean 4
 
-**Partial formalization. Both final reductions still have unproved hypotheses.**
-This project follows the two routes in the supplied 51-page manuscript
-`Finiteness_1_7d.pdf`. The two entry files are `FirstProof.lean` and
-`SecondProof.lean`. They import the modules under `Dn/`. The second route
-does not import the first or invoke Theorem 8.
+**Both Lean proofs establish unconditional finiteness for every nonsquare integer $n$.**
+There are only finitely many sets of four distinct positive integers for which each
+pairwise product plus $n$ is an integer square. Equivalently, $D_{4,n}(N)$ is bounded
+independently of $N$ and eventually constant.
 
-## What Lean proves unconditionally
+The sole mathematical hypothesis in both final theorems is `∀ t : ℤ, t^2 ≠ n`.
+The [verification log](Lean%20formalization%20/verification.txt) records both
+theorem statements and their axiom dependencies. Lean reports only `propext`,
+`Classical.choice` and `Quot.sound`. Neither proof assumes an unproved intermediate result.
 
-For every nonsquare integer $n$ and every fixed real $B$, only finitely many
-positive $D(n)$-quadruples satisfy $d \le Bc^3$. Equivalently, on any sequence
-with $c \to \infty$ the ratio $d/c^3$ tends to infinity. Both statements
-are proved in `Dn/Growth.lean`. The first has the following Lean type.
+The standalone proofs are [FirstProof.lean](Lean%20formalization%20/FirstProof.lean)
+and [SecondProof.lean](Lean%20formalization%20/SecondProof.lean). Compile them
+separately in a mathlib v4.19.0 project. The [manuscript](Finiteness_1_7d.pdf)
+and the formal proofs differ in some intermediate arguments, as detailed below.
 
-```lean
-theorem Dn.finite_real_cubic {n : ℤ} (hn : ¬ Dn.Square n) (B : ℝ) :
-    {q : Dn.Quad | Dn.Valid n q ∧ (q.d : ℝ) ≤ B * (q.c : ℝ)^3}.Finite
-```
+## Statements to inspect
 
-This includes every real exponent $M \le 3$ in Theorem 7. It leaves the
-range $M>3$ open in the formalization. The effective inequality in
-`Dn.cubic_gap` is $a^2c^3 \le 3000|n|^4d$ for $c>2000|n|^5$.
-The proof of the cubic range also uses a separate descent, so its
-conclusion goes beyond this inequality for bounded $a$.
-
-## Exact target and missing proofs
-
-`Dn.Valid` means $0<a<b<c<d$ with all six shifted products integer squares.
-Zero is allowed as a square. Thus each unordered quadruple is counted once.
-The target is the implication from `¬ Dn.Square n` alone to
-`Dn.BoundedCount n`. The latter means that a single natural number bounds
-the count for all cutoffs $N$. The equivalence to finiteness of the set of
-all quadruples and eventual constancy of the count are proved in
-`Dn/Counting.lean`.
-
-These are the actual types of the final theorems, with namespace prefixes.
+Both entry files expose an expanded theorem. Its statement uses only
+integer arithmetic, products, existential quantifiers and set finiteness.
+In the following code, replace `First` by `Second` for the other file.
 
 ```lean
-Dn.First.reduction {n : ℤ} (hn : ¬ Dn.Square n)
-    (hf : Dn.CubicFibers n) (hs : Dn.SliceInputs n)
-    (hc : Dn.First.Construction n) : Dn.BoundedCount n
-
-Dn.Second.reduction {n : ℤ} (hn : ¬ Dn.Square n)
-    (hf : Dn.CubicFibers n) (hs : Dn.SliceInputs n)
-    (h : Dn.Second.Remaining n) : Dn.BoundedCount n
+theorem Dn.First.finiteness_explicit {n : ℤ} (hn : ∀ t : ℤ, t^2 ≠ n) :
+    {p : ℤ × ℤ × ℤ × ℤ |
+      let (a,b,c,d) := p
+      0 < a ∧ a < b ∧ b < c ∧ c < d ∧
+      (∃ r : ℤ, r^2 = a*b+n) ∧ (∃ r : ℤ, r^2 = a*c+n) ∧
+      (∃ r : ℤ, r^2 = a*d+n) ∧ (∃ r : ℤ, r^2 = b*c+n) ∧
+      (∃ r : ℤ, r^2 = b*d+n) ∧ (∃ r : ℤ, r^2 = c*d+n)}.Finite
 ```
 
-| Scope | Open hypothesis | Proof still required |
-| --- | --- | --- |
-| Both routes | `Dn.CubicFibers n` | For each fixed $0<a<b<c$, finiteness of integer $d$ for which $(ad+n)(bd+n)(cd+n)$ is a square. The manuscript invokes Siegel's integral-point theorem. |
-| Theorem 7 | `Dn.SliceInputs n` | For each integer $M\ge4$ with $d\le c^M$, prove finiteness for regular triples, bound $a$ on the nonregular part, and prove finiteness for each fixed $a$ on that part. |
-| Theorem 8 | `Dn.First.Construction n` | Starting from a hypothetical escaping sequence, produce the simultaneous approximation, factor and restriction data in `Assembly` at the selected scales. This includes the remaining analytic and geometric estimates below. |
-| Sections 10–18 | `Dn.Second.Remaining n` | Prove its three fields on actual limiting directions. These exclude zero coordinates, the finite terminal alternative and the persistent alternative. |
+| Result | First route | Second route |
+|---|---|---|
+| Uniform bound on the count | `Dn.First.problem_1_7d` | `Dn.Second.problem_1_7d` |
+| Finite set of ordered records | `Dn.First.finite` | `Dn.Second.finite` |
+| Eventual exact count | `Dn.First.stabilizes` | `Dn.Second.stabilizes` |
+| Expanded statement above | `Dn.First.finiteness_explicit` | `Dn.Second.finiteness_explicit` |
+| Unordered four-element sets | `Dn.First.unordered` | `Dn.Second.unordered` |
 
-The open hypotheses are ordinary propositions supplied as arguments.
-No inhabitant of any of them for arbitrary nonsquare $n$ is claimed.
-In particular, checking the axiom dependencies of a conditional proof
-cannot verify its hypotheses. Both route-specific hypotheses are strong
-enough to exclude an escaping sequence and would themselves hold vacuously
-in the absence of such a sequence.
+`Consequences.lean` proves the last row in the modular project. For a
+four-element set of positive integers, the increasing enumeration by
+`Fin 4` supplies the three strict inequalities. Applying the pairwise
+condition to distinct indices supplies all six witnesses. Its conclusion
+is the finiteness of the following set.
 
-## Theorem 7 and common reductions
+```lean
+{s : Finset ℤ | s.card = 4 ∧ (∀ x ∈ s, 0 < x) ∧
+  ∀ x ∈ s, ∀ y ∈ s, x ≠ y → ∃ t : ℤ, t^2 = x*y+n}
+```
 
-- `Dn/Basic.lean` and `Dn/Counting.lean` define the arithmetic problem, the
-  counts, the polynomial slices and escape. `polyUpper_iff` proves the exact
-  sequence formulation of Theorem 8. `finish` combines the three inputs.
-- `Dn/Gap.lean`, `Dn/Descent.lean` and `Dn/Cubic.lean` prove the effective
-  gap and cubic range. They include Pell transformations, the congruence
-  expansions, several branch exclusions and the estimates bounding $b$.
-- `Dn/Regular.lean` proves coefficient identities, truncation limits and
-  separation for the regular case. The passage from arbitrary polynomially
-  bounded quadruples to the required limiting hypotheses is unfinished.
-- `Dn/Slices.lean` proves that the three higher-exponent obligations imply
-  all the real-exponent slices and gives the escape consequence of Theorem 7.
+The only hypothesis of each final result is that $n$ is nonsquare.
+Negative integers are allowed. The six square witnesses may be zero.
+The result gives no practical numerical cutoff or enumeration.
 
-## First proof and multiplicity
+## Relationship to the manuscript
 
-The following parts are machine checked. Each implication retains its
-stated hypotheses, including all height and order bounds.
+These are two formal derivations of the finiteness statement. They share
+substantial mathematics. Some arguments differ from the manuscript.
+The formal checks certify the Lean proofs and leave the prose of the
+manuscript outside their scope.
 
-1. `Dn/Scales.lean` gives a finite-inequality version of the choice of
-   auxiliary degree. Given an escaping sequence and fixed natural $q,L$
-   with $L>0$, all sufficiently late terms admit the two actual Pell indices
-   $i,j$ and an integer $K>L$ with $LK<\min(i,j)$,
-   $i+j\le480L\lfloor K/10\rfloor$,
-   $D_0^L\le c^{\lfloor K/10\rfloor}$ and $0<D_1\le c^9$.
-   Here $D_0=|n|^{q(i+j)}(abc)^q$ and
-   $D_1=4ac(ac+n)bc(bc+n)$. This uses the squared Pell centers to bracket
-   $d$. It does not impose a growth comparison between $\log c$ and $i$.
-2. `Dn/Pell.lean` proves the polynomial recurrence, denominator identity,
-   exponential coefficient bounds and diagonalization. `Dn/Auxiliary.lean`
-   proves the dimension inequality and existence of a bounded nonzero
-   solution for a supplied integral coefficient table. The linear-algebra
-   result used here is Siegel's lemma, distinct from the integral-point
-   theorem required by `CubicFibers`.
-3. `Dn/Radicals.lean` compares the coefficients of the squared normalized
-   radical. The positive-order coefficients become even integers after
-   the change of variable by $D_1$. `Expansion.cleared` turns a raw
-   convolution into the integral identities. `Dn/Taylor.lean`,
-   `Dn/Multiplicity.lean` and `Dn/Change.lean` prove the common power of
-   $c$, the vanishing of the Taylor coefficients and preservation of order
-   under change of variables.
-4. `Dn/Sylvester.lean` and `Dn/Resultant.lean` give the determinant
-   calculation, including the $r(r-1)$ bound, translation, nonvanishing
-   and the coefficient norm estimate. `Dn/RootBound.lean` uses coefficient
-   contraction to obtain $(|x|-1)^r$ for the lower bound.
-   `Dn/SmallCurve.lean` selects a simple, smooth factor **given**
-   a factor family with the required total budget.
-5. `Dn/Graph.lean` and `Dn/Lift.lean` construct finite graph lifts and prove
-   the chain rule, the cleared derivative recurrence and the Wronskian
-   degree and height estimates. `Dn/Elimination.lean` combines the final
-   resultant and height comparison.
-6. `Dn/Roots.lean` and `Dn/Conjugation.lean` prove independent quadratic
-   conjugations at the actual centers. `Dn/Weights.lean`, `Dn/Dominant.lean`
-   and `Dn/Support.lean` use a direct algebraic argument. Divisibility of a
-   difference of weights forces the support onto a line. At the original
-   point or its partially inverted conjugate, one monomial then dominates
-   all others, contradicting vanishing. This avoids the Laurent binomial
-   specialization in the manuscript.
-7. `Dn/Restriction.lean` constructs the restriction homomorphism with
-   kernel $(F)$ and extracts two independent rows from a separating family.
-   `Dn/Independence.lean`, `Dn/Field.lean` and `Dn/Places.lean` prove the
-   differential argument. The proof normalizes a minimal dependence,
-   differentiates it, compares omitted-column minors and uses two orders
-   to contradict exponent separation. The nonvanishing of the restricted
-   determinant is a conclusion.
-8. `Dn.First.multiplicity_bound` composes these estimates into an explicit
-   height lower bound for every admissible split on a selected smooth
-   component. Its full signature appears in `verification.txt`.
+### Common arithmetic and Theorem 7
 
-**What is still missing in Theorem 8.** The proof needs the concrete
-auxiliary table and its height estimates, removal of the common factor,
-the analytic coefficient bound, the raw radical expansion and its chart
-identity, and the first two-variable Wronskian with its factor budget.
-On the selected curve, it needs the surviving columns, the derivation and
-a separating family of places with uniform degree bounds as specified in
-`Dn.Curve.Geometry`. The final strict comparison for `Dn.expense` is also
-part of the unproved assembly. In particular, proving the lower bound for
-every admissible split does not establish existence of such a split.
+* `Basic.lean`, `Counting.lean` and `Explicit.lean` specify the integer
+  problem, counting equivalence and expanded target.
+* The `Fiber` modules prove finiteness over a fixed triple through
+  simultaneous approximation. The proof uses all three separate square
+  conditions. The stronger auxiliary statement about all integral
+  points on a cubic is unnecessary.
+* `RegFinite.lean`, `Higher.lean`, `FixedAll.lean`, `PairJoin.lean` and
+  `AffineEnd.lean` handle regular triples, descent, the fixed-pair case
+  in a polynomial window and the final affine obstruction.
+* `Dn.finite_slices` proves finiteness for every natural exponent.
+  `Dn.theorem_seven` extends this to every real exponent $M$ in
+  $d\le c^M$. The strict range $M>3$ is included.
+  The original three parts of `SliceInputs` are also proved together as
+  `Dn.slice_inputs` in `Consequences.lean`. The inputs are `finite_regular`,
+  `bound_smallest`, and the union of `finite_pow_eleven` with `fixed_slices`.
+  These do not use either route's final conclusion.
+* `ThirdFinish.lean` proves $c\le(C_n b)^{360}$ and finiteness with
+  two fixed distinct entries. This also supplies a positive lower bound
+  for the second logarithmic level in the direction proof.
 
-## Second proof
+### First route
 
-`SecondProof.lean` proves subsequence extraction with both escape limits
-preserved. The normalization is by $\log c$, which makes the last
-coordinate one. Rescaling all coordinates by the same positive factor
-preserves the subtraction comparisons and ties.
+`Dn.theorem_eight` in `Dn/TheoremEight.lean` excludes every sequence
+with $c\to\infty$ and $\log d/\log c\to\infty$ for each $n\ne0$.
+Its equivalent polynomial upper bound, Theorem 7 and finiteness over
+bounded third coordinates give the result.
 
-`Dn/Directions.lean` and `Dn/Terminal.lean` prove the dynamics of
-subtraction, the twisted identities, the parity and rational-square
-relations at a terminal tie, and rational independence along an infinite
-path. The file also provides inverse steps, inequalities for weights,
-projection identities, a volume surplus and convergence of normalized
-columns. The statement `Dn.Second.classify` requires `PositiveBoundary`.
-It gives the terminal equation or a recurrent infinite path with
-independent coordinates. `Dn/InitialTie.lean` proves that an initial tie
-with positive coordinates implies eventual regularity. Its exclusion
-of three equal initial coordinates still takes Lemma 11 as an argument.
+The auxiliary functions use squared eigencomponents directly. For
+$x^2=ad+n$, $y^2=bd+n$, $z^2=cd+n$, $U^2=ac$ and $V^2=bc$, the
+scalar of column $(p,q)$ is
+$(az-xU)^{2p}(bz-yV)^{2q}$. The monomial exponents are $2ip,2jq$.
+The two centers are $(s+U)^2/n$ and $(t+V)^2/n$, with
+$s^2=ac+n$ and $t^2=bc+n$. The positive square roots give the point
+used for multiplicity. The estimates hold for all four conjugate choices.
 
-**Correction to Corollary 19, page 38.** The range calculation in
-isolation does not imply that a nonzero selected coordinate is a
-repeated extreme. Choosing the first coordinate in $(-1,-3,3)$ gives
-$(-1,-4,2)$. Both vectors have mixed signs and range six. The chosen
-coordinate was strictly interior. This is a local counterexample to the
-inference, not a counterexample to the corollary. See `interior_step`.
+1. `Anchor`, `DirectBox` and `DirectScales` give the integral system,
+   a nonzero short solution, and a choice of scales that pays for the
+   full exponentially growing denominator.
+2. `ConjugateIntPower`, `ConjugateJet`, `DirectInt`, `DirectArch`,
+   `DirectValue` and `DirectEnd` prove the jet congruences, bound
+   all conjugates and use the trace of the square to force vanishing.
+3. The `Euler`, `Mahler` and `FactorSelect` modules construct a nonzero
+   determinant, control its order and height, and extract a smooth
+   irreducible factor. `Strip` removes any common copies of this factor
+   before discarding the columns that vanish on the curve.
+4. `FunctionField`, `ConstantPowers`, `CurveDim`, `PowerDegree` and
+   `GapDegree` give the differential-field and dimension argument.
+   The separation estimate follows from simultaneous approximation
+   and a degree count on the curve. No hypothetical valuations enter
+   the final proof. `Direct`, `DirectMultiplicity` and `Exclusion`
+   combine this with the determinant and resultant estimates.
 
-The certified replacement uses two successive steps. If the range
-has stabilized and the selected coordinate is nonzero, the next choice
-must use the same axis. Otherwise the range decreases. Since the selected
-value is unchanged, induction forces that axis forever. This contradicts
-recurrence. Choosing only zero coordinates forever would fix the vector
-and also contradict recurrence. The proof is in `choice_forced`,
-`Path.indep` and `Path.ratIndep`.
+The two sides of the multiplicity contradiction can be inspected in
+`Dn.Box.vanishing` and `Dn.Box.sparse_order`. Write $A=2(i+j)Q$. For
+each Taylor coefficient $J_{r,h}$ of total degree $r+h<4k$ at the two
+centers, the proof considers the four sign choices of
 
-The arguments of Sections 10–13 and 15–18 are only partially represented.
-The three unproved fields of `Remaining` correspond to the required
-consequences of Theorems 18, 20 and 21. In particular, proving the
-dichotomy does not eliminate its two alternatives.
+$$
+F(U,V)=\frac{n^{2(A+k)}}{c^{40k}} J_{r,h}(U,V).
+$$
 
-## Reproducing the checks
+The equations imposing order $100k$ at $(1,1)$ give integrality in the
+form $F(U,V)=e_0+e_1U+e_2V+e_3UV$ for the same four integers $e_i$
+at all signs. The height bound includes the factor $|n|^{2(A+k)}$ and
+gives $|F|<1/10$ at each sign. The sum of the four squares is a
+nonnegative multiple of four smaller than four. Hence each coefficient
+vanishes. This argument also works when the two radicals generate the
+same field. The multiplicity bound rules out this order for a nonzero
+family at the chosen scales.
 
-The project pins Lean 4.19.0 and mathlib v4.19.0. With Lean managed by
-elan and Python 3.9 or later, from the project directory run
+`OriginalChart.lean` retains a conditional calculation for an alternative
+choice of chart. Neither final statement uses its construction hypothesis.
+
+### Second route
+
+`SecondProof.lean` follows the limiting-direction split using $\log c$
+as the normalizing height. This rescales every coordinate by the same
+positive factor. `Directions`, `Terminal` and `InitialTie` give the
+subtraction argument, the twist information and rational independence
+along a persistent path. The file proves all three implications collected
+in `Dn.Second.Cases` and applies them to the subsequence of an assumed
+escaping sequence.
+
+* In the persistent case, `IndependentCenters` separates the finitely
+  many monomial weights in each fixed degree box. One monomial dominates.
+  The bounded-degree relation in `DirectionCurve` gives a contradiction
+  without restricting the family to a curve.
+* The zero-coordinate and finite-tie branches use a common stronger
+  estimate that also works without the restrictions on the direction.
+  A first array gives bounded-degree smooth relations of arbitrarily
+  small relative height. A second array is chosen after that degree
+  is known. `DirectionLower`, `DirectionRestriction` and `DirectionFinite`
+  force every such relation to have height exceeding a fixed positive
+  power of $c$ in the sense of `Dn.Second.relation_lower_bound`.
+
+The second proof derives `PolyUpper n` using `polyUpper_iff`. It does
+not call `Dn.theorem_eight`, `Dn.polynomial_upper` or the first route's
+final exclusion. In fact, `finite_obstruction` alone already rules out
+every escaping sequence. The second proof reuses the auxiliary
+polynomial, factor and restriction lemmas. In particular, it replaces
+the separate strip, terminal and three-variable constructions in
+Sections 15, 17 and 18. It is not a line-by-line formalization of every
+intermediate lemma in Sections 10–18.
+
+## Reproduction
+
+For a quick check, look at the complete output of `#check` and
+`#print axioms` for the two expanded statements in `verification.txt`.
+To check the two files in this repository, run the following commands from the
+directory containing the standalone proofs in a Lean 4.19.0 and mathlib v4.19.0 environment.
 
 ```sh
-lake update
-lake exe cache get
+lake env lean -DwarningAsError=true FirstProof.lean
+lake env lean -DwarningAsError=true SecondProof.lean
+```
+
+### Modular project
+
+The following paths and commands refer to the extracted modular project.
+
+The compiler and mathlib are pinned to Lean 4.19.0 and mathlib v4.19.0.
+With those dependencies available locally, run from the project directory.
+
+```sh
 lake env python3 verify.py
 ```
 
-The first two commands provision dependencies and can be skipped in an
-already prepared environment. The local verification used the pinned
-compiler and a cached mathlib checkout through a local Lake environment.
-The standard project targets are also declared in `lakefile.toml`.
-No machine-specific paths or compiled objects are required in the archive.
+The driver requires Python 3.9 or later and uses the standard library.
+It builds all local proof modules in a fresh temporary directory, treats warnings as errors, checks
+the transitive axiom dependencies, and runs a separate kernel replay.
+Set `CHECK_WORKERS=1` for a sequential build. The project does not include
+compiled objects. The pinned dependencies must already be present for
+a fully offline run.
 
-`verify.py` builds the 38 local modules in dependency order, writing fresh
-compiled objects to a temporary directory. It treats Lean warnings as
-errors. Set `CHECK_WORKERS=1` for a sequential build. The complete compiler
-output is in `verification.txt`.
+`Audit.lean` uses the transitive axiom collector on all kernel-safe
+project declarations, including private lemmas and generated proof terms.
+Only `propext`, `Classical.choice` and `Quot.sound` are permitted.
+`Replay.lean` sends the safe, nonpartial declarations back to the Lean
+kernel in an environment initially containing only external imports.
+It replays one module at a time, retaining the kernel environment and
+resetting the elaborator's private-name index at module boundaries.
+Repeated equation lemmas must have equal types, level parameters and
+proof terms. Compiler-generated unsafe or partial runtime helpers are
+excluded from the replay environment. It also checks
+the required and excluded dependencies of the expanded statements.
+The replay uses the same Lean kernel. It is an additional check of
+the proof terms, with mathlib and Lean as the trusted dependencies.
 
-`Audit.lean` uses Lean's transitive axiom collector on every kernel-safe
-declaration imported from the other 37 project modules. It includes
-private lemmas, definitions and generated proof terms. Unsafe runtime
-code emitted by the compiler cannot be used in a kernel proof and is
-excluded. The audit rejects dependencies beyond `propext`,
-`Classical.choice` and `Quot.sound`. It also prints the precise
-signatures of selected results. The counts include compiler-generated
-theorem constants and should not be read as a count of distinct
-mathematical results.
-
-## Single-file editions
-
-The two files under `standalone/` are separate alternatives for use
-in an existing mathlib v4.19.0 project. Each includes its own copy of
-the common arithmetic lemmas. They do not import any local project
-modules. Compile them independently, since importing both flattened
-editions into one file would duplicate names. For use together, import
-the modular entry files at the root of the archive.
+For single-file use in an existing mathlib v4.19.0 environment, compile
+the two files separately. They repeat shared declarations. To import the
+two results together, use the modular entry files at the project root.
 
 ```sh
 lake env lean -DwarningAsError=true standalone/FirstProof.lean
 lake env lean -DwarningAsError=true standalone/SecondProof.lean
 ```
 
-The optional script `python3 bundle.py` reproduces these editions from
-the modular sources. The modular project is the source of the full
-dependency audit.
+`python3 bundle.py` reproduces these editions from the modules.
+The compiler and audit output is recorded in `verification.txt`.
+`SHA256SUMS` lists the checksums of the files in the project. Verify them
+with `sha256sum -c SHA256SUMS` from the directory containing this guide.
