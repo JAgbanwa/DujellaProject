@@ -7,9 +7,8 @@ import Mathlib.Data.Set.Card
 import Mathlib.Data.Int.Interval
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import Mathlib.Data.Rat.Lemmas
-import Mathlib.Data.Real.Archimedean
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring 
+import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
@@ -27,7 +26,6 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Monic
-import Mathlib.Data.Real.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Identities
@@ -11751,7 +11749,7 @@ theorem impossible (hn : ¬Square n) (hB : B ≠ 0) (hF : F ≠ 0) (hI : I ≠ 0
 theorem fixed (hn : ¬Square n) (hF : F ≠ 0) (hI : I ≠ 0)
     (hp : threshold n A B C F G H I < p) (hq : 0 < q) (hqp : q < p)
     (hbig : threshold n A B C F G H I *p < c)
-    (hpc : p<c) (hs : 0 ≤ s) (hsq : s^2=p*c+n) 
+    (hpc : p<c) (hs : 0 ≤ s) (hsq : s^2=p*c+n)
     (hm : |m| * (p*q) ≤ 9*n^2*c)
     (he : (J*s-(G*p^2+H*(p*q)+I))*c = A*p+B*q+C*m+F*s) : False := by
   let K := budget n A B C F G H I
