@@ -1,88 +1,198 @@
+% Standalone preprint. Compile with pdfLaTeX until the references are stable.
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=26mm,headheight=15pt]{geometry}
+\usepackage[margin=26mm,headheight=15pt,headsep=17pt,footskip=29pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{fancyhdr,xcolor}
-\definecolor{navy}{RGB}{19,54,76}
-\definecolor{teal}{RGB}{14,100,100}
+\usepackage{microtype,booktabs,fancyhdr,xcolor}
+\definecolor{navy}{RGB}{24,45,65}
+\definecolor{teal}{RGB}{0,92,96}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{navy}Diophantine quadruples}
-\fancyhead[R]{\small\color{teal}Problem 1.7(d)}
+\fancyhead[L]{\small\color{navy}\textsc{Jamal Agbanwa}}
+\fancyhead[R]{\small\color{navy}Finiteness of \(D(n)\)-quadruples for nonsquare \(n\)}
 \fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
 \setlength{\parskip}{3pt}
 \setlength{\parindent}{1.2em}
 \setlength{\emergencystretch}{2em}
 \lefthyphenmin=3
 \righthyphenmin=3
+\widowpenalty=4000
+\clubpenalty=4000
 \raggedbottom
 \allowdisplaybreaks[2]
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{corollary}[theorem]{Corollary}
-\usepackage[bookmarksnumbered,colorlinks,linkcolor=teal,urlcolor=teal,
- pdftitle={Finiteness of D(n)-quadruples, Problem 1.7(d)}]{hyperref}
+\newtheorem*{mainthm}{Main theorem}
+\usepackage[bookmarksnumbered,colorlinks,linkcolor=teal,urlcolor=teal,citecolor=teal,
+  pdfauthor={Jamal Agbanwa},
+  pdftitle={Finiteness of D(n)-quadruples for nonsquare n},
+  pdfsubject={Two proofs of the finiteness assertion in Problem 1.7(d) and a Lean 4 formalisation},
+  pdfkeywords={Diophantine quadruples, Pell equations, auxiliary polynomials, Lean 4}]{hyperref}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\newcommand{\preprint}[1]{\href{https://hexagonmath.org/pdf/#1}{\texttt{Hexagon:#1}}}
+\newcommand{\leanfile}[1]{\href{https://github.com/JAgbanwa/DujellaProject/blob/7fb28f0e439b451faf5265c0ab35fe4b926b522a/Problem\%201.7\%28d\%29\%20/Lean\%20formalization\%20/#1}{\texttt{#1}}}
+\newcommand{\leanproject}{\href{https://github.com/JAgbanwa/DujellaProject/tree/7fb28f0e439b451faf5265c0ab35fe4b926b522a/Problem\%201.7\%28d\%29\%20/Lean\%20formalization\%20}{\texttt{JAgbanwa/DujellaProject}}}
+\newcommand{\plainsection}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
 \setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand*\l@section{\vskip 4.5pt plus 0.3pt\@dottedtocline{1}{0pt}{2em}}
+\makeatother
+\title{Finiteness of \(D(n)\)-quadruples for nonsquare \(n\)}
+\author{Jamal Agbanwa}
+\date{26 December 2026}
 \begin{document}
 \thispagestyle{plain}
-\noindent{\small\sffamily\bfseries\color{teal} PROBLEM 1.7(d) \quad / \quad }\par
-\vspace{6pt}
-\noindent{\LARGE\bfseries\color{navy} Finiteness of \(D(n)\)-quadruples}\par
-\vspace{5pt}
-\noindent{\large Two proofs with a common bounded-index argument}\par
-\medskip
-\noindent\textcolor{teal}{\rule{\linewidth}{0.7pt}}
-\medskip
+\pdfbookmark[1]{Finiteness of D(n)-quadruples for nonsquare n}{title}
+\noindent{\small\sffamily\color{teal}\textbf{PREPRINT}\hfill 26 December 2026}\par
+\vspace{1.15em}
+\noindent{\LARGE\bfseries\color{navy}Finiteness of \(\boldsymbol{D(n)}\)-quadruples for nonsquare \(\boldsymbol{n}\)}\par
+\vspace{0.55em}
+\noindent{\large Jamal Agbanwa}\par
+\vspace{0.65em}
+\noindent\textcolor{teal}{\rule{\linewidth}{0.6pt}}\par
+\vspace{0.55em}
+\begingroup\small
+\noindent\textbf{Abstract.}
+Fix a nonsquare integer \(n\). We prove that there are only finitely many
+quadruples of positive integers \(a<b<c<d\) for which all six pairwise
+products increased by \(n\) are integer squares. This answers
+Problem~1.7(d) in Dujella's list. Dražić previously proposed an effective
+solution. We give two qualitative proofs. Both use a Pellian descent to
+show that for every fixed \(M>0\), only finitely many quadruples satisfy
+\(d\le c^M\). The first proof controls denominators and orders of vanishing
+in two Pell parameters to bound \(\log d/\log c\) for large \(c\).
+The second studies the relative growth of the first three entries and
+excludes both possible outcomes of a subtraction process on their
+limiting logarithmic proportions. Two formal proofs in Lean~4 establish
+the same finiteness statement.
+\par\medskip
+\noindent\emph{Keywords.} Diophantine quadruples, Pell equations, auxiliary polynomials, Lean~4.\\
+\emph{Mathematics Subject Classification (2020).} Primary 11D45, secondary 11D09.
+\par\endgroup
 
-Fix a nonsquare integer \(n\). A \(D(n)\)-quadruple is a set of four
-distinct positive integers for which each of the six pairwise products
-increased by \(n\) is an integer square. We include zero among the
-squares. Write the four entries in increasing order as \(a<b<c<d\).
-
-\paragraph{Main theorem.}
-For each fixed nonsquare \(n\), there are only finitely many
-\(D(n)\)-quadruples. Equivalently, writing \(D_{4,n}(N)\) for their
-number with \(d\le N\), we have
+\plainsection{The finiteness problem}
+For \(n\in\mathbb Z\), a \(D(n)\)-quadruple is a set \(\{a,b,c,d\}\) of
+positive integers, written in the unique order \(a<b<c<d\), such that
 \[
-             \boxed{\displaystyle\sup_{N\ge1}D_{4,n}(N)<\infty .}
+  ab+n,\quad ac+n,\quad ad+n,\quad bc+n,\quad bd+n,\quad cd+n
 \]
-This is the qualitative question in A.~Dujella, \emph{Open problems
-on Diophantine \(m\)-tuples and elliptic curves}, dated 22 December
-2026, pp.~3--4. We do not use any proposed solution listed there.
+are integer squares. We allow zero as a square. Write \(D_{4,n}(N)\)
+for the number of these sets with \(d\le N\).
 
-\paragraph{Proof strategy.}
-Consider a hypothetical sequence of distinct quadruples. The two
-estimates in the first proof put incompatible requirements on
-\(m=\log d/\log c\).
-\begin{enumerate}
-\item Sections 1--6 give the bounded-index argument with
-details of the preliminary gap estimates. Theorem~\ref{thm:super}
-shows that \(m\to\infty\) for nonsquare \(n\).
-\item Sections 7--8 address unbounded indices.
-Theorem~\ref{thm:pellpad} gives an upper bound on \(m\) for large \(c\),
-even allowing any fixed nonzero \(n\). Its proof uses only the five
-square roots attached to \(c,d\) and the eventual nonsquareness
-of \(ab\). It does not require the growth estimates of Sections 1--6.
-\end{enumerate}
-Sections 10--18 give a second proof after Theorem~\ref{thm:super}.
-It treats the two limiting directions separately and does not
-use Theorem~\ref{thm:pellpad}.
+\begin{mainthm}
+For every integer \(n\) with \(n\ne t^2\) for all \(t\in\mathbb Z\),
+there are only finitely many \(D(n)\)-quadruples. Equivalently,
+\[
+                 \sup_{N\ge1}D_{4,n}(N)<\infty .
+\]
+\end{mainthm}
 
-\paragraph{The denominator issue.}
-The two reductions involve the norm-one algebraic numbers
+Indeed, each quadruple is counted from \(N=d\) onwards. The count is
+a nondecreasing sequence of integers, so boundedness is equivalent to
+eventual constancy. The theorem includes negative \(n\). It gives no
+explicit bound for the total count as a function of \(n\).
+
+The nonsquare hypothesis is essential. For example, for every
+integer \(r\ge2\) the set
+\[
+           \{r-1,\ r+1,\ 4r,\ 4r(4r^2-1)\}
+\]
+is a \(D(1)\)-quadruple~\cite[Problem~1.2]{List}, as one can check by
+squaring \(r\), \(2r\pm1\), \(4r^2\pm2r-1\) and \(8r^2-1\).
+For each fixed positive integer \(k\), multiplying the four entries
+by \(k\) gives infinitely many \(D(k^2)\)-quadruples as \(r\) varies.
+
+The question comes from Dujella's list~\cite[Problem~1.7(d), pp.~3--4]{List}.
+The two unconditional proofs share the descent in Sections~1--6
+and diverge after Theorem~\ref{thm:super}. The
+\hyperref[sec:lean]{Lean formalisation} accompanies this preprint.
+AI contributed substantially to the mathematical arguments, the writing
+and the Lean code, as detailed in the \hyperref[sec:ai]{declaration of AI use}.
+
+\clearpage
+\plainsection{Earlier work and proof strategy}
+Dujella stated the finiteness conjecture in 2008~\cite{D08}. It also
+appears in his book~\cite[Conjecture~1.5.2]{Book}. See also
+Dujella and Petričević~\cite[Conjecture~1]{DP}, who allow nonzero
+integer entries. Here the entries are positive throughout.
+For fixed nonsquare \(n\), the number of \(D(n)\)-triples with entries
+at most \(N\) grows linearly in \(N\)~\cite{Badesa,DKM}.
+The main theorem therefore implies that only finitely many of these
+triples extend to a quadruple.
+
+\paragraph{Dražić's earlier preprint.}
+On 21 December 2026, Goran Dražić~\cite[Theorems~1 and~2]{Dr}
+proposed an effective proof of the same finiteness assertion. He
+combines a quantitative Pellian descent with the five near-squares
+theorem of Dujella, Kazalicki and Slijepčević~\cite[Theorem~7.5]{DKS}.
+In his notation, with \(B=100|n|\) and \(X_*=B^{10^{354}}\), his
+Theorem~1 states
+\[
+             c\le X_*,\qquad \sup_N D_{4,n}(N)<X_*^{1.005}.
+\]
+It also gives an explicit bound for \(\log d\). His Theorem~2 bounds
+\(\log c\) under \(d\le c^K\) for integral \(K\ge2\).
+This is a quantitative counterpart of Theorem~\ref{thm:super} below.
+The present paper gives two qualitative arguments and Lean proofs of
+finiteness. We make no claim of priority for the finiteness assertion.
+The Lean proofs do not verify Dražić's numerical bounds.
+
+\paragraph{The common descent.}
+Suppose that infinitely many distinct quadruples exist. Corollary~4
+allows us to take a sequence with \(c\to\infty\). Sections~1--3 give gap
+estimates and a polynomial bound for \(c\) in terms of \(b\).
+After treating regular triples in Section~4, Sections~5 and~6 handle
+the cases of growing and fixed \(a\). By Theorem~\ref{thm:super},
+only finitely many terms lie in any fixed range \(d\le c^M\). Thus
+\[
+                         m=\frac{\log d}{\log c}\longrightarrow\infty .
+\]
+
+\paragraph{The first proof.}
+Theorem~\ref{thm:pellpad} excludes this growth for every fixed \(n\ne0\).
+Its conclusion also follows from the more general five near-squares
+theorem~\cite{DKS}. For large \(c\), the products \(ab,ac,bc\) are
+nonsquares, as shown at the start of Section~8. Each of \(ac,bc,ad,bd,cd\)
+differs from a square by the fixed amount \(|n|\), which eventually
+lies below the tolerance \(c^{1/K_0}\) of that theorem. Hence \(d\le c^{K_0}\).
+Dražić makes this deduction in~\cite[\S1.1]{Dr} and derives an
+explicit exponent in his Appendix~A. In Section~8 we prove the
+fixed-shift estimate directly. As in the multiplicity problem of
+\cite[\S7]{DKS}, one must control cancellation in a sparse family.
+Here we obtain high divisibility before specialising the parameters.
+If a low-degree curve passes through the point of evaluation, we
+restrict the determinant argument to that curve.
+
+\paragraph{The second proof.}
+Sections~10--18 start from Theorem~\ref{thm:super} without using
+Theorem~\ref{thm:pellpad}. We divide the first three logarithms by
+\(\log(abc)\) and pass to a limiting direction. Successive subtractions
+either reach a tie for the largest coordinate or continue indefinitely.
+At a finite tie the coordinates satisfy a rational linear relation.
+In the infinite case they are rationally independent. Sections~17 and~18
+use these different arithmetic properties to rule out both alternatives.
+
+\clearpage
+\pdfbookmark[1]{Contents}{contents}
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\medskip
+\noindent\textcolor{teal}{\rule{\linewidth}{0.5pt}}
+\paragraph{Why the denominators matter.}
+In Section~8 the two norm-one parameters are
 \[
  u_0=\frac{(\sqrt{ac+n}+\sqrt{ac})^2}{n},\qquad
  v_0=\frac{(\sqrt{bc+n}+\sqrt{bc})^2}{n}.
 \]
-Denominators of their powers can grow exponentially in \(m\).
-We build a polynomial in the two reduced coordinates using formal
-parameters \(R,S\) with actual values \(ac,bc\). We impose a high
-order of vanishing at the origin \emph{before} evaluating the
-parameters. This makes the Taylor coefficients at the actual point
-divisible, after clearing denominators, by high powers of \(c\).
-The resulting analytic function must vanish there to high order.
-A determinant argument, including a separate analysis on a possible
-algebraic curve through the point, rules out this multiplicity.
+The denominators of their powers can grow exponentially in \(m\).
+We impose vanishing conditions on an auxiliary polynomial in formal
+parameters \(R,S\) before substituting \(R=ac,\ S=bc\). After clearing
+denominators, high powers of \(c\) divide the resulting Taylor coefficients.
+Size estimates then force exact vanishing. A determinant argument, also
+on a possible algebraic curve through the point, rules out this multiplicity.
 
 \paragraph{Conventions.}
 Constants implicit in \(\ll,\ O\) may depend on \(n\)
@@ -90,29 +200,10 @@ and on explicitly fixed parameters. For positive \(Y\to\infty\),
 \(X=Y^{o(1)}\) means \(\log X/\log Y\to0\) when \(X>0\).
 A bound \(X\ge Y^{k-o(1)}\) means
 \(\liminf\log X/\log Y\ge k\). All logarithms are natural.
+We retain the theorem numbers of the original GitHub manuscript
+for cross-reference. Numbers 12--16 are unused.
 \clearpage
 
-{\small\setlength{\parskip}{0pt}\tableofcontents}
-\medskip
-\noindent\textcolor{teal}{\rule{\linewidth}{0.7pt}}
-\paragraph{Logical dependencies.}
-Sections 1--6 are common to both proofs. Section 7 records
-a local obstruction and elementary polynomial estimates. Only the
-polynomial estimates are required in Section 8. The first proof
-ends in Section 9. The second uses Sections 1--6 and the elementary
-estimates reproduced or recalled in Sections 10--11.
-
-\paragraph{Numbering.}
-We retain the labels of Theorems 7, 8, 18, 20 and 21.
-Results 12--16 of the earlier development are unnecessary and
-their numbers are left unused. Proposition 17 and Corollary 19
-are reduced to the statements actually needed here.
-
-\paragraph{Quantifiers.}
-The counting function is nondecreasing with integer values.
-It is bounded exactly when it is eventually constant, and every
-quadruple contributes for all \(N\ge d\).
-\clearpage
 \section{An elementary gap}
 
 \begin{lemma}\label{lem:gap}
@@ -431,7 +522,7 @@ the point
 \]
 is integral on \(Y^2=(aX+n)(bX+n)(cX+n)\). The cubic has distinct
 roots since \(n\ne0\) and \(a,b,c\) are distinct. Its smooth projective
-model has genus one, so Siegel's theorem on integral points gives only
+model has genus one, so Siegel's theorem on integral points~\cite{Siegel} gives only
 finitely many such \(d\). This last step is qualitative.
 \end{proof}
 \section{A regular triple forces superpolynomial growth}
@@ -1855,7 +1946,7 @@ norm bound. This proves the theorem.
 Fix a nonsquare \(n\), and suppose there are infinitely many
 distinct quadruples. We can take a sequence with \(c\to\infty\)
 by Corollary 4. In fact for a fixed \(a,b,c\) this also follows
-directly from Siegel's theorem applied to
+directly from Siegel's theorem~\cite{Siegel} applied to
 \[
              Y^2=(aX+n)(bX+n)(cX+n).
 \]
@@ -1900,8 +1991,6 @@ denominators, uses only \(n\ne0\) and the indicated square conditions.
 
 \clearpage
 \section{Second proof and preliminary estimates}
-\noindent\textcolor{teal}{\textsf{\textbf{SECOND PROOF \quad / \quad AFTER THEOREM 7}}}
-\medskip
 
 We now start again from the conclusion of Theorem~\ref{thm:super}.
 The material from Section 8 is not used in what follows.
@@ -2199,7 +2288,7 @@ dominates \(|Q_*|\) and has determinant \(|n|\). On nonzero integer
 vectors it is at least one, since \(Q_*\) has no rational zero.
 In this metric the integer lattice has a basis of lengths \(O_n(1)\).
 Indeed its shortest vector is primitive, of length between one
-and \(O_n(1)\) by Minkowski's lattice point theorem.
+and \(O_n(1)\) by Minkowski's lattice point theorem~\cite{Cassels}.
 Complete it to a basis and subtract a multiple of the first vector
 from the second to reduce the parallel component. The perpendicular
 component is bounded by the fixed covolume divided by the first length.
@@ -2247,7 +2336,7 @@ volume at least a fixed positive multiple of
  \sigma^{-\sum_{j=0}^m\max(0,m-2j)}
  =H^{52-42+o(1)}.
 \]
-Minkowski's theorem gives the assertion.
+Minkowski's theorem~\cite{Cassels} gives the assertion.
 
 \paragraph{The residues.}
 Let \(k\to\infty\), \(t=\lfloor(k-m-4)/m\rfloor\) and
@@ -2881,7 +2970,6 @@ A suffix selecting only zero components would leave the relation
 unchanged and is impossible since all three labels recur. This
 completes the proof.
 \end{proof}
-\clearpage
 \section{Elimination of the finite terminal case}\label{sec:tietotal}
 
 \begin{theorem}\label{thm:tietotal}
@@ -3297,7 +3385,6 @@ Finally \(T_0=H^{(1+\alpha)/2+o(1)}\), so
 It contradicts the order just obtained, proving the theorem.
 \end{proof}
 
-\clearpage
 \section{Elimination of the persistent case}
 \label{sec:persisttotal}
 
@@ -3880,4 +3967,195 @@ does not exist. This gives another proof of finiteness for each
 fixed nonsquare \(n\), using Theorem 7 and no polynomial upper
 bound for \(d\).
 
+\plainsection{Lean 4 formalisation and verification}\label{sec:lean}
+
+The accompanying project~\cite{Code} contains two derivations of the
+main theorem in Lean~4~\cite{Lean} using mathlib~\cite{Mathlib}.
+Both take \(n\in\mathbb Z\) and the sole hypothesis
+\(\forall t\in\mathbb Z,\ t^2\ne n\). Each proves finiteness of the set
+of increasing positive integer quadruples satisfying the six square
+conditions on page~1. Each separately proves boundedness and eventual
+constancy of the counting function.
+
+\paragraph{Correspondence with the paper.}
+Both files prove finiteness for \(d\le c^M\) first for natural
+exponents and then for real exponents (\texttt{Dn.theorem\_seven}).
+For a fixed triple the written proofs use Siegel's theorem. Lean
+uses simultaneous approximation for the three square conditions,
+which suffices for \texttt{Dn.finite\_bounded\_third}.
+
+\paragraph{First proof.}
+The first file proves \texttt{Dn.theorem\_eight} using squared
+eigencomponents. It sums squares over four sign choices to force
+vanishing and uses a degree estimate on a curve for the multiplicity
+bound. The two sides of the contradiction appear in
+\texttt{Dn.Box.vanishing} and \texttt{Dn.Box.sparse\_order}.
+
+\paragraph{Second proof.}
+The second file normalises logarithms by \(\log c\). In the
+persistent case, a single monomial dominates. For a zero coordinate
+or a finite tie, two auxiliary constructions give incompatible height
+bounds for a polynomial relation.
+In fact, \texttt{Dn.Second.finite\_obstruction} rules out the
+hypothetical sequence without a restriction on its direction.
+The second file shares auxiliary lemmas with the first but does
+not invoke \texttt{Dn.theorem\_eight}. These changes replace the
+particular constructions in Sections~15, 17 and~18.
+
+\clearpage
+\plainsection{Verification record and source files}
+On 25 December 2026 I ran \texttt{bash verify.sh} on an Apple silicon
+MacBook Pro with Lean~4.19.0 and mathlib~v4.19.0. The two modules have
+overlapping names, so Lake builds them separately. In each environment
+the check file derives \texttt{Dujella.problem\_1\_7d} from the theorem
+shown below. The counts include all theorem entries in that proof
+module, including shared material.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrc@{}}
+\toprule
+Source & Final theorem & Entries & Result\\
+\midrule
+\leanfile{FirstProof.lean} & \texttt{Dn.First.finiteness\_explicit} & 2,706 & \textsf{PASS}\\
+\leanfile{SecondProof.lean} & \texttt{Dn.Second.finiteness\_explicit} & 3,110 & \textsf{PASS}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\noindent Lake reported \texttt{Build completed successfully.}
+The build treated warnings as errors. Both final theorems depend only on
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+The audit found no additional axioms or proof placeholders
+(\texttt{sorry} or \texttt{admit}).
+
+\paragraph{Reproduction.}
+I first posted the PDF on GitHub on 25 December 2026~\cite{Code}.
+The accompanying Lean archive contains the sources from
+\leanproject{} at revision \texttt{7fb28f0}. Its
+\leanfile{lean-toolchain} and \leanfile{lake-manifest.json}
+fix the compiler and library versions. With Git and Elan installed,
+run the command for your platform in the directory containing both proofs.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+macOS Terminal & \texttt{bash verify.sh}\\[2pt]
+Windows PowerShell & \texttt{lean -DwarningAsError=true -{}-run -{}- Verify.lean}
+\end{tabular}
+\end{center}
+\noindent
+The \leanfile{README.md} gives setup instructions for both platforms.
+The files \leanfile{CheckFirst.lean} and \leanfile{CheckSecond.lean}
+display the exact six square conditions. The audit in
+\leanfile{ProofAudit.lean} checks the axioms of safe, nonpartial
+declarations in each proof module and tests which intermediate
+theorems the two final results use.
+
+
+\plainsection{Declaration of AI use}\label{sec:ai}
+I selected Problem~1.7(d) from Dujella's list and directed the investigation.
+I used OpenAI's ChatGPT-6.3 Astra Pro extensively. The AI system proposed proof
+strategies, developed substantial parts of both mathematical arguments,
+drafted the manuscript, searched for gaps and proposed repairs.
+It also generated and debugged the Lean proofs and verification
+scripts and helped prepare this preprint and its references.
+
+I requested repeated checks, particularly of the denominator estimates
+and the multiplicity argument. I personally ran the Lean verification
+reported above. That run checks the formal statements and proof terms.
+I make no claim of a complete independent human check of the written
+arguments. I take responsibility for the manuscript and the accompanying files.
+
+\plainsection{Acknowledgements}
+I thank Andrej Dujella for maintaining his problem list~\cite{List}.
+I gratefully acknowledge Goran Dražić's earlier work~\cite{Dr} on
+this same problem, in particular his quantitative descent and proposed
+effective bound for the total number of quadruples. I also acknowledge
+the five near-squares theorem of Dujella, Kazalicki and
+Slijepčević~\cite{DKS}. I thank the Lean and mathlib communities
+for their software.
+
+\clearpage
+\begingroup
+\renewcommand{\refname}{References}
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{7pt plus 1pt minus 1pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{Code}
+J.~Agbanwa, \emph{DujellaProject. Problem 1.7(d), manuscript and Lean~4
+formalisation}, GitHub, 2026.
+\href{https://github.com/JAgbanwa/DujellaProject/commit/95dff577d7bec9d4c92f4e0a278e34cefc1654d0}{Original PDF posted 25 December 2026}.
+Lean sources at \leanproject,
+\href{https://github.com/JAgbanwa/DujellaProject/tree/7fb28f0e439b451faf5265c0ab35fe4b926b522a}{revision \texttt{7fb28f0}}.
+The \href{https://github.com/JAgbanwa/DujellaProject/blob/8e4abd210b446c572300dd18f6776499503b8aab/README.md}{macOS verification record} is at revision \texttt{8e4abd2}.
+
+\bibitem{Badesa}
+J.~Badesa, On the asymptotics of \(D(n)\)-pairs and triples,
+\emph{Ramanujan Journal} \textbf{67} (2025), article~101.
+\doi{10.1007/s11139-025-01149-9}.
+
+\bibitem{Cassels}
+J.~W.~S.~Cassels, \emph{An Introduction to the Geometry of Numbers},
+Classics in Mathematics, Springer, Berlin, 1997.
+\doi{10.1007/978-3-642-62035-5}.
+
+\bibitem{Lean}
+L.~de Moura and S.~Ullrich, The Lean~4 theorem prover and programming
+language, in \emph{Automated Deduction -- CADE~28}, Lecture Notes in
+Computer Science \textbf{12699}, Springer, 2021, 625--635.
+\href{https://doi.org/10.1007/978-3-030-79876-5_37}{\texttt{doi:10.1007/978-3-030-79876-5\_37}}.
+
+\bibitem{Dr}
+G.~Dražić, \emph{Effective finiteness of Diophantine quadruples with
+nonsquare shift}, preprint, 21 December 2026.
+\preprint{2612.05536v1}.
+
+\bibitem{DKM}
+G.~Dražić, M.~Kazalicki and R.~Mrazović, Equidistribution of Diophantine
+pairs among the equivalence classes of quadratic forms,
+\emph{Research in Number Theory} \textbf{12} (2026), article~85.
+\doi{10.1007/s40993-026-00776-5}.
+
+\bibitem{D08}
+A.~Dujella, Conjectures and results on the size and number of
+Diophantine tuples, in T.~Komatsu (ed.), \emph{Diophantine Analysis and
+Related Fields}, AIP Conference Proceedings \textbf{976} (2008), 58--61.
+\doi{10.1063/1.2841911}.
+
+\bibitem{Book}
+A.~Dujella, \emph{Diophantine \(m\)-tuples and Elliptic Curves},
+Developments in Mathematics \textbf{79}, Springer, Cham, 2024.
+\doi{10.1007/978-3-031-56724-7}.
+
+\bibitem{List}
+A.~Dujella, \emph{Open problems on Diophantine \(m\)-tuples and elliptic
+curves}, Problem~1.7(d), pp.~3--4. Online list, versions of 22 and 25
+December 2026. \url{https://web.math.pmf.unizg.hr/~duje/pdf/open2.pdf}.
+
+\bibitem{DKS}
+A.~Dujella, M.~Kazalicki and S.~Slijepčević, \emph{Regularity and
+finiteness of Diophantine quadruples with square shifts}, preprint,
+21 December 2026. \preprint{2612.04827v2}.
+
+\bibitem{DP}
+A.~Dujella and V.~Petričević, On the largest element in
+\(D(n)\)-quadruples, \emph{Indagationes Mathematicae}
+\textbf{30} (2019), 1079--1086.
+\doi{10.1016/j.indag.2019.08.003}.
+
+\bibitem{Mathlib}
+The mathlib Community, The Lean mathematical library, in
+\emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+Certified Programs and Proofs}, ACM, 2020, 367--381.
+\doi{10.1145/3372885.3373824}.
+
+\bibitem{Siegel}
+C.~L.~Siegel, Über einige Anwendungen diophantischer Approximationen,
+\emph{Abhandlungen der Preußischen Akademie der Wissenschaften,
+Physikalisch-Mathematische Klasse} (1929), no.~1, 1--70.
+
+\end{thebibliography}
+\endgroup
 \end{document}

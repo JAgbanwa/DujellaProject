@@ -22,7 +22,7 @@ classification:
 automation:
   methods:
     - method: agent
-      framework: "OpenAI Codex"
+      framework: "OpenAI ChatGPT-6.3 Astra Pro"
       tool_setup: "Lean 4.19.0, mathlib v4.19.0 and Lake. See lake-manifest.json."
 status:
   scope: >-
