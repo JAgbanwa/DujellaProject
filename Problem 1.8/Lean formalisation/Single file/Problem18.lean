@@ -50,6 +50,9 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Data.Nat.Pairing
 import Mathlib.Data.Nat.Find
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Problem 1.8 over ℤ[√-2]
@@ -67,8 +70,12 @@ D18.Uniform.power_bound_iff also accounts for the exceptional input zero.
 D18.Descent.termination proves termination for the original finite tests.
 D18.Descent.pointwise and D18.Descent.effective_descent prove an effective
 varying-triple bound for all exponents. D18.Uniform.third_bound bounds
-the third member without a power hypothesis. The residual classifier
-D18.Uniform.complete_after_descent requires the extension bound alone.
+the third member without a power hypothesis. D18.Extensions.effective_extension proves a
+computable fourth-member bound for every nonzero parameter and every disk.
+D18.Extensions.effective_units controls the two associated S-unit terms.
+D18.decideQuad_iff and D18.decideQuad_false classify all inputs by a total
+Boolean test. These are termination and correctness results. The general
+cutoff is too large for practical evaluation.
 -/
 
 /-! ## Basic -/
@@ -4516,8 +4523,8 @@ differences gives a vector and its translate by a fixed scalar. Their
 quartic norms are fixed, nonzero, and independent of the fourth entry.
 The first coordinate alone recovers that entry.
 
-The cutoff theorems use an explicit hypothesis on the norm or divisor equations. No
-effective unit-equation estimate is asserted in this file.
+This section records two conditional reductions. The unconditional proof
+later in the file uses logarithmic separation directly on the extensions.
 -/
 
 namespace D18.Extensions
@@ -25626,5 +25633,3281 @@ theorem complete_after_descent (n : R) (N : ℕ)
     (fun hr => ⟨Descent.effective_descent n exponent,ext hr⟩)
 
 end D18.Uniform
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker
+open Real
+/-- Multiplication by a scalar on a finite list of complex numbers, with
+bounded integer coefficients. Independence of the list is unnecessary. -/
+def Acts {N : ℕ} (e : Fin N → ℂ) (x : ℂ) (B : ℝ) : Prop :=
+  ∀ i, ∃ v : Fin N → ℤ, (∀ j, |(v j : ℝ)| ≤ B) ∧ x * e i = ∑ j, (v j : ℂ) * e j
+
+structure Frame (L : ℕ) (l₁ l₂ l₃ : ℝ) where
+  N : ℕ
+  dim : N ≤ L
+  e : Fin N → ℂ
+  ne : ∃ i, e i ≠ 0
+  g : ℕ
+  pos : 1 ≤ g
+  small : (g : ℝ) ≤ exp L
+  A : Acts e ((g : ℂ) * (exp l₁ : ℂ)) (exp L)
+  B : Acts e ((g : ℂ) * (exp l₂ : ℂ)) (exp L)
+  C : Acts e ((g : ℂ) * (exp l₃ : ℂ)) (exp L)
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker
+open Real Finset
+
+variable {N : ℕ} {e : Fin N → ℂ} {x y : ℂ} {r s : ℝ}
+
+theorem Acts.mono (h : Acts e x r) (ht : r ≤ s) : Acts e x s := by
+  intro i
+  obtain ⟨v,hv,he⟩ := h i
+  exact ⟨v,fun j => (hv j).trans ht,he⟩
+
+theorem Acts.int (z : ℤ) (hz : |(z:ℝ)| ≤ r) : Acts e (z:ℂ) r := by
+  classical
+  intro i
+  refine ⟨fun j => if i=j then z else 0,fun j => ?_,?_⟩
+  · dsimp only
+    split
+    · exact hz
+    · simpa using (abs_nonneg _).trans hz
+  · simp
+
+theorem Acts.one : Acts e 1 1 := by simpa using (Acts.int (e:=e) 1 (r:=1) (by norm_num))
+
+theorem Acts.mul (hx : Acts e x r) (hy : Acts e y s) (hr : 0 ≤ r) :
+    Acts e (x*y) (N*r*s) := by
+  intro i
+  obtain ⟨v,hv,he⟩ := hy i
+  choose w hw hf using hx
+  refine ⟨fun j => ∑ k, w k j * v k,fun j => ?_,?_⟩
+  · push_cast
+    refine (abs_sum_le_sum_abs _ _).trans ?_
+    have h := sum_le_sum (s:=univ) (fun k _ => show |(w k j:ℝ)*v k| ≤ r*s by
+      rw [abs_mul]; exact mul_le_mul (hw k j) (hv k) (abs_nonneg _) hr)
+    simpa [mul_assoc] using h
+  · rw [mul_assoc,he,mul_sum]
+    simp only [Int.cast_sum,Int.cast_mul,sum_mul]
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro j _
+    rw [mul_left_comm,hf,mul_sum]
+    exact sum_congr rfl fun k _ => by ring
+
+theorem Acts.pow (hx : Acts e x (exp r)) (m : ℕ) {L : ℝ} (hN : (N:ℝ) ≤ exp L) :
+    Acts e (x^m) (exp (m*(L+r))) := by
+  induction m with
+  | zero => simpa using (Acts.one (e:=e))
+  | succ m ih =>
+    rw [pow_succ]
+    apply (ih.mul hx (by positivity)).mono
+    rw [Nat.cast_succ,show ((m:ℝ)+1)*(L+r) = L + m*(L+r) + r by ring,exp_add,exp_add]
+    gcongr
+
+theorem Acts.sum {ι : Type} [Fintype ι] (f : ι → ℂ)
+    (h : ∀ i, Acts e (f i) r) : Acts e (∑ i, f i) (Fintype.card ι * r) := by
+  intro j
+  choose v hv he using fun i => h i j
+  refine ⟨fun k => ∑ i, v i k,fun k => ?_,?_⟩
+  · push_cast
+    exact (abs_sum_le_sum_abs _ _).trans (by simpa using sum_le_sum (s:=univ) (fun i _ => hv i k))
+  · simp only [sum_mul,he,Int.cast_sum]
+    exact sum_comm
+
+theorem kernel {I K : Type} [Fintype I] [Fintype K] (A : I → K → ℤ)
+    (h : 2*Fintype.card I < Fintype.card K) (hr : 1 ≤ r)
+    (he : ∀ i j, |(A i j : ℝ)| ≤ r) :
+    ∃ c : K → ℤ, c ≠ 0 ∧ (∀ i, ∑ j, A i j*c j = 0) ∧
+       ∀ j, |(c j : ℝ)| ≤ 4*Fintype.card K*r := by
+  have ht : 0 < 2 * Fintype.card K * ⌈r⌉₊ :=
+    Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (Nat.ceil_pos.mpr (by linarith))
+  obtain ⟨u,hu,hz,hb⟩ := AuxLinear.small_kernel A ht le_rfl h
+    (fun i j => by exact_mod_cast (he i j).trans (Nat.le_ceil r))
+  refine ⟨u,hu,hz,fun j => ?_⟩
+  have hl : |(u j:ℝ)| ≤ 2*Fintype.card K*(⌈r⌉₊:ℝ) := by exact_mod_cast hb j
+  have hh : (⌈r⌉₊:ℝ) ≤ 2*r := by linarith [Nat.ceil_lt_add_one (by linarith : 0 ≤ r)]
+  exact hl.trans ((mul_le_mul_of_nonneg_left hh (by positivity : 0 ≤ 2*(Fintype.card K:ℝ))).trans
+    (le_of_eq (by ring)))
+
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker
+open Real Finset
+
+abbrev Grid (L : ℕ) := Fin (L^30) × Fin (L^30) × Fin (L^30)
+
+theorem card_grid (L : ℕ) : Fintype.card (Grid L) = L^90 := by
+  simp only [Grid, Fintype.card_prod, Fintype.card_fin]; ring
+
+theorem growth {W : ℝ} (h : 10^10 ≤ W) : W^1000 ≤ exp (W/4) := by
+  have ha : W^2 ≤ exp (W/2000) := by
+    have he : W ≤ exp (W/8000)^2 := by nlinarith [add_one_le_exp (W/8000)]
+    rw [show W/2000 = W/8000 + W/8000 + (W/8000 + W/8000) by ring,exp_add,exp_add]
+    simpa [sq] using pow_le_pow_left₀ (by linarith : 0 ≤ W) he 2
+  have hh := pow_le_pow_left₀ (sq_nonneg _) ha 500
+  rw [←pow_mul,←exp_nat_mul,show (↑(500:ℕ):ℝ)*(W/2000)=W/4 by norm_num; ring] at hh
+  exact hh
+
+structure Problem (L : ℕ) (l₁ l₂ l₃ : ℝ) extends Frame L l₁ l₂ l₃ where
+  big : 10^10 ≤ L
+  i : ℕ
+  j : ℕ
+  hi : (i:ℝ) ≤ exp L
+  hj : (j:ℝ) ≤ exp L
+  one : |l₁| ≤ L
+  two : |l₂| ≤ L
+  three : |l₃| ≤ L
+
+namespace Problem
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+include P
+theorem size : (10:ℝ)^10 ≤ L := by exact_mod_cast P.big
+theorem posL : 0 < (L:ℝ) := by linarith only [P.size]
+theorem oneL : 1 ≤ (L:ℝ) := by linarith only [P.size]
+
+theorem grow {m : ℕ} (hm : m ≤ 1000) : (L:ℝ)^m ≤ exp L :=
+  (pow_le_pow_right₀ P.oneL hm).trans ((growth P.size).trans (exp_le_exp.mpr
+    (by linarith only [P.size])))
+
+theorem card : (Fintype.card (Grid L):ℝ) ≤ exp L := by
+  rw [card_grid,Nat.cast_pow]; exact P.grow (by decide)
+
+theorem nbound : (P.N:ℝ) ≤ exp L :=
+  (show (P.N:ℝ) ≤ L by exact_mod_cast P.dim).trans (by linarith [add_one_le_exp (L:ℝ)])
+
+theorem step {a : ℕ} : 10000*(L:ℝ)^a ≤ (L:ℝ)^(a+1) := by
+  rw [pow_succ,mul_comm];gcongr;linarith only [P.size]
+
+def Λ := P.i*l₁-P.j*l₂-l₃
+def u (p : Grid L) : ℤ := p.1.val + (P.i:ℤ)*p.2.2.val
+def v (p : Grid L) : ℤ := (p.2.1.val:ℤ) - (P.j:ℤ)*p.2.2.val
+def mu (_ : Problem L l₁ l₂ l₃) (p : Grid L) : ℝ := p.1.val*l₁+p.2.1.val*l₂+p.2.2.val*l₃
+
+def w (a b : ℕ) (p : Grid L) : ℤ := P.u p^a * P.v p^b
+def value (c : Grid L → ℤ) (a b n : ℕ) :=
+  ∑ p, (c p:ℝ)*(P.w a b p:ℝ)*exp (n*P.mu p)
+def zeros (c : Grid L → ℤ) (T S : ℕ) :=
+  ∀ a b n : ℕ, a+b ≤ T → n < S → P.value c a b n = 0
+
+omit P in
+theorem coord (p : Fin (L^30)) : (p.val:ℝ) ≤ (L:ℝ)^30 := by exact_mod_cast p.isLt.le
+
+theorem freq (p : Grid L) : |P.mu p| ≤ (L:ℝ)^32 := by
+  have h (t : Fin (L^30)) (x : ℝ) (hx : |x| ≤ L) : |(t.val:ℝ)*x| ≤ (L:ℝ)^31 := by
+    rw [abs_mul,abs_of_nonneg (Nat.cast_nonneg _),show (L:ℝ)^31 = L^30*(L:ℝ) by ring]
+    exact mul_le_mul (coord t) hx (abs_nonneg _) (by positivity)
+  unfold mu
+  exact (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans
+    (add_le_add (h _ _ P.one) (h _ _ P.two))) (h _ _ P.three)).trans
+      (by linarith only [(show (10000:ℝ)*L^31 ≤ L^32 from P.step),pow_nonneg P.posL.le 31]))
+
+theorem wt (a b : ℕ) (p : Grid L) (ht : a+b ≤ 2*L^37) :
+    |(P.w a b p:ℝ)| ≤ exp ((L:ℝ)^39) := by
+  have h (t z : Fin (L^30)) (x : ℕ) (hx : (x:ℝ) ≤ exp L) :
+      (t.val:ℝ)+x*(z.val:ℝ) ≤ exp (3*L) := by
+    have hu : (t.val:ℝ) ≤ exp L := (coord t).trans (P.grow (by decide))
+    have hv : (z.val:ℝ) ≤ exp L := (coord z).trans (P.grow (by decide))
+    have he : 2 ≤ exp L := by linarith [add_one_le_exp (L:ℝ),P.size]
+    rw [show 3*(L:ℝ) = L+(L:ℝ)+L by ring,exp_add,exp_add]
+    nlinarith [mul_le_mul hx hv (Nat.cast_nonneg _) (exp_pos _).le,
+      mul_le_mul_of_nonneg_left he (sq_nonneg (exp L))]
+  have hu : |(P.u p:ℝ)| ≤ exp (3*L) := by
+    unfold u;push_cast;rw [abs_of_nonneg (by positivity)];exact h _ _ _ P.hi
+  have hv : |(P.v p:ℝ)| ≤ exp (3*L) := by
+    unfold v;push_cast;apply (abs_sub _ _).trans
+    rw [abs_of_nonneg (Nat.cast_nonneg _),abs_of_nonneg (by positivity)];exact h _ _ _ P.hj
+  rw [w,Int.cast_mul,Int.cast_pow,Int.cast_pow,abs_mul,abs_pow,abs_pow]
+  refine (mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hu _) (pow_le_pow_left₀ (abs_nonneg _) hv _)
+    (by positivity) (by positivity)).trans ?_
+  rw [← pow_add,← exp_nat_mul,exp_le_exp]
+  have hs : (↑(a+b:ℕ):ℝ) ≤ 2*(L:ℝ)^37 := by exact_mod_cast ht
+  linarith only [mul_le_mul_of_nonneg_right hs (show 0 ≤ (L:ℝ) by positivity),(show (10000:ℝ)*L^38 ≤ L^39 from P.step),
+    pow_nonneg P.posL.le 38]
+
+end Problem
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker
+open Real Finset
+variable {N : ℕ} {e : Fin N → ℂ} {r s : ℝ}
+
+theorem poly_lower {m : ℕ} (c : Fin m → ℤ) (hc : c ≠ 0)
+    (hb : ∀ j, |(c j:ℝ)| ≤ r) {z : ℝ} (hz : z ≠ 0)
+    (he : ∑ j, (c j:ℝ)*z^(j.val) = 0) (hs : |z| ≤ 1) :
+    1 ≤ m*r*|z| := by
+  classical
+  let t := univ.filter (fun j => c j ≠ 0)
+  have ht : t.Nonempty := by
+    obtain ⟨j,hj⟩ := Function.ne_iff.mp hc
+    exact ⟨j,mem_filter.mpr ⟨mem_univ _,hj⟩⟩
+  let j := t.min' ht
+  have hj : c j ≠ 0 := (mem_filter.mp (t.min'_mem ht)).2
+  have hpos : 1 ≤ |(c j:ℝ)| := by exact_mod_cast (show 1 ≤ |c j| by have h := abs_pos.mpr hj;omega)
+  have hr := le_trans hpos (hb j)
+  let u := univ.erase j
+  have hu : ∑ k ∈ u, (c k:ℝ)*z^k.val = -((c j:ℝ)*z^j.val) :=
+    eq_neg_of_add_eq_zero_left ((sum_erase_add _ _ (mem_univ j)).trans he)
+  have hv : |(c j:ℝ)*z^j.val| ≤ (m:ℝ)*(r*|z|^(j.val+1)) := by
+    rw [← abs_neg,← hu]
+    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum
+      (g:=fun _ => r*|z|^(j.val+1)) ?_).trans ?_)
+    · intro k hk
+      by_cases h : c k = 0
+      · rw [h,Int.cast_zero,zero_mul,abs_zero]; positivity
+      have hk' : j ≤ k := t.min'_le k (mem_filter.mpr ⟨mem_univ _,h⟩)
+      have hk'' : j.val+1 ≤ k.val := lt_of_le_of_ne hk' (mem_erase.mp hk).1.symm
+      rw [abs_mul,abs_pow]
+      exact mul_le_mul (hb k) (pow_le_pow_of_le_one (abs_nonneg _) hs hk'') (by positivity) (by linarith)
+    · rw [sum_const,nsmul_eq_mul]
+      gcongr
+      exact (card_le_univ u).trans_eq (Fintype.card_fin m)
+  rw [abs_mul,abs_pow,pow_succ] at hv
+  apply le_of_mul_le_mul_right _ (pow_pos (abs_pos.mpr hz) j.val)
+  exact (mul_le_mul_of_nonneg_right hpos (by positivity)).trans (hv.trans_eq (by ring))
+
+theorem Acts.lower {z : ℝ} (hne : ∃ i, e i ≠ 0) (hx : Acts e (z:ℂ) (exp r))
+    (hr : 0 ≤ r) (hz : z ≠ 0) (hL : (N:ℝ) ≤ exp s) (hs : 40 ≤ s) :
+    exp (-(3*s + (2*N:ℕ)*(s+r))) ≤ |z| := by
+  obtain ⟨i,hi⟩ := hne
+  by_cases hh : |z| ≤ 1
+  · choose v hv he using fun j : Fin (2*N+1) => hx.pow j.val hL i
+    obtain ⟨c,hc,hcz,hcb⟩ := kernel (fun k j => v j k) (r:=exp ((2*N:ℕ)*(s+r)))
+      (by simp) (one_le_exp_iff.mpr (by positivity)) (fun k j =>
+        (hv j k).trans (exp_le_exp.mpr (by gcongr; exact Nat.le_of_lt_succ j.isLt)))
+    have heq : ∑ j, (c j:ℝ)*z^j.val = 0 := by
+      apply Complex.ofReal_injective
+      rw [Complex.ofReal_zero]
+      apply mul_right_cancel₀ hi
+      simp only [Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_intCast,Complex.ofReal_pow,
+        sum_mul,mul_assoc,he,mul_sum,zero_mul]
+      rw [sum_comm]
+      apply sum_eq_zero
+      intro k _
+      have h : ∑ j, (v j k:ℂ)*(c j:ℂ) = 0 := by exact_mod_cast hcz k
+      simp_rw [← mul_assoc,mul_comm (c _ : ℂ) (v _ _ : ℂ)]
+      rw [← sum_mul,h,zero_mul]
+    have hn : (↑(2*N+1:ℕ):ℝ) ≤ 3*exp s := by push_cast;linarith [Real.add_one_le_exp s]
+    have hex : 36 ≤ exp s := by linarith [Real.add_one_le_exp s]
+    have H := poly_lower c hc hcb hz heq hh
+    rw [Fintype.card_fin] at H
+    rw [exp_neg,inv_le_iff_one_le_mul₀ (exp_pos _),mul_comm |z|]
+    refine H.trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))
+    rw [exp_add,show 3*s = s+s+s by ring,exp_add,exp_add]
+    calc
+      _ ≤ 3*exp s*(4*(3*exp s)*exp ((2*N:ℕ)*(s+r))) := by gcongr
+      _ = 36*exp s*exp s*exp ((2*N:ℕ)*(s+r)) := by ring
+      _ ≤ _ := by gcongr
+  exact (exp_le_one_iff.mpr (by push_cast; nlinarith [Nat.cast_nonneg (α:=ℝ) N])).trans (le_of_not_ge hh)
+
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker
+open Real Finset
+
+theorem Acts.prod {N : ℕ} {e : Fin N → ℂ} {x y : ℂ} {r s L : ℝ}
+    (hx : Acts e x (exp r)) (hy : Acts e y (exp s)) (hd : (N:ℝ) ≤ exp L) :
+    Acts e (x*y) (exp (L+r+s)) := by
+  apply (hx.mul hy (by positivity)).mono
+  rw [exp_add,exp_add];gcongr
+
+namespace Problem
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+include P
+
+theorem scale (M t : ℕ) (ht : t ≤ M) (l : ℝ)
+    (h : Acts P.e ((P.g:ℂ)*(exp l:ℂ)) (exp L)) :
+    Acts P.e ((P.g:ℂ)^M*(exp (t*l):ℂ)) (exp (↑L+M*(L+(L:ℝ)))) := by
+  have hg : Acts P.e (P.g:ℂ) (exp L) := by
+    simpa using (Acts.int (e:=P.e) (P.g:ℤ) (r:=exp L) (by simpa using P.small))
+  have h₁ := (hg.pow (M-t) P.nbound).prod (h.pow t P.nbound) P.nbound
+  rw [mul_pow,← mul_assoc,← pow_add,Nat.sub_add_cancel ht,← Complex.ofReal_pow,← exp_nat_mul] at h₁
+  rw [show (L:ℝ)+↑(M-t)*(L+(L:ℝ))+t*(L+(L:ℝ))=L+M*(L+(L:ℝ)) by
+    rw [Nat.cast_sub ht];ring] at h₁
+  exact h₁
+
+def den (n : ℕ) : ℝ := (P.g:ℝ)^(n*L^30*3)
+
+theorem den_pos (n : ℕ) : 0 < P.den n := by
+  unfold den; have := P.pos; positivity
+
+theorem basic (p : Grid L) (n : ℕ) :
+    Acts P.e ((P.den n:ℂ)*(exp (n*P.mu p):ℂ)) (exp (5*L+6*n*(L:ℝ)^31)) := by
+  have hh (t : Fin (L^30)) : n*t.val ≤ n*L^30 := Nat.mul_le_mul_left n t.isLt.le
+  have h := ((P.scale _ _ (hh p.1) _ P.A).prod (P.scale _ _ (hh p.2.1) _ P.B)
+    P.nbound).prod (P.scale _ _ (hh p.2.2) _ P.C) P.nbound
+  convert h using 1
+  · rw [mu,den,pow_mul,show (n:ℝ)*(p.1.val*l₁+p.2.1.val*l₂+p.2.2.val*l₃) =
+       ↑(n*p.1.val:ℕ)*l₁ + ↑(n*p.2.1.val:ℕ)*l₂ + ↑(n*p.2.2.val:ℕ)*l₃ by push_cast;ring,
+       exp_add,exp_add]
+    push_cast;ring_nf
+  · push_cast;ring_nf
+
+theorem powerUp {m n : ℕ} (hm : m ≤ n) : (L:ℝ)^m ≤ L^n :=
+  pow_le_pow_right₀ P.oneL hm
+
+omit P in
+theorem room {S : ℕ} (hs : L^9 ≤ S) : (L:ℝ)^40 ≤ S*(L:ℝ)^31 := by
+  have h : (L:ℝ)^9 ≤ S := by exact_mod_cast hs
+  exact (le_of_eq (show (L:ℝ)^40 = L^9*(L:ℝ)^31 by ring)).trans (by gcongr)
+
+theorem room1 {S : ℕ} (hs : L^9 ≤ S) : (L:ℝ) ≤ S*(L:ℝ)^31 := by
+  simpa only [pow_one] using (P.powerUp (show 1 ≤ 40 by decide)).trans (room hs)
+
+theorem entry (p : Grid L) {a b n S : ℕ} (ht : a+b ≤ 2*L^37) (hs : L^9 ≤ S)
+    (hn : n ≤ 2*S) :
+    Acts P.e ((P.w a b p:ℂ)*((P.den n:ℂ)*(exp (n*P.mu p):ℂ)))
+        (exp (20*S*(L:ℝ)^31)) := by
+  apply ((Acts.int _ (P.wt _ _ p ht)).prod (P.basic p n) P.nbound).mono
+  apply exp_le_exp.mpr
+  have he : (n:ℝ) ≤ 2*S := by exact_mod_cast hn
+  linarith only [mul_le_mul_of_nonneg_right he (pow_nonneg P.posL.le 31),
+    (P.powerUp (show 39 ≤ 40 by decide)).trans (room hs),P.room1 hs,P.posL]
+end Problem
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Problem
+open Real Finset
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+def modest (c : Grid L → ℤ) := ∀ p, |(c p:ℝ)| ≤ exp (25*(L:ℝ)^40)
+
+theorem lower (c : Grid L → ℤ) (h : modest c) {a b n S : ℕ} (ht : a+b ≤ 2*L^37)
+    (hs : L^9 ≤ S) (hn : n ≤ 2*S) (hz : P.value c a b n ≠ 0) :
+    exp (-(S*(L:ℝ)^34)) ≤ |P.value c a b n| := by
+  have hbase : Acts P.e ((P.den n*P.value c a b n:ℝ):ℂ) (exp (50*S*(L:ℝ)^31)) := by
+    have hh := Acts.sum _ (fun p => (Acts.int (c p) (h p)).prod (P.entry p ht hs hn) P.nbound)
+    refine Acts.mono (r:=Fintype.card (Grid L)*exp ((L:ℝ)+25*(L:ℝ)^40+20*S*(L:ℝ)^31)) ?_ ?_
+    · convert hh using 1
+      rw [value,mul_sum]
+      push_cast
+      exact sum_congr rfl fun p _ => by ring
+    · refine (mul_le_mul_of_nonneg_right P.card (exp_pos _).le).trans ?_
+      rw [← exp_add,exp_le_exp]
+      linarith only [room hs,P.room1 hs,P.posL]
+  have low := hbase.lower P.ne (by positivity) (mul_ne_zero (P.den_pos n).ne' hz)
+    P.nbound (by linarith only [P.size])
+  rw [abs_mul,abs_of_pos (P.den_pos n)] at low
+  have dn : P.den n ≤ exp (6*S*(L:ℝ)^31) := by
+    apply (pow_le_pow_left₀ (Nat.cast_nonneg _) P.small (n*L^30*3)).trans
+    rw [← exp_nat_mul,exp_le_exp]
+    push_cast
+    have he : (n:ℝ) ≤ 2*S := by exact_mod_cast hn
+    linarith only [mul_le_mul_of_nonneg_right he (pow_nonneg P.posL.le 31)]
+  apply le_of_mul_le_mul_left _ (P.den_pos n)
+  refine (mul_le_mul_of_nonneg_right dn (exp_pos _).le).trans (le_trans ?_ low)
+  rw [← exp_add,exp_le_exp]
+  have he : (P.N:ℝ) ≤ L := by exact_mod_cast P.dim
+  have hm : (L:ℝ) ≤ S*(L:ℝ)^31 := P.room1 hs
+  have hu : (↑(2*P.N:ℕ):ℝ)*(L+50*S*(L:ℝ)^31) ≤ 2*(L:ℝ)*(51*S*(L:ℝ)^31) := by
+    push_cast; gcongr; linarith
+  have hs' : 10000*(L:ℝ)^31 ≤ L^32 := P.step
+  have hs'' : 10000*(L:ℝ)^32 ≤ L^34 := P.step.trans (P.powerUp (by decide))
+  linarith only [hm,hu,P.posL,mul_le_mul_of_nonneg_left hs' (Nat.cast_nonneg S),
+    mul_le_mul_of_nonneg_left hs'' (Nat.cast_nonneg S)]
+end D18.Baker.Problem
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Problem
+open Real Finset
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+/-- Rectangular set of indices for initial vanishing conditions. -/
+abbrev Pad (L : ℕ) := Fin (L^37+1) × Fin (L^37+1) × Fin (L^9)
+
+theorem dimensions : 2*Fintype.card (Pad L × Fin P.N) < Fintype.card (Grid L) := by
+  have hp := P.big
+  have hL : 1 ≤ L := by omega
+  have ha : L^37 + 1 ≤ 2*L^37 := by have := Nat.one_le_pow 37 L hL;omega
+  rw [card_grid]
+  simp only [Pad,Fintype.card_prod,Fintype.card_fin]
+  calc
+    _ ≤ 2 * (2*L^37*(2*L^37*L^9)*L) := by gcongr; exact P.dim
+    _ = 8*L^84 := by ring
+    _ < L*L^84 := Nat.mul_lt_mul_of_pos_right (by omega) (by positivity)
+    _ = L^85 := by ring
+    _ ≤ L^90 := Nat.pow_le_pow_right (by omega) (by decide)
+
+theorem initial :
+    ∃ c : Grid L → ℤ, c ≠ 0 ∧ modest c ∧ P.zeros c (L^37) (L^9) := by
+  obtain ⟨i,hi⟩ := P.ne
+  let base (r : Pad L) (p : Grid L) :=
+    (P.w r.1.val r.2.1.val p:ℂ)*((P.den r.2.2.val:ℂ)*(exp (r.2.2.val*P.mu p):ℂ))
+  have row (r : Pad L) (p : Grid L) :
+      Acts P.e (base r p) (exp (20*(L:ℝ)^40)) := by
+    have hh := P.entry p (a:=r.1.val) (b:=r.2.1.val) (n:=r.2.2.val) (S:=L^9)
+      (by have := r.1.isLt;have := r.2.1.isLt;omega) le_rfl (by have := r.2.2.isLt;omega)
+    rw [Nat.cast_pow,show 20*(L:ℝ)^9*L^31 = 20*(L:ℝ)^40 by ring] at hh
+    exact hh
+  choose v hv he using fun r p => row r p i
+  obtain ⟨c,hc,hcz,hcb⟩ := kernel (fun q : Pad L × Fin P.N => fun p => v q.1 p q.2)
+    P.dimensions (r:=exp (20*(L:ℝ)^40)) (one_le_exp_iff.mpr (by positivity))
+    (fun q p => hv q.1 p q.2)
+  refine ⟨c,hc,fun p => (hcb p).trans ?_,?_⟩
+  · have hh : 4 ≤ exp L := by linarith [P.size,Real.add_one_le_exp (L:ℝ)]
+    refine (mul_le_mul_of_nonneg_right (mul_le_mul hh P.card (by positivity)
+      (exp_pos _).le) (exp_pos _).le).trans ?_
+    rw [← exp_add,← exp_add,exp_le_exp]
+    have hn : (L:ℝ) ≤ L^40 := by simpa using P.powerUp (show 1 ≤ 40 by decide)
+    linarith [P.posL]
+  intro a b n hab hn
+  let r : Pad L := (⟨a,by omega⟩,⟨b,by omega⟩,⟨n,hn⟩)
+  have hz : ∑ p, (c p:ℂ)*base r p = 0 := by
+    apply mul_right_cancel₀ hi
+    rw [sum_mul,zero_mul]
+    simp only [mul_assoc,he,mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
+    intro k _
+    have h : ∑ p, (v r p k:ℂ)*(c p:ℂ) = 0 := by exact_mod_cast hcz (r,k)
+    simp_rw [← mul_assoc,mul_comm (c _ : ℂ) (v _ _ _ : ℂ)]
+    rw [← sum_mul,h,zero_mul]
+  apply mul_left_cancel₀ (P.den_pos n).ne'
+  rw [mul_zero]
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_zero,← hz,value,mul_sum]
+  push_cast
+  apply sum_congr rfl
+  intro p _
+  dsimp only [base,r]
+  push_cast
+  ring
+
+end D18.Baker.Problem
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Problem
+open Real Finset
+
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+def projected (p : Grid L) : ℝ := l₁*P.u p + l₂*P.v p
+
+/-- All moments using the projected frequencies vanish by the two integer indices. -/
+theorem projected_zero {c : Grid L → ℤ} {T S a b k n : ℕ}
+    (hz : P.zeros c T S) (hn : n < S) (hd : a+b+k ≤ T) :
+    (∑ p, (c p:ℝ)*(P.w a b p:ℝ)*(P.projected p)^k * exp (n*P.mu p)) = 0 := by
+  induction k generalizing a b with
+  | zero => simpa only [pow_zero,mul_one] using hz a b n (by omega) hn
+  | succ k ih =>
+    have ha := ih (a:=a+1) (b:=b) (by omega)
+    have hb := ih (a:=a) (b:=b+1) (by omega)
+    calc
+      _ = l₁*(∑ p, (c p:ℝ)*(P.w (a+1) b p:ℝ)*(P.projected p)^k * exp (n*P.mu p)) +
+          l₂*(∑ p, (c p:ℝ)*(P.w a (b+1) p:ℝ)*(P.projected p)^k * exp (n*P.mu p)) := by
+        rw [mul_sum,mul_sum,← sum_add_distrib]
+        refine sum_congr rfl fun p _ => ?_
+        simp only [w,Int.cast_mul,Int.cast_pow,pow_succ,projected]
+        ring
+      _ = 0 := by rw [ha,hb]; ring
+
+private theorem perturb {x y A : ℝ} (hA : 1 ≤ A) (hx : |x| ≤ A) (hy : |y| ≤ A) (k : ℕ) :
+    |x^k-y^k| ≤ (2*A)^k * |x-y| := by
+  have ha : 0 ≤ A := by linarith
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show x^(k+1)-y^(k+1) = x^k*(x-y)+(x^k-y^k)*y by ring]
+    apply (abs_add_le _ _).trans
+    rw [abs_mul, abs_mul, abs_pow]
+    have hb := pow_le_pow_left₀ (abs_nonneg x) (hx.trans (by linarith : A ≤ 2*A)) k
+    apply (add_le_add (mul_le_mul_of_nonneg_right hb (abs_nonneg _))
+      (mul_le_mul ih hy (abs_nonneg _) (by positivity))).trans
+    rw [pow_succ]
+    linarith only [le_mul_of_one_le_right (show 0 ≤ (2*A)^k * |x-y| by positivity) hA]
+
+theorem freq_error (hΛ : |P.Λ| ≤ exp (-(L:ℝ)^600)) (p : Grid L)
+    {k : ℕ} (hk : k < L^36) :
+    |P.mu p^k-P.projected p^k| ≤ exp (-2*(L:ℝ)^599) := by
+  have hL := P.oneL
+  have h₂ : 2 ≤ exp L := by linarith [Real.add_one_le_exp (L:ℝ)]
+  have he : |P.mu p - P.projected p| ≤ exp L * exp (-(L:ℝ)^600) := by
+    have H : P.mu p - P.projected p = -((p.2.2.val:ℝ)*P.Λ) := by
+      unfold mu projected u v Λ; push_cast; ring
+    rw [H,abs_neg,abs_mul,abs_of_nonneg (Nat.cast_nonneg _)]
+    exact mul_le_mul ((coord _).trans (P.grow (by decide))) hΛ (abs_nonneg _) (exp_pos _).le
+  have hx := (P.freq p).trans (P.grow (by decide))
+  have hy : |P.projected p| ≤ 2*exp L := by
+    have h' : exp L * exp (-(L:ℝ)^600) ≤ exp L := mul_le_of_le_one_right (exp_pos _).le
+      (exp_le_one_iff.mpr (by simp))
+    have h := abs_sub (P.mu p) (P.mu p-P.projected p)
+    rw [sub_sub_cancel] at h
+    linarith only [h,he,h',hx]
+  have h₃ : 2*(2*exp L) ≤ exp (3*L) := by
+    rw [show 3*(L:ℝ) = L+(L:ℝ)+L by ring,exp_add,exp_add]
+    nlinarith only [mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (by norm_num) h₂ 2) (exp_pos L).le]
+  have h := perturb (by linarith : 1 ≤ 2*exp L) (hx.trans (by linarith)) hy k
+  apply h.trans
+  apply (mul_le_mul (pow_le_pow_left₀ (by positivity) h₃ k) he (abs_nonneg _) (by positivity)).trans
+  rw [← exp_nat_mul, ← exp_add, ← exp_add, exp_le_exp]
+  have hk₁ : (k:ℝ) ≤ (L:ℝ)^36 := by exact_mod_cast hk.le
+  linarith only [mul_le_mul_of_nonneg_right hk₁ (by positivity : 0 ≤ (L:ℝ)),
+    (show (10000:ℝ)*L^599 ≤ L^600 from P.step),
+    pow_le_pow_right₀ hL (show 37 ≤ 599 by decide),
+    le_self_pow₀ hL (by decide : (599:ℕ) ≠ 0),pow_nonneg P.posL.le 599]
+
+end D18.Baker.Problem
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Problem
+open Real Finset
+
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+theorem weight_mass {c : Grid L → ℤ} (hc : ∀ p, |(c p:ℝ)| ≤ exp (25*(L:ℝ)^40))
+    {a b : ℕ} (ht : a+b ≤ 2*L^37) :
+    ∑ p, |(c p:ℝ)*(P.w a b p:ℝ)| ≤ exp (30*(L:ℝ)^40) := by
+  apply le_trans (sum_le_sum (g:=fun _ => exp (25*(L:ℝ)^40) * exp ((L:ℝ)^39))
+    (fun p _ => by
+      rw [abs_mul]
+      exact mul_le_mul (hc p) (P.wt a b p ht) (abs_nonneg _) (exp_pos _).le))
+  rw [sum_const,nsmul_eq_mul,card_univ]
+  apply (mul_le_mul_of_nonneg_right P.card (by positivity)).trans
+  rw [← exp_add,← exp_add,exp_le_exp]
+  linarith only [pow_le_pow_right₀ P.oneL (show 39 ≤ 40 by decide),
+    le_self_pow₀ P.oneL (by decide : (40:ℕ) ≠ 0),pow_nonneg P.posL.le 40]
+
+theorem derivatives {c : Grid L → ℤ} (hc : ∀ p, |(c p:ℝ)| ≤ exp (25*(L:ℝ)^40))
+    (hΛ : |P.Λ| ≤ exp (-(L:ℝ)^600)) {a b S T : ℕ} (ht : T ≤ 2*L^37)
+    (hs' : S ≤ L^90) (hder : a+b+L^36 ≤ T) (hz : P.zeros c T S) :
+    ∀ n : ℕ, n < S → ∀ k : ℕ, k < L^36 →
+      |∑ p, (c p:ℝ)*(P.w a b p:ℝ)*(P.mu p)^k * exp (n*P.mu p)| ≤ exp (-(L:ℝ)^599) := by
+  intro n hn k hk
+  have he (p : Grid L) : exp (n*P.mu p) ≤ exp ((L:ℝ)^122) := by
+    have hn' : (n:ℝ) ≤ (L:ℝ)^90 := by exact_mod_cast hn.le.trans hs'
+    apply exp_le_exp.mpr
+    rw [show (L:ℝ)^122 = (L:ℝ)^90 * (L:ℝ)^32 by ring]
+    exact (mul_le_mul_of_nonneg_left (le_abs_self (P.mu p)) (Nat.cast_nonneg _)).trans
+      (mul_le_mul hn' (P.freq p) (abs_nonneg _) (by positivity))
+  have hs := P.projected_zero hz hn (a:=a) (b:=b) (k:=k) (by omega)
+  rw [← sub_zero (∑ p, (c p:ℝ)*(P.w a b p:ℝ)*(P.mu p)^k * exp (n*P.mu p)), ← hs,
+    ← sum_sub_distrib]
+  apply (abs_sum_le_sum_abs _ _).trans
+  have hm := P.weight_mass hc (a:=a) (b:=b) (by omega)
+  refine le_trans (b:= (∑ p, |(c p:ℝ)*(P.w a b p:ℝ)|) *
+    (exp (-2*(L:ℝ)^599) * exp ((L:ℝ)^122))) ?_ ?_
+  · rw [sum_mul]
+    refine sum_le_sum fun p _ => ?_
+    rw [← sub_mul,← mul_sub,abs_mul,abs_mul,abs_of_pos (exp_pos _),mul_assoc]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul (P.freq_error hΛ p hk)
+      (he p) (exp_pos _).le (exp_pos _).le) (abs_nonneg _)
+  · apply (mul_le_mul_of_nonneg_right hm (by positivity)).trans
+    rw [← exp_add,← exp_add,exp_le_exp]
+    linarith only [pow_le_pow_right₀ P.oneL (show 40 ≤ 598 by decide),
+      pow_le_pow_right₀ P.oneL (show 122 ≤ 598 by decide),
+      (show (10000:ℝ)*L^598 ≤ L^599 from P.step),pow_nonneg P.posL.le 598]
+
+end D18.Baker.Problem
+end
+
+end
+
+section
+
+/-! A dual Hermite estimate for finite exponential sums. The integral operator
+removes one prescribed derivative and contracts an exponentially weighted bound. -/
+noncomputable section
+namespace D18.Baker.Analytic
+open Real MeasureTheory
+
+def E (a k : ℕ) : C(ℝ,ℝ) := ⟨fun x => x^k * exp (a*x),by fun_prop⟩
+
+private theorem cont_prim (f : ℝ → ℝ) (hf : Continuous f) :
+    Continuous (fun x => ∫ t in (0:ℝ)..x, f t) := by
+  apply continuous_iff_continuousAt.mpr
+  intro x
+  exact (intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable 0 x)
+    (hf.stronglyMeasurableAtFilter _ _) hf.continuousAt).continuousAt
+
+def T (m n : ℕ) : C(ℝ,ℝ) →ₗ[ℝ] C(ℝ,ℝ) where
+  toFun f := ⟨fun x => ((m:ℝ)-n) * exp (n*x) * ∫ t in (0:ℝ)..x, exp (-(n:ℝ)*t) * f t,
+    (by fun_prop : Continuous (fun x : ℝ => ((m:ℝ)-n)*exp (n*x))).mul
+      (cont_prim _ (by fun_prop))⟩
+  map_add' f g := by
+    ext x
+    simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply,mul_add]
+    rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous (fun t : ℝ => exp (-(n:ℝ)*t)*f t)).intervalIntegrable _ _)
+      ((by fun_prop : Continuous (fun t : ℝ => exp (-(n:ℝ)*t)*g t)).intervalIntegrable _ _)]
+    ring
+  map_smul' c f := by
+    ext x
+    simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, RingHom.id_apply, smul_eq_mul]
+    simp_rw [mul_left_comm (exp (_ * _)) c]
+    rw [intervalIntegral.integral_const_mul]
+    ring
+
+theorem ae (a : ℝ) (x : ℝ) :
+    HasDerivAt (fun t : ℝ => exp (a*t)) (a * exp (a*x)) x := by
+  simpa only [mul_one,mul_comm] using ((hasDerivAt_id' x).const_mul a).exp
+
+theorem T_deriv (m n : ℕ) (f g : C(ℝ,ℝ))
+    (hf : ∀ t, HasDerivAt (fun x => exp (-(n:ℝ)*x) * f x) (exp (-(n:ℝ)*t) * g t) t) :
+    T m n g = ((m:ℝ)-n) • (f - f 0 • E n 0) := by
+  ext x
+  have hc : Continuous (fun t => exp (-(n:ℝ)*t) * g t) := by fun_prop
+  have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => hf t) (hc.intervalIntegrable 0 x)
+  change ((m:ℝ)-n) * exp (n*x) * (∫ t in (0:ℝ)..x, exp (-(n:ℝ)*t) * g t) =
+    ((m:ℝ)-n) * (f x - f 0 * (x^0 * exp (n*x)))
+  rw [hi,neg_mul,exp_neg,mul_zero,exp_zero]
+  have h := exp_pos ((n:ℝ)*x)
+  field_simp
+  ring
+
+theorem T_zero (m n a : ℕ) :
+    ((a:ℝ)-n) • T m n (E a 0) = ((m:ℝ)-n) • (E a 0 - E n 0) := by
+  have h := T_deriv m n (E a 0) (((a:ℝ)-n) • E a 0) (fun t => by
+    simp only [E,ContinuousMap.coe_mk,ContinuousMap.smul_apply, smul_eq_mul,pow_zero,one_mul]
+    convert (ae (-(n:ℝ)) t).mul (ae (a:ℝ) t) using 1
+    ring)
+  simpa only [map_smul,show E a 0 0=1 by simp [E],one_smul] using h
+
+theorem T_succ (m n a k : ℕ) :
+    ((a:ℝ)-n) • T m n (E a (k+1)) + ((k:ℝ)+1) • T m n (E a k) =
+        ((m:ℝ)-n) • E a (k+1) := by
+  have h := T_deriv m n (E a (k+1)) (((a:ℝ)-n) • E a (k+1) + ((k:ℝ)+1) • E a k) (fun t => by
+    simp only [E,ContinuousMap.coe_mk,ContinuousMap.add_apply,ContinuousMap.smul_apply, smul_eq_mul]
+    convert (ae (-(n:ℝ)) t).mul (((hasDerivAt_id' t).pow (k+1)).mul (ae (a:ℝ) t)) using 1
+    rw [Nat.add_sub_cancel]
+    push_cast
+    ring)
+  simpa only [map_smul,map_add,show E a (k+1) 0=0 by simp [E],zero_smul,sub_zero] using h
+
+end D18.Baker.Analytic
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Analytic
+open Real MeasureTheory
+
+private theorem cmp {f g G : ℝ → ℝ} {a b u : ℝ}
+    (hu : 0 ≤ u) (hab : a ≤ b) (hf : Continuous f) (hg : Continuous g)
+    (hG : ∀ t, HasDerivAt G (g t) t)
+    (h : ∀ t ∈ Set.Icc a b, u*|f t| ≤ g t) :
+    u*|∫ t in a..b, f t| ≤ G b - G a := by
+  have hn := intervalIntegral.norm_integral_le_integral_norm (f:=f) (μ:=volume) hab
+  simp only [Real.norm_eq_abs] at hn
+  apply (mul_le_mul_of_nonneg_left hn hu).trans
+  rw [← intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hG x) (hg.intervalIntegrable a b)]
+  exact intervalIntegral.integral_mono_on hab
+    ((continuous_const.mul hf.abs).intervalIntegrable _ _) (hg.intervalIntegrable _ _) h
+
+def InBall (S : ℕ) (f : C(ℝ,ℝ)) : Prop := ∀ t, |f t| ≤ exp (40*S*|t|)
+
+theorem shrink {S m n : ℕ} (hm : S ≤ m) (hm' : m ≤ 2*S) (hn : n < S)
+    {f : C(ℝ,ℝ)} (hf : InBall S f) : InBall S (exp 2 • T m n f) := by
+  have hp : (n:ℝ) < S := by exact_mod_cast hn
+  have hm₁ : (S:ℝ) ≤ m := by exact_mod_cast hm
+  have hm₂ : (m:ℝ) ≤ 2*S := by exact_mod_cast hm'
+  have hb : exp 2 ≤ 16 := by
+    have hh := Real.add_one_le_exp (-(1:ℝ)/2)
+    have h : (1:ℝ)/2 ≤ exp (-1/2) := by linarith
+    have h' := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 1/2) h 4
+    rw [← exp_nat_mul,show ((4:ℕ):ℝ)*(-1/2) = -2 by norm_num,exp_neg] at h'
+    rw [le_inv_comm₀ (by positivity) (by positivity)] at h'
+    norm_num at h'
+    exact h'
+  let u := exp 2 * ((m:ℝ)-n)
+  have hu : 0 ≤ u := mul_nonneg (exp_pos _).le (by linarith)
+  have hU : u ≤ 32*S := by
+    apply (mul_le_mul_of_nonneg_right hb (show (0:ℝ) ≤ m-n by linarith)).trans
+    linarith
+  let g := fun t => exp (-(n:ℝ)*t) * f t
+  have hg : Continuous g := by unfold g; fun_prop
+  intro x
+  change |exp 2 * (((m:ℝ)-n) * exp (n*x) * (∫ t in (0:ℝ)..x, g t))| ≤ _
+  rw [← mul_assoc,← mul_assoc,mul_right_comm _ (exp _),abs_mul,abs_mul,abs_of_nonneg hu,
+    abs_of_pos (exp_pos _)]
+  rw [← le_div_iff₀ (exp_pos _), ← exp_sub]
+  rcases le_total 0 x with hx|hx
+  · let r := 40*(S:ℝ)-n
+    have hr : u ≤ r := by dsimp [r]; linarith
+    have h := cmp (f:=g) (a:=0) (b:=x) hu hx hg (g:=fun t => r*exp (r*t))
+      (by fun_prop) (Analytic.ae r) (by
+        intro t ht
+        have htf := hf t
+        rw [abs_of_nonneg ht.1] at htf
+        dsimp only [g]
+        rw [abs_mul,abs_of_pos (exp_pos _)]
+        have he : exp (-(n:ℝ)*t) * exp (40*S*t) = exp (r*t) := by
+          rw [← exp_add]; congr 1; dsimp [r]; ring
+        apply (mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left htf (exp_pos _).le) hu).trans
+        rw [he]
+        exact mul_le_mul_of_nonneg_right hr (exp_pos _).le)
+    rw [abs_of_nonneg hx,← sub_mul]
+    exact h.trans (sub_le_self _ (exp_pos _).le)
+  · let r := -40*(S:ℝ)-n
+    have hr : u ≤ -r := by dsimp [r]; linarith
+    have h := cmp (f:=g) (a:=x) (b:=0) hu hx hg (g:=fun t => -r*exp (r*t))
+      (G:=fun t => -exp (r*t)) (by fun_prop)
+      (fun t => by simpa only [neg_mul] using (Analytic.ae r t).neg) (by
+        intro t ht
+        have htf := hf t
+        rw [abs_of_nonpos ht.2] at htf
+        dsimp only [g]
+        rw [abs_mul,abs_of_pos (exp_pos _)]
+        have he : exp (-(n:ℝ)*t) * exp (40*S*(-t)) = exp (r*t) := by
+          rw [← exp_add]; congr 1; dsimp [r]; ring
+        apply (mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left htf (exp_pos _).le) hu).trans
+        rw [he]
+        exact mul_le_mul_of_nonneg_right hr (exp_pos _).le)
+    rw [intervalIntegral.integral_symm,abs_neg,abs_of_nonpos hx,
+      show 40*(S:ℝ)*(-x)-n*x=r*x by dsimp [r]; ring]
+    exact h.trans (by dsimp only; linarith only [exp_pos (r*0)])
+
+end D18.Baker.Analytic
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Analytic
+open Real
+
+abbrev Test := C(ℝ,ℝ) →ₗ[ℝ] ℝ
+
+private theorem abs_of_prod {x y z : ℝ} (hx : 1 ≤ |x|) (h : x*y = z) : |y| ≤ |z| := by
+  rw [← h,abs_mul]
+  exact le_mul_of_one_le_left (abs_nonneg _) hx
+
+private theorem spaced {a n : ℕ} (h : a ≠ n) : 1 ≤ |(a:ℝ)-n| := by
+  rcases Nat.lt_or_gt_of_ne h with h|h
+  · have hh : (a:ℝ)+1 ≤ n := by exact_mod_cast h
+    linarith only [hh,neg_le_abs ((a:ℝ)-n)]
+  · have hh : (n:ℝ)+1 ≤ a := by exact_mod_cast h
+    linarith only [hh,le_abs_self ((a:ℝ)-n)]
+
+theorem off (L : Test) {a n m k : ℕ} {A δ : ℝ} (ha : a ≠ n)
+    (hu : 2*|(m:ℝ)-n| ≤ A) (hv : 2*(k:ℝ) ≤ A) (hA : 1 ≤ A)
+    (hd : 0 ≤ δ) (hn : |L (E n 0)| ≤ δ) (h : ∀ j ≤ k, |L (E a j)| ≤ δ) :
+    |L (T m n (E a k))| ≤ δ * A^(k+1) := by
+  induction k with
+  | zero =>
+    have he := congrArg L (T_zero m n a)
+    simp only [map_smul,map_sub,smul_eq_mul] at he
+    apply (abs_of_prod (spaced ha) he).trans
+    rw [abs_mul,pow_one]
+    have hδ := (abs_sub _ _).trans (add_le_add (h 0 le_rfl) hn)
+    apply (mul_le_mul_of_nonneg_left hδ (abs_nonneg _)).trans
+    nlinarith only [mul_le_mul_of_nonneg_left hu hd]
+  | succ k ih =>
+    have he := congrArg L (T_succ m n a k)
+    simp only [map_add,map_smul,smul_eq_mul] at he
+    apply (abs_of_prod (spaced ha) (eq_sub_of_add_eq he)).trans
+    apply (abs_sub _ _).trans
+    rw [abs_mul,abs_mul,abs_of_nonneg (by positivity : 0 ≤ (k:ℝ)+1)]
+    rw [Nat.cast_succ] at hv
+    have ih' := ih (by linarith) (fun j hj => h j (by omega))
+    have hj : δ ≤ δ * A^(k+1) := le_mul_of_one_le_right hd (one_le_pow₀ hA)
+    apply (add_le_add (mul_le_mul_of_nonneg_left ((h _ le_rfl).trans hj) (abs_nonneg _))
+      (mul_le_mul_of_nonneg_left ih' (by positivity))).trans
+    rw [← add_mul,pow_succ _ (k+1), ← mul_assoc δ, mul_comm _ (δ * A^(k+1))]
+    exact mul_le_mul_of_nonneg_left (by linarith only [hu,hv]) (by positivity)
+
+theorem diag (L : Test) {n m k : ℕ} {A δ : ℝ} (hu : 2*|(m:ℝ)-n| ≤ A)
+    (h : |L (E n (k+1))| ≤ δ) :
+    |L (T m n (E n k))| ≤ δ * A := by
+  have he := congrArg L (T_succ m n n k)
+  simp only [sub_self,zero_smul,zero_add,map_smul,smul_eq_mul] at he
+  apply (abs_of_prod (by rw [abs_of_nonneg (by positivity)]; linarith) he).trans
+  rw [abs_mul,mul_comm δ]
+  exact mul_le_mul (by linarith only [hu,abs_nonneg ((m:ℝ)-n)]) h (abs_nonneg _) (by linarith only [hu,abs_nonneg ((m:ℝ)-n)])
+
+theorem at_target (L : Test) {n m : ℕ} (hn : n < m) :
+    L (E m 0) = L (T m n (E m 0)) + L (E n 0) := by
+  have he := congrArg L (T_zero m n m)
+  simp only [map_smul,map_sub,smul_eq_mul] at he
+  have h : (0:ℝ) < m-n := sub_pos.mpr (by exact_mod_cast hn)
+  linarith only [mul_left_cancel₀ h.ne' he]
+
+end D18.Baker.Analytic
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Analytic
+open Real
+
+variable {S h m : ℕ} {A : ℝ} {ν : Fin S → ℕ} {L : Test} {W δ : ℝ}
+
+def dropAt (ν : Fin S → ℕ) (n i : Fin S) := if i=n then ν i - 1 else ν i
+
+theorem dropAt_sum (n : Fin S) (hn : 0 < ν n) :
+    (∑ i, dropAt ν n i) + 1 = ∑ i, ν i := by
+  have he (i : Fin S) : ν i = dropAt ν n i + if i=n then 1 else 0 := by
+    unfold dropAt
+    by_cases h : i=n
+    · subst i; simp; omega
+    · simp [h]
+  calc
+    _ = ∑ i, (dropAt ν n i + if i=n then 1 else 0) := by
+      rw [Finset.sum_add_distrib]; simp
+    _ = _ := Finset.sum_congr rfl fun i _ => (he i).symm
+
+theorem dropAt_le (n i : Fin S) : dropAt ν n i ≤ ν i := by
+  unfold dropAt
+  split <;> omega
+
+theorem step (hu : ∀ n : Fin S, 2*|(m:ℝ)-n.val| ≤ A) (hv : 2*(h:ℝ) ≤ A)
+    (hA : 1 ≤ A) (hd : 0 ≤ δ) (hν : ∀ i, ν i ≤ h)
+    (hz : ∀ i : Fin S, ∀ k < ν i, |L (E i k)| ≤ δ) (n : Fin S) (hn : 0 < ν n) :
+    ∀ i : Fin S, ∀ k < dropAt ν n i, |(L.comp (T m n)) (E i k)| ≤ δ * A^h := by
+  intro i k hk
+  have hk' := hk.trans_le (dropAt_le n i)
+  have hh := hk'.trans_le (hν i)
+  rw [LinearMap.comp_apply]
+  by_cases he : i=n
+  · subst i
+    have hh' : k+1 < ν n := by simp only [dropAt,if_true] at hk; omega
+    apply (diag L (hu n) (hz n _ hh')).trans
+    apply mul_le_mul_of_nonneg_left _ hd
+    exact le_self_pow₀ hA (by omega)
+  · apply (off L (Fin.val_ne_of_ne he) (hu n) (k:=k) (by
+      have hh₀ : (k:ℝ) ≤ h := by exact_mod_cast hh.le
+      linarith) hA hd (hz n 0 hn) (fun j hj => hz i j (hj.trans_lt hk'))).trans
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hA hh) hd
+
+theorem reduction (hm : S ≤ m) (hm' : m ≤ 2*S)
+    (hu : ∀ n : Fin S, 2*|(m:ℝ)-n.val| ≤ A) (hv : 2*(h:ℝ) ≤ A)
+    (hA : 1 ≤ A) (hd : 0 ≤ δ) (hν : ∀ i, ν i ≤ h)
+    (hb : ∀ f, InBall S f → |L f| ≤ W)
+    (hz : ∀ i : Fin S, ∀ k < ν i, |L (E i k)| ≤ δ)
+    (d : ℕ) (hdn : ∑ i, ν i = d) :
+    |L (E m 0)| ≤ W * exp (-2*d) + δ * (A^h+1)^d := by
+  induction d generalizing ν L W δ with
+  | zero =>
+    simp only [Nat.cast_zero,mul_zero,exp_zero,pow_zero,mul_one]
+    apply le_add_of_le_of_nonneg _ hd
+    apply hb
+    intro t
+    simp only [E,ContinuousMap.coe_mk,pow_zero,one_mul,abs_of_pos (exp_pos _),exp_le_exp]
+    have hm₂ : (m:ℝ) ≤ 2*S := by exact_mod_cast hm'
+    exact (mul_le_mul_of_nonneg_left (le_abs_self t) (Nat.cast_nonneg _)).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _))
+  | succ d ih =>
+    obtain ⟨n,hn⟩ : ∃ n, 0 < ν n := by
+      by_contra! h
+      have he : ∀ i, ν i = 0 := fun i => Nat.eq_zero_of_le_zero (h i)
+      simp [he] at hdn
+    have hd' : ∑ i, dropAt ν n i = d := by
+      have he := dropAt_sum n hn
+      omega
+    have hb' : ∀ f, InBall S f → |(L.comp (T m n)) f| ≤ W * exp (-2) := by
+      intro f hf
+      have he := hb _ (shrink hm hm' n.isLt hf)
+      rw [map_smul,smul_eq_mul,abs_mul,abs_of_pos (exp_pos _)] at he
+      rw [exp_neg,← div_eq_mul_inv,le_div_iff₀ (exp_pos _),mul_comm]
+      exact he
+    have hi := ih (mul_nonneg hd (pow_nonneg (by linarith : 0 ≤ A) _))
+      (fun i => (dropAt_le n i).trans (hν i)) hb' (step hu hv hA hd hν hz n hn) hd'
+    rw [at_target L (n.isLt.trans_le hm)]
+    apply (abs_add_le _ _).trans
+    apply (add_le_add hi (hz n 0 hn)).trans
+    rw [Nat.cast_succ,show (-2:ℝ)*(d+1) = -2 + (-2*d) by ring,exp_add,pow_succ]
+    have h₁ : 1 ≤ (A^h+1)^d := one_le_pow₀ (by linarith only [one_le_pow₀ hA (n:=h)])
+    linarith only [le_mul_of_one_le_right hd h₁]
+
+end D18.Baker.Analytic
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker
+open Real Analytic
+
+private theorem scale_cost {d h : ℕ} (hh : 1 ≤ h) (hd : h ≤ d) :
+    (((4:ℝ)*d)^h+1)^d ≤ exp ((100*(d:ℝ))^4) := by
+  have hd' : 1 ≤ (d:ℝ) := by exact_mod_cast hh.trans hd
+  have hh' : (h:ℝ) ≤ d := by exact_mod_cast hd
+  have h₁ : 1 ≤ (4:ℝ)*d := by linarith
+  have he : ((4:ℝ)*d)^h + 1 ≤ exp (1 + h*(4*d)) := by
+    rw [exp_add,exp_nat_mul]
+    apply (show ((4:ℝ)*d)^h + 1 ≤ 2*(4*d)^h by
+      linarith only [one_le_pow₀ (n:=h) h₁]).trans
+    apply mul_le_mul _ _ (by positivity) (exp_pos _).le
+    · linarith only [Real.add_one_le_exp 1]
+    · exact pow_le_pow_left₀ (by positivity)
+        (by linarith only [Real.add_one_le_exp (4*(d:ℝ))]) _
+  apply (pow_le_pow_left₀ (by positivity) he d).trans
+  rw [← exp_nat_mul,exp_le_exp]
+  have h₃ : (d:ℝ)^3 ≤ (d:ℝ)^4 := pow_le_pow_right₀ hd' (by decide)
+  have h₄ : (d:ℝ) ≤ (d:ℝ)^4 := le_self_pow₀ hd' (by decide)
+  linarith only [h₃,h₄,mul_le_mul_of_nonneg_right hh' (sq_nonneg (d:ℝ)),Nat.cast_nonneg (α:=ℝ) d]
+
+/-- Extrapolate a real exponential sum from small derivatives at consecutive
+integer arguments. No separation or nonvanishing of the frequencies is assumed. -/
+theorem extrapolate {ι : Type*} [Fintype ι] (μ w : ι → ℝ) (S h m : ℕ) (D W δ : ℝ)
+    (hs : 1 ≤ S) (hh : 1 ≤ h) (hm : S ≤ m) (hm' : m ≤ 2*S)
+    (hD : 1 ≤ D) (hsize : 100*D ≤ h) (hw : ∑ i, |w i| ≤ W)
+    (hμ : ∀ i, |μ i| ≤ D) (hδ : 0 ≤ δ)
+    (hz : ∀ n : ℕ, n < S → ∀ k : ℕ, k < h →
+      |∑ i, w i * μ i ^ k * exp (n * μ i)| ≤ δ) :
+    |∑ i, w i * exp (m * μ i)| ≤ W * exp (- (S:ℝ) * h) + δ * exp ((100 * (S:ℝ) * h)^4) := by
+  let L : Test := {
+    toFun := fun f => ∑ i, w i * f (μ i)
+    map_add' := by intros; simp only [ContinuousMap.add_apply,mul_add,Finset.sum_add_distrib]
+    map_smul' := by
+      intro c f
+      simp only [ContinuousMap.smul_apply, RingHom.id_apply,smul_eq_mul,Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ => mul_left_comm _ _ _
+  }
+  have hb (f) (hf : InBall S f) : |L f| ≤ W * exp (40*S*D) := by
+    apply (Finset.abs_sum_le_sum_abs _ _).trans
+    apply le_trans _ (mul_le_mul_of_nonneg_right hw (exp_pos (40*S*D)).le)
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left ((hf _).trans (exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_left (hμ i) (by positivity)))) (abs_nonneg _)
+  have hv (n : Fin S) (k : ℕ) (hk : k < h) : |L (E n k)| ≤ δ := by
+    simpa only [L,LinearMap.coe_mk,AddHom.coe_mk,E,ContinuousMap.coe_mk,mul_assoc]
+      using hz n n.isLt k hk
+  have hw' : 0 ≤ W := (Finset.sum_nonneg fun i _ => abs_nonneg (w i)).trans hw
+  have hd : h ≤ S*h := Nat.le_mul_of_pos_left h hs
+  have hs' : (S:ℝ) ≤ ↑(S*h) := by exact_mod_cast Nat.le_mul_of_pos_right S hh
+  have hd' : (h:ℝ) ≤ ↑(S*h) := by exact_mod_cast hd
+  have hh' : 1 ≤ (h:ℝ) := by exact_mod_cast hh
+  have hu (n : Fin S) : 2*|(m:ℝ)-n.val| ≤ 4*↑(S*h) := by
+    have hm₂ : (m:ℝ) ≤ 2*S := by exact_mod_cast hm'
+    rw [abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast n.isLt.le.trans hm))]
+    linarith only [hm₂,hs',Nat.cast_nonneg (α:=ℝ) n.val]
+  have he := Analytic.reduction (h:=h) (ν:=fun _ => h) hm hm' hu (by linarith)
+    (by linarith) hδ (fun _ => le_rfl) hb hv (S*h) (by simp)
+  have hz' : L (E m 0) = ∑ i, w i * exp (m * μ i) := by
+    simp [L,E]
+  rw [← hz']
+  apply he.trans
+  apply add_le_add
+  · rw [mul_assoc, ← exp_add]
+    apply mul_le_mul_of_nonneg_left _ hw'
+    rw [exp_le_exp,Nat.cast_mul]
+    linarith only [mul_le_mul_of_nonneg_left hsize (Nat.cast_nonneg (α:=ℝ) S),
+      mul_le_mul_of_nonneg_left hD (Nat.cast_nonneg (α:=ℝ) S),Nat.cast_nonneg (α:=ℝ) S]
+  · have hh₁ := scale_cost hh hd
+    rw [Nat.cast_mul,← mul_assoc (100:ℝ)] at hh₁
+    rw [Nat.cast_mul]
+    exact mul_le_mul_of_nonneg_left hh₁ hδ
+
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Problem
+open Real
+
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+include P in
+private theorem extrapolation_cost {S : ℕ} (hs : L^9 ≤ S) (hs' : S ≤ L^90) :
+    exp (30*(L:ℝ)^40) * exp (-(S:ℝ) * (L:ℝ)^36) +
+      exp (-(L:ℝ)^599) * exp ((100*(S:ℝ)*(L:ℝ)^36)^4) < exp (-(S*(L:ℝ)^34)) := by
+  have hb : (L:ℝ)^9 ≤ S := by exact_mod_cast hs
+  have hu : (S:ℝ) ≤ (L:ℝ)^90 := by exact_mod_cast hs'
+  have hv : (100*(S:ℝ)*(L:ℝ)^36)^4 ≤ (L:ℝ)^508 := by
+    have h₀ : (100:ℝ) ≤ L := by linarith only [P.size]
+    rw [show (L:ℝ)^508 = ((L:ℝ)*L^90*L^36)^4 by ring]
+    gcongr
+  rw [← exp_add,← exp_add]
+  let r := -(S*(L:ℝ)^34)
+  have he : 30*(L:ℝ)^40 + -(S:ℝ) * (L:ℝ)^36 ≤ r-2 := by
+    dsimp [r]
+    have h₁ : (L:ℝ)^34 ≤ (L:ℝ)^35 := pow_le_pow_right₀ P.oneL (by decide)
+    have h₂ : (10000:ℝ)*L^35 ≤ L^36 := P.step
+    have h₃ : (L:ℝ)^40 ≤ (L:ℝ)^44 := pow_le_pow_right₀ P.oneL (by decide)
+    linarith only [mul_le_mul_of_nonneg_right hb (pow_nonneg P.posL.le 35),
+      mul_le_mul_of_nonneg_left h₁ (Nat.cast_nonneg (α:=ℝ) S),
+      mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg (α:=ℝ) S),
+      h₃,one_le_pow₀ (n:=40) P.oneL]
+  have hf : -(L:ℝ)^599 + (100*(S:ℝ)*(L:ℝ)^36)^4 ≤ r-2 := by
+    dsimp [r]
+    linarith only [hv, mul_le_mul_of_nonneg_right hu (pow_nonneg P.posL.le 34),
+      pow_le_pow_right₀ P.oneL (show 124 ≤ 598 by decide),
+      pow_le_pow_right₀ P.oneL (show 508 ≤ 598 by decide),
+      (show (10000:ℝ)*L^598 ≤ L^599 from P.step),one_le_pow₀ (n:=598) P.oneL]
+  apply lt_of_le_of_lt (add_le_add (exp_le_exp.mpr he) (exp_le_exp.mpr hf))
+  change exp (r-2) + exp (r-2) < exp r
+  have h : (2:ℝ) < exp 2 := by linarith only [Real.add_one_le_exp 2]
+  rw [← two_mul,exp_sub, ← mul_div_assoc,div_lt_iff₀ (exp_pos _),mul_comm 2]
+  exact mul_lt_mul_of_pos_left h (exp_pos _)
+
+/-- Extrapolation through a doubling of the interval of integers, with
+loss of at most L^36 orders. -/
+theorem upper (c : Grid L → ℤ) (hc : ∀ p, |(c p:ℝ)| ≤ Real.exp (25*(L:ℝ)^40))
+    (hΛ : |P.Λ| ≤ Real.exp (-(L:ℝ)^600)) {a b n S T : ℕ} (ht : T ≤ 2*L^37)
+    (hs : L^9 ≤ S) (hs' : S ≤ L^90) (hn : S ≤ n) (hn' : n ≤ 2*S)
+    (hder : a+b+L^36 ≤ T) (hz : P.zeros c T S) :
+    |P.value c a b n| < Real.exp (-(S*(L:ℝ)^34)) := by
+  have hL : 1 ≤ L := by exact_mod_cast P.oneL
+  have hsize : 100*(L:ℝ)^32 ≤ ↑(L^36) := by
+    rw [Nat.cast_pow]
+    linarith only [(show (10000:ℝ)*L^32 ≤ L^33 from P.step),
+      pow_le_pow_right₀ P.oneL (show 33 ≤ 36 by decide),pow_nonneg P.posL.le 32]
+  have he := extrapolate P.mu (fun p => (c p:ℝ)*(P.w a b p:ℝ)) S (L^36) n
+    ((L:ℝ)^32) (exp (30*(L:ℝ)^40)) (exp (-(L:ℝ)^599))
+    ((one_le_pow₀ hL).trans hs) (one_le_pow₀ hL) hn hn'
+    (one_le_pow₀ P.oneL) hsize (P.weight_mass hc (by omega)) P.freq (exp_pos _).le
+    (P.derivatives hc hΛ ht hs' hder hz)
+  rw [Nat.cast_pow] at he
+  exact he.trans_lt (P.extrapolation_cost hs hs')
+
+end D18.Baker.Problem
+end
+
+end
+
+section
+
+/-! Terminal interpolation for the exponential-polynomial argument. -/
+noncomputable section
+namespace D18.Baker
+open Finset
+
+namespace Interp
+variable {B : Type} [Fintype B] {c u v z : B → ℝ} {k l : ℕ}
+
+def Moments (c u v z : B → ℝ) (k l : ℕ) : Prop :=
+  ∀ a b n : ℕ, a+b ≤ k → n ≤ l → ∑ p, c p * u p^a * v p^b * z p^n = 0
+
+lemma Moments.linear (h : Moments c u v z (k+1) l) (A B C : ℝ) :
+    Moments (fun p => c p * (A*u p + B*v p + C)) u v z k l := by
+  intro a b n hab hn
+  have ha := h (a+1) b n (by omega) hn
+  have hb := h a (b+1) n (by omega) hn
+  have hc := h a b n (by omega) hn
+  calc
+    _ = A * ∑ p, c p * u p^(a+1) * v p^b * z p^n +
+        B * (∑ p, c p * u p^a * v p^(b+1) * z p^n) +
+        C * (∑ p, c p * u p^a * v p^b * z p^n) := by
+      rw [mul_sum,mul_sum,mul_sum,← sum_add_distrib,← sum_add_distrib]
+      exact sum_congr rfl fun p _ => by ring
+    _ = 0 := by rw [ha,hb,hc]; ring
+
+lemma Moments.shift (h : Moments c u v z k (l+1)) (Y : ℝ) :
+    Moments (fun p => c p * (z p-Y)) u v z k l := by
+  intro a b n hab hn
+  calc
+    _ = (∑ p, c p * u p^a * v p^b * z p^(n+1)) -
+        Y * (∑ p, c p * u p^a * v p^b * z p^n) := by
+      rw [mul_sum,← sum_sub_distrib]
+      exact sum_congr rfl fun p _ => by ring
+    _ = 0 := by rw [h a b (n+1) hab (by omega), h a b n hab (by omega)]; ring
+
+lemma Moments.peel {J : Type} (s : Finset J) (A B C : ℝ) (Y : J → ℝ)
+    (h : Moments c u v z (k+s.card) l) :
+    Moments (fun p => c p * ∏ j ∈ s, (A*u p + B*v p + C - Y j)) u v z k l := by
+  classical
+  induction s using Finset.induction_on generalizing k with
+  | empty => simpa using h
+  | @insert j s hj ih =>
+    rw [card_insert_of_not_mem hj,← Nat.add_assoc, Nat.add_right_comm] at h
+    convert (ih h).linear A B (C-Y j) using 1
+    funext p
+    rw [prod_insert hj]
+    ring
+
+lemma Moments.peelZ (s : Finset B) (h : Moments c u v z k (l+s.card)) :
+    Moments (fun p => c p * ∏ j ∈ s, (z p - z j)) u v z k l := by
+  classical
+  induction s using Finset.induction_on generalizing l with
+  | empty => simpa using h
+  | @insert j s hj ih =>
+    rw [card_insert_of_not_mem hj,← Nat.add_assoc, Nat.add_right_comm] at h
+    convert (ih h).shift (z j) using 1
+    funext p
+    rw [prod_insert hj]
+    ring
+
+def Lag {D : ℕ} (a : Fin D) (x : ℝ) : ℝ :=
+  ∏ j ∈ (univ.erase a), (x-(j.val:ℝ))
+
+theorem Lag.diag {D : ℕ} (a : Fin D) : Lag a a.val ≠ 0 := by
+  refine prod_ne_zero_iff.mpr (fun j hj => sub_ne_zero.mpr ?_)
+  intro h
+  have he : a.val = j.val := by exact_mod_cast h
+  exact (mem_erase.mp hj).1 (Fin.ext he.symm)
+
+theorem Lag.vanish {D : ℕ} {a b : Fin D} (h : b ≠ a) : Lag a b.val = 0 := by
+  exact prod_eq_zero (mem_erase.mpr ⟨h,mem_univ _⟩) (by simp)
+
+theorem Moments.cut {D : ℕ} (h : Moments c u v z (k+D) l)
+    (a : Fin D) (w : B → ℝ) (hw : ∃ A B C : ℝ, ∀ p, w p = A*u p+B*v p+C) :
+    Moments (fun p => c p * Lag a (w p)) u v z k l := by
+  obtain ⟨A,B,C,he⟩ := hw
+  change Moments (fun p => c p * ∏ j ∈ (univ.erase a), (w p - (j.val:ℝ))) u v z k l
+  simp only [he]
+  refine Moments.peel _ A B C (fun j : Fin D => (j.val:ℝ)) ?_
+  intro r s n h₁ h₂
+  exact h r s n (h₁.trans (Nat.add_le_add_left (by simp) _)) h₂
+
+end Interp
+
+open Interp
+
+/-- Separate the distinct positive frequencies first. Within one frequency,
+the three original indices are affine in the two projected indices as soon
+as the linear form is nonzero. Three univariate interpolation polynomials
+therefore isolate each term, even if several frequencies coincide. -/
+theorem terminal {D : ℕ} (i j l₁ l₂ l₃ : ℝ) (hne : i*l₁-j*l₂-l₃ ≠ 0)
+    (c : (Fin D × Fin D × Fin D) → ℝ)
+    (hz : ∀ a b n : ℕ, a+b ≤ 3*D → n < D^3 →
+      ∑ p, c p * ((p.1.val:ℝ)+i*p.2.2.val)^a * ((p.2.1.val:ℝ)-j*p.2.2.val)^b *
+        Real.exp (((p.1.val:ℝ)*l₁+p.2.1.val*l₂+p.2.2.val*l₃)*n) = 0) :
+    ∀ p, c p = 0 := by
+  classical
+  intro p
+  let I := Fin D × Fin D × Fin D
+  let u := fun q : I => (q.1.val:ℝ)+i*q.2.2.val
+  let v := fun q : I => (q.2.1.val:ℝ)-j*q.2.2.val
+  let μ := fun q : I => (q.1.val:ℝ)*l₁+q.2.1.val*l₂+q.2.2.val*l₃
+  let z := fun q => Real.exp (μ q)
+  let S := univ.filter (fun q => μ q ≠ μ p)
+  have hc : S.card < D^3 := by
+    have hh : S ⊂ (univ : Finset I) := by
+      exact ⟨subset_univ S, fun h => (mem_filter.mp (h (mem_univ p))).2 rfl⟩
+    simpa [I,pow_succ,mul_assoc] using card_lt_card hh
+  have hm : Moments c u v z (0+D+D+D) (0+S.card) := by
+    intro a b n hab hn
+    rw [zero_add] at hn
+    specialize hz a b n (by omega) (hn.trans_lt hc)
+    simp only [u,v,z,μ,← Real.exp_nat_mul,mul_comm (n : ℝ)]
+    exact hz
+  let Λ := i*l₁-j*l₂-l₃
+  let T := fun q => (u q*l₁+v q*l₂-μ p)/Λ
+  let R₁ := fun q => u q - i*T q
+  let S₁ := fun q => v q + j*T q
+  have ht (q : I) (h : μ q = μ p) : T q = (q.2.2.val:ℝ) := by
+    unfold T
+    rw [← h,div_eq_iff hne]
+    unfold u v μ
+    ring
+  have hr (q : I) (h : μ q = μ p) : R₁ q = (q.1.val:ℝ) := by
+    unfold R₁
+    rw [ht q h]
+    unfold u
+    ring
+  have hs (q : I) (h : μ q = μ p) : S₁ q = (q.2.1.val:ℝ) := by
+    unfold S₁
+    rw [ht q h]
+    unfold v
+    ring
+  have h₀ := hm.peelZ S
+  have h₁ := h₀.cut p.1 R₁ ⟨1-i*l₁/Λ,-i*l₂/Λ,i*μ p/Λ,
+    fun q => by unfold R₁ T; ring⟩
+  have h₂ := h₁.cut p.2.1 S₁ ⟨j*l₁/Λ,1+j*l₂/Λ,-j*μ p/Λ,
+    fun q => by unfold S₁ T; ring⟩
+  have h₃ := h₂.cut p.2.2 T ⟨l₁/Λ,l₂/Λ,-μ p/Λ,fun q => by unfold T; ring⟩
+  have hh := h₃ 0 0 0 (by decide) le_rfl
+  simp only [pow_zero,mul_one] at hh
+  rw [sum_eq_single p] at hh
+  · rw [hr p rfl,hs p rfl,ht p rfl] at hh
+    have hn : ∏ q ∈ S, (z p - z q) ≠ 0 := by
+      refine prod_ne_zero_iff.mpr (fun q hq => sub_ne_zero.mpr ?_)
+      exact fun he => (mem_filter.mp hq).2 (Real.exp_injective he.symm)
+    have h₄ := (mul_eq_zero.mp hh).resolve_right (Lag.diag _)
+    have h₅ := (mul_eq_zero.mp h₄).resolve_right (Lag.diag _)
+    have h₆ := (mul_eq_zero.mp h₅).resolve_right (Lag.diag _)
+    exact (mul_eq_zero.mp h₆).resolve_right hn
+  · intro q _ hq
+    by_cases h : μ q = μ p
+    · rw [hr q h,hs q h,ht q h]
+      by_cases h₁ : q.1 = p.1
+      · by_cases h₂ : q.2.1 = p.2.1
+        · have h₃ : q.2.2 ≠ p.2.2 := fun h₃ => hq (Prod.ext h₁ (Prod.ext h₂ h₃))
+          rw [Lag.vanish h₃,mul_zero]
+        · rw [Lag.vanish h₂,mul_zero,zero_mul]
+      · rw [Lag.vanish h₁,mul_zero,zero_mul,zero_mul]
+    · have hq' : ∏ x ∈ S, (z q-z x) = 0 :=
+        prod_eq_zero (mem_filter.mpr ⟨mem_univ q,h⟩) (by simp)
+      rw [hq',mul_zero,zero_mul,zero_mul,zero_mul]
+  · exact fun h => False.elim (h (mem_univ p))
+
+end D18.Baker
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.Problem
+open Real Finset
+variable {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : Problem L l₁ l₂ l₃)
+
+theorem propagate {c : Grid L → ℤ} (hc : modest c) (hΛ : |P.Λ| ≤ exp (-(L:ℝ)^600))
+    (h₀ : P.zeros c (L^37) (L^9)) (k : ℕ) (hk : k < L) :
+    P.zeros c ((L-k)*L^36) (min (2^k*L^9) (L^90)) := by
+  induction k with
+  | zero =>
+    rw [pow_zero,one_mul,Nat.sub_zero,show L*L^36 = L^37 by ring]
+    exact fun a b n hab hn => h₀ a b n hab (lt_of_lt_of_le hn (min_le_left _ _))
+  | succ k ih =>
+    let S := min (2^k*L^9) (L^90)
+    have hL : 1 ≤ L := by omega
+    have hs : L^9 ≤ S := le_min (Nat.le_mul_of_pos_left _ (by positivity))
+      (Nat.pow_le_pow_right (by omega) (by decide))
+    have ht : (L-k)*L^36 ≤ 2*L^37 :=
+      calc
+        _ ≤ L*L^36 := by gcongr;omega
+        _ = L^37 := by ring
+        _ ≤ _ := by omega
+    have step : (L-k)*L^36 = (L-(k+1))*L^36 + L^36 := by
+      conv => lhs;rw [show L-k = L-(k+1)+1 by omega,add_mul,one_mul]
+    intro a b n hab hn
+    have hd : a+b+L^36 ≤ (L-k)*L^36 := by rw [step];omega
+    have hn' : n ≤ 2*S := by
+      have hh := lt_min_iff.mp hn
+      rw [pow_succ',mul_assoc] at hh
+      unfold S
+      omega
+    by_cases h : n < S
+    · exact ih (by omega) a b n (by omega) h
+    by_contra he
+    exact (not_lt.mpr (P.lower c hc (by omega) hs hn' he))
+      (P.upper c hc hΛ ht hs (min_le_right _ _) (le_of_not_gt h) hn' hd (ih (by omega)))
+
+omit P in
+theorem half_exp : exp (1/2) ≤ 2 := by
+  have hh := Real.add_one_le_exp (-(1/2:ℝ))
+  rw [exp_neg,← one_div,le_div_iff₀ (exp_pos _)] at hh
+  linarith
+
+include P in
+theorem enough : L^90 ≤ 2^(L-1)*L^9 := by
+  have hL := P.big
+  have h : (L:ℝ)^90 ≤ (2:ℝ)^(L-1) := by
+    refine (P.powerUp (show 90 ≤ 1000 by decide)).trans ((growth P.size).trans ?_)
+    have hh := half_exp
+    refine le_trans ?_ (pow_le_pow_left₀ (exp_pos _).le hh (L-1))
+    rw [← exp_nat_mul,exp_le_exp,Nat.cast_sub (by omega : 1 ≤ L),Nat.cast_one]
+    linarith only [P.size]
+  have he : L^90 ≤ 2^(L-1) := by exact_mod_cast h
+  exact he.trans (Nat.le_mul_of_pos_right _ (pow_pos (by omega) _))
+
+/-- Effective separation for a nonzero linear form in three real logarithms.
+The inputs encode all size and arithmetic requirements explicitly. -/
+theorem separation (hne : P.Λ ≠ 0) : exp (-(L:ℝ)^600) < |P.Λ| := by
+  by_contra! h
+  obtain ⟨c,hc,hb,hz⟩ := P.initial
+  have hL := P.big
+  have hz' := P.propagate hb h hz (L-1) (by omega)
+  rw [min_eq_right P.enough,show L-(L-1)=1 by omega,one_mul] at hz'
+  have hv : 3*L^30 ≤ L^36 := by
+    calc
+      _ ≤ L*L^30 := Nat.mul_le_mul_right _ (by omega)
+      _ = L^31 := by ring
+      _ ≤ _ := Nat.pow_le_pow_right (by omega) (by decide)
+  suffices hh : ∀ p, (c p:ℝ) = 0 by
+    exact hc (funext fun p => by change c p = 0; exact_mod_cast hh p)
+  apply terminal (D:=L^30) P.i P.j l₁ l₂ l₃ hne (fun p => (c p:ℝ))
+  intro a b n hab hn
+  rw [← pow_mul] at hn
+  have hz₀ := hz' a b n (hab.trans hv) hn
+  simpa only [value,w,u,v,mu,Int.cast_mul,Int.cast_pow,Int.cast_add,Int.cast_sub,
+    Int.cast_natCast,← mul_assoc,mul_comm (n:ℝ)] using hz₀
+
+end D18.Baker.Problem
+end
+
+end
+
+section
+
+/-! Quadratic coordinates for the three real logarithms. -/
+namespace D18.Baker.PellFrame
+open Translate
+
+def Entry (K : ℕ) (P : R) (U x : ℂ) : Prop :=
+  norm P ≤ K ∧ U^2 = inc P ∧ ∃ a b : R, norm a ≤ K ∧ norm b ≤ K ∧
+    x = inc a + inc b * U ∧ a^2 - P*b^2 ≠ 0
+
+def W (K : ℕ) : ℕ := 16*(K+1)^3
+def T (K : ℕ) : ℕ := 16*(W K)^2
+def H (K : ℕ) : ℕ := 4*(T K)^2
+
+/-- Sufficient dimension, coefficient and logarithm budget. -/
+def G (K : ℕ) : ℕ :=
+  256 + K*(W K)^2 + K*(W K)^2*H K + K*(H K)^2 + 2*K + 4*W K
+
+end D18.Baker.PellFrame
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.PellFrame
+open Finset
+variable {ι κ : Type} [Fintype ι] [Fintype κ]
+
+/-- Integer action with an arbitrary finite indexing type. -/
+def Action (e : ι → ℂ) (x : ℂ) (B : ℕ) : Prop :=
+  ∀ i, ∃ v : ι → ℤ, (∀ j, |v j| ≤ B) ∧ x * e i = ∑ j, (v j : ℂ) * e j
+
+def join (e : ι → ℂ) (f : κ → ℂ) (p : ι × κ) := e p.1*f p.2
+
+namespace Action
+variable {e : ι → ℂ} {f : κ → ℂ} {x y : ℂ} {A B : ℕ}
+
+theorem one (e : ι → ℂ) : Action e 1 1 := by
+  classical
+  intro i
+  refine ⟨fun j => if i = j then 1 else 0,?_,?_⟩
+  · intro j
+    dsimp only
+    split <;> norm_num
+  · simp
+
+theorem tensor (hx : Action e x A) (hy : Action f y B) :
+    Action (join e f) (x*y) (A*B) := by
+  rintro ⟨i,j⟩
+  obtain ⟨v,hv,he⟩ := hx i
+  obtain ⟨w,hw,hf⟩ := hy j
+  refine ⟨fun p => v p.1*w p.2, fun p => ?_,?_⟩
+  · rw [abs_mul,Nat.cast_mul]
+    exact mul_le_mul (hv _) (hw _) (abs_nonneg _) (by positivity)
+  · change x*y*(e i*f j) = _
+    rw [mul_mul_mul_comm,he,hf,Fintype.sum_prod_type,sum_mul]
+    refine sum_congr rfl fun a _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun b _ => ?_
+    rw [Int.cast_mul]
+    unfold join
+    ring
+
+theorem left (hx : Action e x A) (f : κ → ℂ) : Action (join e f) x A := by
+  simpa only [mul_one] using hx.tensor (one f)
+
+theorem right (hy : Action f y B) (e : ι → ℂ) : Action (join e f) y B := by
+  simpa only [one_mul] using (one e).tensor hy
+
+theorem scale (hx : Action e x A) (g : ℕ) : Action e ((g : ℂ)*x) (g*A) := by
+  intro i
+  obtain ⟨v,hv,he⟩ := hx i
+  refine ⟨fun j => (g:ℤ)*v j, fun j => ?_,?_⟩
+  · rw [abs_mul,Nat.cast_mul,abs_of_nonneg (by positivity : 0 ≤ (g:ℤ))]
+    exact mul_le_mul_of_nonneg_left (hv _) (by positivity)
+  · rw [mul_assoc,he,mul_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [Int.cast_mul,Int.cast_natCast,mul_assoc]
+
+theorem sq (hx : Action e x A) : Action e (x^2) (Fintype.card ι * A^2) := by
+  choose v hv he using hx
+  intro i
+  refine ⟨fun j => ∑ k, v i k * v k j, fun j => ?_,?_⟩
+  · apply (abs_sum_le_sum_abs _ _).trans
+    have hh : ∀ k, |v i k * v k j| ≤ (A:ℤ)^2 := fun k => by
+      rw [abs_mul,pow_two]
+      exact mul_le_mul (hv _ _) (hv _ _) (abs_nonneg _) (by positivity)
+    apply (sum_le_sum (fun k _ => hh k)).trans
+    simp
+  · rw [pow_two,mul_assoc,he,mul_sum]
+    simp only [Int.cast_sum,sum_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun j _ => ?_
+    rw [mul_left_comm,he,mul_sum]
+    exact sum_congr rfl fun k _ => by rw [Int.cast_mul]; ring
+
+theorem transfer {L : ℕ} (hx : Action e x A) (hA : A ≤ L) :
+    Acts (e ∘ (Fintype.equivFin ι).symm) x (Real.exp L) := by
+  let t := (Fintype.equivFin ι).symm
+  intro i
+  obtain ⟨v,hv,he⟩ := hx (t i)
+  refine ⟨v ∘ t, fun j => ?_,?_⟩
+  · have hh := (hv (t j)).trans (Int.ofNat_le.mpr hA)
+    have h : |(↑(v (t j)):ℝ)| ≤ L := by exact_mod_cast hh
+    exact h.trans (by linarith [Real.add_one_le_exp (L:ℝ)])
+  · change x * e (t i) = ∑ j, (v (t j) : ℂ)*e (t j)
+    exact he.trans (t.sum_comp (fun j => (v j : ℂ) * e j)).symm
+
+end Action
+
+end D18.Baker.PellFrame
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.PellFrame
+open Translate Real
+
+variable {K : ℕ} {P : R} {U x : ℂ}
+
+/-- For the two squared absolute values, the product is integral and
+the sum has degree at most two over the rationals. -/
+structure PairData (K : ℕ) (X Y : ℝ) (N : ℕ) : Prop where
+  xp : 0 < X
+  yp : 0 < Y
+  xb : X ≤ W K
+  yb : Y ≤ W K
+  np : 1 ≤ N
+  nb : N ≤ W K
+  prod : X*Y = N
+  trc : ∃ A B : ℤ, 0 ≤ A ∧ A ≤ W K ∧ 0 ≤ B ∧ B ≤ W K ∧ (X+Y-A)^2=(B:ℝ)
+
+theorem PairData.symm {X Y : ℝ} {N : ℕ} (h : PairData K X Y N) : PairData K Y X N :=
+  ⟨h.yp,h.xp,h.yb,h.xb,h.np,h.nb,by rw [mul_comm,h.prod],by rw [add_comm]; exact h.trc⟩
+
+private theorem scale_W (K : ℕ) : (W K : ℤ) = 16*((K:ℤ)+1)^3 := by
+  unfold W
+  push_cast
+  rfl
+
+theorem Entry.pair (h : Entry K P U x) : ∃ (Y : ℝ) (N : ℕ), PairData K (‖x‖^2) Y N := by
+  obtain ⟨hp,hu,a,b,ha,hb,rfl,hc⟩ := h
+  let X := ‖inc a + inc b * U‖^2
+  let Y := ‖inc a - inc b * U‖^2
+  let N := (D18.norm (a^2-P*b^2)).toNat
+  have hn := Power.pos hc
+  have hnp : 1 ≤ N := by unfold N; omega
+  have hn' : (N : ℤ) = D18.norm (a^2-P*b^2) := Int.toNat_of_nonneg hn.le
+  have hprod : X*Y = (N:ℝ) := by
+    have hh : (inc a + inc b*U)*(inc a - inc b*U) = inc (a^2-P*b^2) := by
+      rw [← sq_sub_sq,mul_pow,hu,map_sub,map_mul,map_pow,map_pow]
+      ring
+    unfold X Y
+    rw [← mul_pow,← _root_.norm_mul,hh,inc_norm,← hn',Int.cast_natCast]
+  have hnp' : (0:ℝ) < N := by exact_mod_cast hnp
+  have hx₀ : 0 ≤ X := sq_nonneg _
+  have hy₀ : 0 ≤ Y := sq_nonneg _
+  have hxp : 0 < X := lt_of_le_of_ne hx₀ (by
+    intro he; rw [← he,zero_mul] at hprod; exact hnp'.ne hprod)
+  have hyp : 0 < Y := lt_of_le_of_ne hy₀ (by
+    intro he; rw [← he,mul_zero] at hprod; exact hnp'.ne hprod)
+  have hnn := Power.nn b
+  have hnn' := Power.nn P
+  have hnn'' := Power.nn a
+  have hK : 0 ≤ (K:ℤ) := by positivity
+  have hN : N ≤ W K := by
+    apply Int.ofNat_le.mp
+    rw [hn',scale_W]
+    refine (Power.sub_norm _ _).trans ?_
+    rw [sq,sq,norm_mul,norm_mul,norm_mul]
+    have h₁ := mul_le_mul ha ha hnn'' hK
+    have h₂ := mul_le_mul hb hb hnn hK
+    have h₃ := mul_le_mul hp h₂ (mul_nonneg hnn hnn) hK
+    linarith only [h₁,h₃,hK,sq_nonneg (K:ℤ),pow_nonneg hK 3]
+  have hU : (‖U‖^2)^2 = (D18.norm P : ℝ) := by
+    rw [← norm_pow,hu,inc_norm]
+  have hU' : ‖U‖^2 ≤ (K:ℝ)+1 := by
+    have hu₀ : (D18.norm P:ℝ) ≤ K := by exact_mod_cast hp
+    apply le_of_sq_le_sq _ (by positivity)
+    nlinarith
+  have htr : X+Y = 2*(D18.norm a:ℝ)+2*(D18.norm b:ℝ)*‖U‖^2 := by
+    unfold X Y
+    rw [← inc_norm,← inc_norm,Complex.sq_norm,Complex.sq_norm,Complex.normSq_add,
+      Complex.normSq_sub,← Complex.sq_norm,← Complex.sq_norm,_root_.norm_mul,mul_pow]
+    ring
+  have hsum : X+Y ≤ W K := by
+    rw [htr]
+    have ha' : (D18.norm a:ℝ) ≤ K := by exact_mod_cast ha
+    have hb' : (D18.norm b:ℝ) ≤ K := by exact_mod_cast hb
+    have hh := mul_le_mul hb' hU' (sq_nonneg _) (by positivity)
+    unfold W
+    push_cast
+    linarith only [ha',hh,Nat.cast_nonneg (α:=ℝ) K,sq_nonneg (K:ℝ),
+      pow_nonneg (Nat.cast_nonneg (α:=ℝ) K) 3]
+  refine ⟨Y,N,hxp,hyp,(le_add_of_nonneg_right hy₀).trans hsum,
+    (le_add_of_nonneg_left hx₀).trans hsum,hnp,hN,hprod,?_⟩
+  refine ⟨2*D18.norm a,4*(D18.norm b)^2*D18.norm P,by positivity,?_,by positivity,?_,?_⟩
+  · rw [scale_W]
+    linarith only [ha,hK,sq_nonneg (K:ℤ),pow_nonneg hK 3]
+  · rw [scale_W]
+    have h₂ := mul_le_mul hb hb hnn hK
+    have h₃ := mul_le_mul hp h₂ (mul_nonneg hnn hnn) hK
+    linarith only [h₃,hK,sq_nonneg (K:ℤ),pow_nonneg hK 3]
+  · change (X+Y-_ )^2 = _
+    rw [htr]
+    push_cast
+    rw [← hU]
+    ring
+
+theorem Entry.ne (h : Entry K P U x) : x ≠ 0 := by
+  obtain ⟨Y,N,h⟩ := h.pair
+  intro he
+  have hx := h.xp
+  rw [he,norm_zero,zero_pow (by decide : (2:ℕ) ≠ 0)] at hx
+  exact lt_irrefl _ hx
+
+end D18.Baker.PellFrame
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.PellFrame
+
+def basis (x : ℝ) (i : Fin 4) := (x:ℂ)^i.val
+
+variable {K N : ℕ} {X Y : ℝ}
+
+theorem PairData.quartic (h : PairData K X Y N) :
+    ∃ a b c d : ℤ, |a| ≤ T K ∧ |b| ≤ T K ∧ |c| ≤ T K ∧ |d| ≤ T K ∧
+      (X:ℂ)^4 = a + b*(X:ℂ) + c*(X:ℂ)^2 + d*(X:ℂ)^3 := by
+  obtain ⟨A,B,ha,ha',hb,hb',he⟩ := h.trc
+  have heq : X^4 = -(N:ℝ)^2 + 2*A*N*X + (B-(A:ℝ)^2-2*N)*X^2 + 2*A*X^3 := by
+    have hh := congrArg (fun z : ℝ => z*X^2) he
+    rw [← h.prod]
+    dsimp at hh
+    linear_combination hh
+  have hW : (1:ℤ) ≤ W K := by exact_mod_cast h.np.trans h.nb
+  have hn : (N:ℤ) ≤ W K := by exact_mod_cast h.nb
+  have hN := pow_le_pow_left₀ (Int.natCast_nonneg N) hn 2
+  have hA := pow_le_pow_left₀ ha ha' 2
+  have hAN := mul_le_mul ha' hn (Int.natCast_nonneg N) (Int.natCast_nonneg _)
+  have hWW : (W K:ℤ) ≤ (W K:ℤ)^2 := by nlinarith
+  have hc : (T K:ℤ) = 16*(W K:ℤ)^2 := by simp [T]
+  refine ⟨-(N:ℤ)^2,2*A*(N:ℤ),B-A^2-2*N,2*A,?_,?_,?_,?_,?_⟩
+  · rw [hc,abs_neg,abs_of_nonneg (sq_nonneg _)]
+    linarith
+  · rw [hc,abs_of_nonneg (by positivity)]
+    linarith
+  · rw [hc,abs_le]
+    constructor <;> linarith [sq_nonneg A,Int.natCast_nonneg N]
+  · rw [hc,abs_of_nonneg (by positivity)]
+    linarith
+  · have hh := congrArg Complex.ofReal heq
+    push_cast at hh ⊢
+    exact hh
+
+theorem PairData.act (h : PairData K X Y N) : Action (basis X) (X:ℂ) (T K) := by
+  have hW : 1 ≤ W K := h.np.trans h.nb
+  have ht : (1:ℤ) ≤ T K := by
+    have hh : 1 ≤ T K := Nat.mul_pos (by decide) (pow_pos hW _)
+    exact_mod_cast hh
+  intro i
+  fin_cases i
+  · refine ⟨![0,1,0,0],fun j => ?_,?_⟩
+    · fin_cases j <;> simp; omega
+    · simp [basis,Fin.sum_univ_four]
+  · refine ⟨![0,0,1,0],fun j => ?_,?_⟩
+    · fin_cases j <;> simp; omega
+    · simp [basis,Fin.sum_univ_four,pow_two]
+  · refine ⟨![0,0,0,1],fun j => ?_,?_⟩
+    · fin_cases j <;> simp; omega
+    · simp [basis,Fin.sum_univ_four]
+      rw [← pow_succ']
+      rfl
+  · obtain ⟨a,b,c,d,ha,hb,hc,hd,he⟩ := h.quartic
+    refine ⟨![a,b,c,d],fun j => ?_,?_⟩
+    · fin_cases j
+      · exact ha
+      · exact hb
+      · exact hc
+      · exact hd
+    · simp [basis,Fin.sum_univ_four]
+      rw [← pow_succ']
+      exact he
+
+theorem PairData.act_sq (h : PairData K X Y N) : Action (basis X) ((X:ℂ)^2) (H K) := by
+  simpa only [H,Fintype.card_fin] using h.act.sq
+
+end D18.Baker.PellFrame
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Baker.PellFrame
+open Real
+
+variable {K L A B N : ℕ} {X Y : ℝ}
+
+theorem PairData.log_bound (h : PairData K X Y N) : |log (X^2)| ≤ 2*W K := by
+  have hh : 0 ≤ log (X*Y) := log_nonneg (by rw [h.prod]; exact_mod_cast h.np)
+  rw [log_mul h.xp.ne' h.yp.ne'] at hh
+  rw [log_pow]
+  norm_num
+  have hx := (log_le_sub_one_of_pos h.xp).trans (sub_le_self X zero_le_one)
+  have hy := (log_le_sub_one_of_pos h.yp).trans (sub_le_self Y zero_le_one)
+  rw [abs_le]
+  constructor <;> linarith [h.xb,h.yb]
+
+private theorem budget (hL : G K ≤ L) :
+    256 ≤ L ∧ K*W K^2 ≤ L ∧ K*W K^2*H K ≤ L ∧ K*H K^2 ≤ L ∧
+      2*(K:ℝ)+4*W K ≤ L := by
+  unfold G at hL
+  refine ⟨by omega,by omega,by omega,by omega,?_⟩
+  exact_mod_cast (show 2*K+4*W K ≤ L by omega)
+
+private theorem pair_frame {Z TT XX YY ZZ T' : ℝ} {a b d : ℕ}
+    (hL : G K ≤ L) (hA : 1 ≤ A) (ha : A ≤ K) (hB : 1 ≤ B) (hb : B ≤ K)
+    (hx : PairData K X XX a) (hy : PairData K Y YY b)
+    (hz : PairData K Z ZZ N) (ht : PairData K TT T' d) :
+    Nonempty (Frame L (log (X^2)) (log (Y^2)) (log ((B:ℝ)*TT^2/((A:ℝ)*Z^2)))) := by
+  let I := (Fin 4 × Fin 4) × (Fin 4 × Fin 4)
+  let e : I → ℂ := join (join (basis X) (basis Y)) (join (basis TT) (basis ZZ))
+  let g := A*N^2
+  obtain ⟨h₁,h₂,h₃,h₄,_⟩ := budget hL
+  have hg : g ≤ K*W K^2 := Nat.mul_le_mul ha (Nat.pow_le_pow_left hz.nb _)
+  have hg' := (Nat.mul_le_mul_right (H K) hg).trans h₃
+  have hax : Action e ((X:ℂ)^2) (H K) :=
+    (hx.act_sq.left (basis Y)).left (join (basis TT) (basis ZZ))
+  have hay : Action e ((Y:ℂ)^2) (H K) :=
+    (hy.act_sq.right (basis X)).left (join (basis TT) (basis ZZ))
+  have hat : Action e ((TT:ℂ)^2*(ZZ:ℂ)^2) (H K^2) := by
+    rw [sq (H K)]
+    exact (ht.act_sq.tensor hz.symm.act_sq).right (join (basis X) (basis Y))
+  have hd : Fintype.card I = 256 := by simp [I]
+  refine ⟨Fintype.card I,hd.le.trans h₁,e ∘ (Fintype.equivFin I).symm,?_,g,
+    Nat.mul_pos hA (pow_pos hz.np _),?_,?_,?_,?_⟩
+  · refine ⟨Fintype.equivFin I ((0,0),(0,0)),?_⟩
+    rw [Function.comp_apply, Equiv.symm_apply_apply]
+    simp [e,join,basis]
+  · have hh : (g:ℝ) ≤ L := by exact_mod_cast hg.trans h₂
+    exact hh.trans (by linarith [Real.add_one_le_exp (L:ℝ)])
+  · rw [exp_log (pow_pos hx.xp _),Complex.ofReal_pow]
+    exact (hax.scale g).transfer hg'
+  · rw [exp_log (pow_pos hy.xp _),Complex.ofReal_pow]
+    exact (hay.scale g).transfer hg'
+  · have hA' : (0:ℝ) < A := by exact_mod_cast hA
+    have hB' : (0:ℝ) < B := by exact_mod_cast hB
+    have hz' := hz.xp
+    have ht' := ht.xp
+    have he : (g:ℝ)*exp (log ((B:ℝ)*TT^2/((A:ℝ)*Z^2))) = (B:ℝ)*(TT^2*ZZ^2) := by
+      rw [exp_log (by positivity)]
+      unfold g
+      rw [Nat.cast_mul,Nat.cast_pow,← hz.prod]
+      field_simp
+      ring
+    have he' := congrArg Complex.ofReal he
+    rw [Complex.ofReal_mul,Complex.ofReal_natCast,Complex.ofReal_mul,Complex.ofReal_natCast,
+      Complex.ofReal_mul,Complex.ofReal_pow,Complex.ofReal_pow] at he'
+    rw [he']
+    exact (hat.scale B).transfer ((Nat.mul_le_mul_right _ hb).trans h₄)
+
+private theorem nat_log {a : ℕ} (h : 1 ≤ a) (hh : a ≤ K) : |log (a:ℝ)| ≤ K := by
+  have ha : (1:ℝ) ≤ a := by exact_mod_cast h
+  rw [abs_of_nonneg (log_nonneg ha)]
+  exact (log_le_sub_one_of_pos (zero_lt_one.trans_le ha)).trans
+    ((sub_le_self _ zero_le_one).trans (by exact_mod_cast hh))
+
+/-- The four quartic companions act on their tensor product. The second
+conjugate of z clears its inverse at the cost of one integer square. -/
+theorem construct {P Q : R} {U V x y z t : ℂ}
+    (hL : G K ≤ L) (hA : 1 ≤ A) (ha : A ≤ K) (hB : 1 ≤ B) (hb : B ≤ K)
+    (hx : Entry K P U x) (hy : Entry K Q V y) (hz : Entry K P U z) (ht : Entry K Q V t) :
+    Nonempty (Frame L (Real.log (‖x‖^4)) (Real.log (‖y‖^4))
+      (Real.log ((B:ℝ)*‖t‖^4 / ((A:ℝ)*‖z‖^4)))) ∧
+    |Real.log (‖x‖^4)| ≤ L ∧ |Real.log (‖y‖^4)| ≤ L ∧
+    |Real.log ((B:ℝ)*‖t‖^4 / ((A:ℝ)*‖z‖^4))| ≤ L := by
+  obtain ⟨XX,a,hx⟩ := hx.pair
+  obtain ⟨YY,b,hy⟩ := hy.pair
+  obtain ⟨ZZ,c,hz⟩ := hz.pair
+  obtain ⟨TT,d,ht⟩ := ht.pair
+  simp only [show (4:ℕ) = 2*2 by decide,pow_mul]
+  have h := (budget hL).2.2.2.2
+  have h₂ : (2:ℝ)*W K ≤ L := by
+    linarith only [h,Nat.cast_nonneg (α:=ℝ) K,Nat.cast_nonneg (α:=ℝ) (W K)]
+  refine ⟨pair_frame hL hA ha hB hb hx hy hz ht,
+    hx.log_bound.trans h₂,hy.log_bound.trans h₂,?_⟩
+  have hA' : (0:ℝ) < A := by exact_mod_cast hA
+  have hB' : (0:ℝ) < B := by exact_mod_cast hB
+  have hz' := (pow_pos hz.xp 2).ne'
+  have ht' := (pow_pos ht.xp 2).ne'
+  rw [log_div (mul_ne_zero hB'.ne' ht') (mul_ne_zero hA'.ne' hz'),
+    log_mul hB'.ne' ht',log_mul hA'.ne' hz']
+  obtain ⟨ha₀,ha₁⟩ := abs_le.mp (nat_log hA ha)
+  obtain ⟨hb₀,hb₁⟩ := abs_le.mp (nat_log hB hb)
+  obtain ⟨ht₀,ht₁⟩ := abs_le.mp ht.log_bound
+  obtain ⟨hz₀,hz₁⟩ := abs_le.mp hz.log_bound
+  rw [abs_le]
+  constructor <;> linarith only [ha₀,ha₁,hb₀,hb₁,ht₀,ht₁,hz₀,hz₁,h]
+
+end D18.Baker.PellFrame
+end
+
+end
+
+section
+
+namespace D18.Baker
+open Real
+
+/-- A natural threshold large enough for the logarithmic separation argument. -/
+def cutoff (K : ℕ) : ℕ := 4^(4^(10^10 + PellFrame.G K))
+
+private theorem logfour : 1 ≤ log 4 := by
+  apply (le_log_iff_exp_le (by norm_num : (0:ℝ) < 4)).mpr
+  rw [show (1:ℝ)=1/2+1/2 by norm_num,exp_add]
+  nlinarith only [Problem.half_exp,exp_pos (1/2)]
+
+theorem general_scale (M : ℕ) (hm : 10^10 ≤ M) (D : ℝ) (hh : (4:ℝ)^(4^M:ℕ) < D) :
+    ∃ L : ℕ, M ≤ L ∧ 10*log D ≤ exp L ∧ 1 / Real.sqrt D ≤ exp (-(L:ℝ)^600) := by
+  have hD' : 0 < D := lt_trans (by positivity) hh
+  have hd : (4:ℝ)^M ≤ log D := by
+    have h := Real.log_le_log (by positivity) hh.le
+    rw [log_pow,Nat.cast_pow,Nat.cast_ofNat] at h
+    exact (le_mul_of_one_le_right (by positivity) logfour).trans h
+  have hd' : 0 < log D := lt_of_lt_of_le (by positivity) hd
+  let L := ⌈log (10*log D)⌉₊
+  have hl : log (10*log D) ≤ L := Nat.le_ceil _
+  have hu : 10*log D ≤ exp L := (log_le_iff_le_exp (by positivity)).mp hl
+  have hM : (M:ℝ) ≤ log (10*log D) := by
+    have h := Real.log_le_log (by positivity : 0 < (4:ℝ)^M)
+      (by linarith : (4:ℝ)^M ≤ 10*log D)
+    rw [log_pow] at h
+    exact (le_mul_of_one_le_right (by positivity) logfour).trans h
+  have hML : M ≤ L := by exact_mod_cast hM.trans hl
+  have hb : 10^10 ≤ L := hm.trans hML
+  have hb' : (10:ℝ)^10 ≤ L := by exact_mod_cast hb
+  refine ⟨L,hML,hu,?_⟩
+  have hs : (L:ℝ) < log (10*log D) + 1 := Nat.ceil_lt_add_one ((Nat.cast_nonneg _).trans hM)
+  have he : exp ((L:ℝ)/4) * 20 ≤ 10*log D := by
+    have h₁ : 20 ≤ exp 20 := by linarith [Real.add_one_le_exp 20]
+    refine (mul_le_mul_of_nonneg_left h₁ (exp_pos _).le).trans ?_
+    rw [← exp_add,← le_log_iff_exp_le (by positivity)]
+    linarith only [hs,hb']
+  have hg := (pow_le_pow_right₀ (by linarith only [hb'] : (1:ℝ) ≤ L) (show 600 ≤ 1000 by decide)).trans
+    (growth hb')
+  rw [one_div,exp_neg,inv_le_inv₀ (Real.sqrt_pos.mpr hD') (exp_pos _),
+    ← Real.le_log_iff_exp_le (Real.sqrt_pos.mpr hD'),Real.log_sqrt hD'.le]
+  linarith only [hg,he]
+
+end D18.Baker
+namespace D18.Baker
+open Real
+
+theorem choose_scale (K : ℕ) (D : ℝ) (hD : (cutoff K:ℝ) < D) :
+    ∃ L : ℕ, 10^10 ≤ L ∧ PellFrame.G K ≤ L ∧
+      10*log D ≤ exp L ∧ 1 / Real.sqrt D ≤ exp (-(L:ℝ)^600) := by
+  unfold cutoff at hD
+  rw [Nat.cast_pow,Nat.cast_ofNat] at hD
+  obtain ⟨L,hl,hu,hv⟩ := general_scale _ (Nat.le_add_right _ _) D hD
+  exact ⟨L,(Nat.le_add_right _ _).trans hl,(Nat.le_add_left _ _).trans hl,hu,hv⟩
+
+end D18.Baker
+
+end
+
+section
+
+/-! Simultaneous approximation in both coordinates of the quadratic lattice. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+
+private def bin {k : ℕ} (hk : 0 < k) (t : ℝ) : Fin k :=
+  ⟨⌊k*Int.fract t⌋₊, (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg _) (Int.fract_nonneg t))).mpr
+    (mul_lt_of_lt_one_right (by exact_mod_cast hk) (Int.fract_lt_one t))⟩
+
+private theorem close {k : ℕ} {hk : 0 < k} {s t : ℝ} (h : bin hk s = bin hk t) :
+    (((k:ℝ)*(s-t-(⌊s⌋-⌊t⌋:ℤ)))^2 ≤ 1) := by
+  have he : ⌊k*Int.fract s⌋₊ = ⌊k*Int.fract t⌋₊ := congrArg Fin.val h
+  have h₁ := Nat.floor_le (mul_nonneg (Nat.cast_nonneg k) (Int.fract_nonneg s))
+  have h₂ := Nat.lt_floor_add_one ((k:ℝ)*Int.fract s)
+  have h₃ := Nat.floor_le (mul_nonneg (Nat.cast_nonneg k) (Int.fract_nonneg t))
+  have h₄ := Nat.lt_floor_add_one ((k:ℝ)*Int.fract t)
+  rw [he] at h₁ h₂
+  rw [Int.cast_sub]
+  have hlow : -1 ≤ (k:ℝ)*(s-t-(⌊s⌋-⌊t⌋:ℝ)) := by
+    unfold Int.fract at h₁ h₄
+    linarith only [h₁,h₄]
+  have hupp : (k:ℝ)*(s-t-(⌊s⌋-⌊t⌋:ℝ)) ≤ 1 := by
+    unfold Int.fract at h₂ h₃
+    linarith only [h₂,h₃]
+  nlinarith only [mul_nonneg (sub_nonneg.mpr hlow) (sub_nonneg.mpr hupp)]
+
+private def grid {k : ℕ} (i : Fin (k+1) × Fin (k+1)) : R :=
+  ⟨(i.1.val:ℤ),(i.2.val:ℤ)⟩
+
+private theorem grid_diff {k : ℕ} {i j : Fin (k+1) × Fin (k+1)} (hne : i ≠ j) :
+    grid i - grid j ≠ 0 ∧ ‖inc (grid i-grid j)‖ ≤ 2*(k:ℝ) := by
+  constructor
+  · intro he
+    have h := sub_eq_zero.mp he
+    apply hne
+    refine Prod.ext (Fin.ext ?_) (Fin.ext ?_)
+    · exact_mod_cast (show (i.1.val:ℤ) = j.1.val from congrArg R.re h)
+    · exact_mod_cast (show (i.2.val:ℤ) = j.2.val from congrArg R.im h)
+  · apply le_of_sq_le_sq _ (by positivity)
+    rw [inc_norm]
+    have bound (p q : Fin (k+1)) : ((p.val:ℤ)-q.val)^2 ≤ (k:ℤ)^2 := by
+      have hh : -(k:ℤ) ≤ p.val-(q.val:ℤ) ∧ (p.val:ℤ)-q.val ≤ k := by omega
+      nlinarith only [mul_nonneg (sub_nonneg.mpr hh.1) (sub_nonneg.mpr hh.2)]
+    have hb : norm (grid i-grid j) ≤ (2*(k:ℤ))^2 := by
+      simp only [norm,R.sub_re,R.sub_im,grid]
+      linarith only [bound i.1 j.1,bound i.2 j.2,sq_nonneg (k:ℤ)]
+    exact_mod_cast hb
+
+private def nearest (z : ℂ) : R := ⟨⌊z.re⌋,⌊z.im / Real.sqrt 2⌋⟩
+
+private theorem same_bin {k : ℕ} {hk : 0 < k} {s t : ℂ}
+    (h₁ : bin hk s.re = bin hk t.re)
+    (h₂ : bin hk (s.im / Real.sqrt 2) = bin hk (t.im / Real.sqrt 2)) :
+    (k:ℝ)*‖s-t-inc (nearest s-nearest t)‖ ≤ 2 := by
+  have h := close h₁
+  have h' := close h₂
+  have hy : ((k:ℝ)*(s.im-t.im-(↑(⌊s.im / Real.sqrt 2⌋-⌊t.im / Real.sqrt 2⌋ : ℤ):ℝ)*Real.sqrt 2))^2 ≤ 2 := by
+    have hr : Real.sqrt 2 ≠ 0 := by positivity
+    rw [show s.im-t.im-(↑(⌊s.im / Real.sqrt 2⌋-⌊t.im / Real.sqrt 2⌋ : ℤ):ℝ)*Real.sqrt 2 =
+        (s.im/Real.sqrt 2-t.im/Real.sqrt 2-(↑(⌊s.im / Real.sqrt 2⌋-⌊t.im / Real.sqrt 2⌋ : ℤ):ℝ))*Real.sqrt 2 by
+          rw [sub_mul,sub_mul,div_mul_cancel₀ _ hr,div_mul_cancel₀ _ hr],
+      ←mul_assoc,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+    linarith only [h']
+  apply le_of_sq_le_sq _ (by norm_num)
+  rw [mul_pow,Complex.sq_norm,Complex.normSq_apply]
+  simp only [Complex.sub_re,Complex.sub_im]
+  change (k:ℝ)^2 * ((s.re-t.re-((nearest s-nearest t).re:ℝ)) *
+    (s.re-t.re-((nearest s-nearest t).re:ℝ)) +
+    (s.im-t.im-((nearest s-nearest t).im:ℝ)*Real.sqrt 2) *
+    (s.im-t.im-((nearest s-nearest t).im:ℝ)*Real.sqrt 2)) ≤ 2^2
+  simp only [R.sub_re,R.sub_im,nearest]
+  linarith only [h,hy]
+
+/-- At scale k the denominator has modulus at most 2k and the error at
+most 2/k. Both coordinates of the denominator are allowed to vary. -/
+theorem approximate (u : ℂ) (k : ℕ) (hk : 0 < k) :
+    ∃ x y : R, y ≠ 0 ∧ ‖inc y‖ ≤ 2*(k:ℝ) ∧ (k:ℝ)*‖u*inc y-inc x‖ ≤ 2 := by
+  let z := fun i : Fin (k+1) × Fin (k+1) => u*inc (grid i)
+  let f := fun i => (bin hk (z i).re, bin hk ((z i).im / Real.sqrt 2))
+  have hcard : Fintype.card (Fin k × Fin k) < Fintype.card (Fin (k+1) × Fin (k+1)) := by
+    simp only [Fintype.card_prod,Fintype.card_fin]
+    nlinarith
+  obtain ⟨i,j,hne,he⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
+  obtain ⟨hn,hb⟩ := grid_diff hne
+  refine ⟨nearest (z i)-nearest (z j),grid i-grid j,hn,hb,?_⟩
+  rw [map_sub,mul_sub]
+  exact same_bin (s:=z i) (t:=z j) (hk:=hk) (congrArg Prod.fst he) (congrArg Prod.snd he)
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! Bounded nonzero relative norms occur infinitely often. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+
+def det (a : R) (z : R × R) := z.1^2-a*z.2^2
+
+private theorem nonzero {a x y : R} (ha : ¬Square a) (hy : y ≠ 0) :
+    det a (x,y) ≠ 0 := by
+  intro h
+  exact ha (Power.clear_square hy (by simpa only [det,sq] using sub_eq_zero.mp h))
+
+private theorem det_formula {a : R} {u : ℂ} (hu : u^2=inc a) (x y : R) :
+    inc (det a (x,y)) = -(u*inc y-inc x)*(u*inc y+inc x) := by
+  simp only [det,map_sub,map_pow,map_mul]
+  linear_combination (inc y)^2 * hu
+
+private theorem det_bound {a x y : R} {u : ℂ} {k : ℕ} (hu : u^2=inc a)
+    (hk : 0 < k) (hy : ‖inc y‖ ≤ 2*(k:ℝ)) (he : (k:ℝ)*‖u*inc y-inc x‖ ≤ 2) :
+    (norm (det a (x,y)):ℝ) ≤ (8*‖u‖+4)^2 := by
+  let e := ‖u*inc y-inc x‖
+  have he' : e ≤ 2 := le_trans
+    (le_mul_of_one_le_left (norm_nonneg _) (by exact_mod_cast hk : (1:ℝ) ≤ k)) he
+  have hf : ‖u*inc y+inc x‖ ≤ 4*‖u‖*k+2 := by
+    rw [show u*inc y+inc x = 2*(u*inc y)-(u*inc y-inc x) by ring]
+    apply (norm_sub_le _ _).trans
+    rw [_root_.norm_mul,_root_.norm_mul,Complex.norm_two]
+    change 2*(‖u‖*‖inc y‖)+e ≤ _
+    linarith only [mul_le_mul_of_nonneg_left hy (norm_nonneg u),he']
+  rw [←inc_norm,det_formula hu,_root_.norm_mul,norm_neg]
+  apply pow_le_pow_left₀ (by positivity)
+  apply (mul_le_mul_of_nonneg_left hf (norm_nonneg _)).trans
+  change e*(4*‖u‖*k+2) ≤ _
+  change (k:ℝ)*e ≤ 2 at he
+  linarith only [mul_le_mul_of_nonneg_left he (norm_nonneg u),he']
+
+/-- The nonzero determinants are confined to a fixed disk. The errors
+in one complex embedding tend to zero without being zero. -/
+theorem infinite_pairs {a : R} (ha : ¬Square a) :
+    ∃ B : ℕ, {z : R × R | det a z ≠ 0 ∧ norm (det a z) ≤ B}.Infinite := by
+  obtain ⟨u,hu⟩ := RegularDescent.Series.root (inc a)
+  let B := ⌈(8*‖u‖+4)^2⌉₊
+  let f := fun z : R × R => 2 / ‖u*inc z.2-inc z.1‖
+  refine ⟨B,fun h => ?_⟩
+  obtain ⟨b,hb⟩ := (h.image f).bddAbove
+  obtain ⟨k,hk⟩ := exists_nat_gt (max b 0)
+  obtain ⟨hb',hp⟩ := max_lt_iff.mp hk
+  have hk' : 0 < k := by exact_mod_cast hp
+  obtain ⟨x,y,hy,hy',he⟩ := approximate u k hk'
+  have hn := nonzero (x:=x) ha hy
+  have hpos : 0 < ‖u*inc y-inc x‖ := by
+    apply norm_pos_iff.mpr
+    intro hz
+    have hh := discrete hn
+    rw [det_formula hu,hz,neg_zero,zero_mul,norm_zero] at hh
+    exact (not_le_of_gt zero_lt_one) hh
+  have hm : norm (det a (x,y)) ≤ (B:ℤ) := by
+    have hh : (norm (det a (x,y)):ℝ) ≤ (B:ℝ) :=
+      (det_bound hu hk' hy' he).trans (Nat.le_ceil _)
+    exact_mod_cast hh
+  have hf : f (x,y) ≤ b := hb ⟨(x,y),⟨hn,hm⟩,rfl⟩
+  exact (not_le_of_gt hb') ((le_div_iff₀ hpos |>.mpr he).trans hf)
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! Choose approximations with the same determinant and compatible residues. -/
+namespace D18.Pell
+
+private theorem finite_disk (B : ℤ) : {x : R | norm x ≤ B}.Finite := by
+  apply (disk B.toNat).toFinset.finite_toSet.subset
+  intro x hx
+  exact List.mem_toFinset.mpr ((mem_disk x B.toNat).mpr (le_trans hx (by omega)))
+
+/-- Two distinct pairs with the same nonzero determinant d and coordinates
+congruent modulo m*d. -/
+theorem collision {a m : R} (ha : ¬Square a) (hm : m ≠ 0) :
+    ∃ x y z w d r s : R, d ≠ 0 ∧ x^2-a*y^2=d ∧ z^2-a*w^2=d ∧
+      (x,y) ≠ (z,w) ∧ z=x+r*(m*d) ∧ w=y+s*(m*d) := by
+  obtain ⟨B,hB⟩ := infinite_pairs ha
+  have div (u v : R) : ∃ q : R, v ≠ 0 → norm (u-q*v) < norm v := by
+    by_cases h : v=0
+    · exact ⟨0,fun h' => (h' h).elim⟩
+    obtain ⟨q,hq⟩ := Power.div_rem u v h
+    exact ⟨q,fun _ => hq⟩
+  choose q hq using div
+  let rem := fun u v => u-q u v*v
+  let f := fun u : R × R => (det a u,rem u.1 (m*det a u),rem u.2 (m*det a u))
+  have hb (u : R) {v : R} (hv : v ≠ 0) (hh : norm v ≤ B) :
+      norm (rem u (m*v)) ≤ norm m * B := by
+    have h := hq u _ (mul_ne_zero hm hv)
+    rw [norm_mul m v] at h
+    exact h.le.trans (mul_le_mul_of_nonneg_left hh (Power.nn m))
+  obtain ⟨⟨x,y⟩,⟨hn,_⟩,⟨z,w⟩,_,hne,he⟩ := hB.exists_ne_map_eq_of_mapsTo (f:=f)
+    (t:={x : R | norm x ≤ B} ×ˢ {x : R | norm x ≤ norm m*B} ×ˢ {x : R | norm x ≤ norm m*B})
+    (fun u h => ⟨h.2,hb u.1 h.1 h.2,hb u.2 h.1 h.2⟩)
+    ((finite_disk B).prod ((finite_disk (norm m*B)).prod (finite_disk (norm m*B))))
+  simp only [f,Prod.mk.injEq] at he
+  obtain ⟨hd,h₁,h₂⟩ := he
+  rw [←hd] at h₁ h₂
+  let d := det a (x,y)
+  refine ⟨x,y,z,w,d,q z (m*d)-q x (m*d),q w (m*d)-q y (m*d),hn,rfl,hd.symm,hne,?_,?_⟩
+  · dsimp [rem] at h₁
+    dsimp [d]
+    linear_combination -h₁
+  · dsimp [rem] at h₂
+    dsimp [d]
+    linear_combination -h₂
+
+end D18.Pell
+
+end
+
+section
+
+/-! Relative Pell units of arbitrarily large trace. -/
+namespace D18.Pell
+
+theorem large {a : R} (ha : ¬Square a) (B : ℕ) :
+    ∃ p q : R, p^2-a*q^2=1 ∧ q≠0 ∧ (B:ℤ) < norm p := by
+  let m := ((B+10:ℕ) : R)
+  have hm : m ≠ 0 := by unfold m; exact_mod_cast (show B+10 ≠ 0 by omega)
+  obtain ⟨x,y,z,w,d,r,s,hd,hx,hz,hne,hr,hs⟩ := collision ha hm
+  let t := x*r-a*y*s
+  let p := 1+m*t
+  let q := m*(x*s-y*r)
+  have h₁ : z = p*x+a*q*y := by
+    unfold p q t
+    linear_combination hr - r*m*hx
+  have h₂ : w = p*y+q*x := by
+    unfold p q t
+    linear_combination hs - s*m*hx
+  have hp : p^2-a*q^2=1 := by
+    rw [h₁,h₂] at hz
+    apply mul_right_cancel₀ hd
+    linear_combination hz - (p^2-a*q^2)*hx
+  have ht : t ≠ 0 := by
+    intro ht
+    have hu : p=1 := by rw [show p=1+m*t from rfl,ht,mul_zero,add_zero]
+    have hn : a ≠ 0 := fun h => ha ⟨0,by rw [h,zero_mul]⟩
+    have hq : q=0 := by
+      have hh : a*q^2=0 := by rw [hu] at hp; linear_combination -hp
+      exact sq_eq_zero_iff.mp ((mul_eq_zero.mp hh).resolve_left hn)
+    apply hne
+    simp [h₁,h₂,hu,hq]
+  have hpb : ((B:ℤ)+10)^2 ≤ 2*(norm p+1) := by
+    have hh := Power.sub_norm p 1
+    rw [show p-1=m*t by unfold p; ring,norm_mul,show norm (1:R)=1 by decide] at hh
+    have hm' : norm m = ((B:ℤ)+10)^2 := by simp [m,norm]
+    rw [hm'] at hh
+    exact (le_mul_of_one_le_right (sq_nonneg _) (Power.pos ht)).trans hh
+  have hb : (B:ℤ)+1 < norm p := by nlinarith [Int.natCast_nonneg B]
+  refine ⟨p,q,hp,?_,by omega⟩
+  intro hq
+  rw [hq,zero_pow (by decide : 2 ≠ 0),mul_zero,sub_zero] at hp
+  have hh := congrArg norm hp
+  change norm (p^2) = norm (1:R) at hh
+  rw [sq,norm_mul,show norm (1:R)=1 by decide] at hh
+  nlinarith [Int.natCast_nonneg B]
+
+theorem «exists» {a : R} (ha : ¬Square a) :
+    ∃ p q : R, p^2-a*q^2=1 ∧ q≠0 := by
+  obtain ⟨p,q,h,hq,_⟩ := large ha 0
+  exact ⟨p,q,h,hq⟩
+
+end D18.Pell
+
+end
+
+section
+
+/-! A computable bound on a choice of large trace unit in each extension. -/
+namespace D18.Pell
+
+def unitTest (a : R) (k : ℕ) : Bool :=
+  (disk k).any fun p => (disk k).any fun q => decide (p^2-a*q^2=1 ∧ 4 < norm p)
+
+theorem unitTest_iff (a : R) (k : ℕ) : unitTest a k = true ↔
+    ∃ p : R, norm p ≤ k ∧ ∃ q : R, norm q ≤ k ∧ p^2-a*q^2=1 ∧ 4 < norm p := by
+  simp only [unitTest,List.any_eq_true,mem_disk,decide_eq_true_eq]
+
+theorem unit_stop (a : R) (ha : squareB a ≠ true) : ∃ k, unitTest a k = true := by
+  obtain ⟨p,q,h,_,hp⟩ := large (fun h => ha ((squareB_iff a).mpr h)) 4
+  exact ⟨max (norm p).toNat (norm q).toNat,
+    (unitTest_iff _ _).mpr ⟨p,by omega,q,by omega,h,by exact_mod_cast hp⟩⟩
+
+def unitSize (a : R) : ℕ :=
+  if ha : squareB a = true then 0 else Nat.find (unit_stop a ha)
+
+private def maxUnit (xs : List R) : ℕ :=
+  xs.foldr (fun a m => max (unitSize a) m) 0
+
+private theorem le_maxUnit {a : R} {xs : List R} (ha : a ∈ xs) :
+    unitSize a ≤ maxUnit xs := by
+  unfold maxUnit
+  induction xs with
+  | nil => simp at ha
+  | cons b ys ih =>
+    rw [List.foldr_cons]
+    rcases List.mem_cons.mp ha with rfl | hy
+    · exact le_max_left _ _
+    · exact le_max_of_le_right (ih hy)
+
+def base (n : R) (C : ℕ) : ℕ :=
+  10+C+C*C+(norm n).natAbs+maxUnit (disk (C*C))
+
+def bound (n : R) (C : ℕ) : ℕ := (2*base n C^3)^2
+
+theorem base_ge (n : R) (C : ℕ) :
+    10 ≤ base n C ∧ C ≤ base n C ∧ C*C ≤ base n C ∧ norm n ≤ base n C := by
+  unfold base
+  omega
+
+theorem le_bound (n : R) (C : ℕ) : base n C ≤ bound n C := by
+  have ht := (base_ge n C).1
+  unfold bound
+  exact (le_mul_of_one_le_left (Nat.zero_le _) (by decide : 1 ≤ 2)).trans
+    ((Nat.mul_le_mul_left 2 (Nat.le_self_pow (by decide : 3 ≠ 0) _)).trans
+      (Nat.le_self_pow (by decide : 2 ≠ 0) _))
+
+theorem bound_ge (n : R) (C : ℕ) : 3 ≤ bound n C :=
+  le_trans (by decide : 3 ≤ 10) ((base_ge n C).1.trans (le_bound n C))
+
+theorem smallUnit {n p c : R} {C : ℕ} (hp : norm p ≤ C) (hc : norm c ≤ C)
+    (hns : ¬Square (p*c)) :
+    ∃ u v : R, u^2-(p*c)*v^2=1 ∧ norm u ≤ base n C ∧ norm v ≤ base n C ∧ 4 < norm u := by
+  have ha : squareB (p*c) ≠ true := fun h => hns ((squareB_iff _).mp h)
+  have he : unitTest (p*c) (unitSize (p*c)) = true := by
+    rw [unitSize,dif_neg ha]
+    exact Nat.find_spec (unit_stop _ ha)
+  have hmem : p*c ∈ disk (C*C) := by
+    rw [mem_disk,norm_mul,Nat.cast_mul]
+    exact mul_le_mul hp hc (Power.nn c) (by positivity)
+  have hb : unitSize (p*c) ≤ base n C := (le_maxUnit hmem).trans (Nat.le_add_left _ _)
+  obtain ⟨u,hu,v,hv,h,h₁⟩ := (unitTest_iff _ _).mp he
+  exact ⟨u,v,h,hu.trans (Int.ofNat_le.mpr hb),hv.trans (Int.ofNat_le.mpr hb),h₁⟩
+
+end D18.Pell
+
+end
+
+section
+
+/-! Reduction by a fixed unit of norm one in the chosen embedding. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+
+theorem abs_le_of_norm {a : R} {M : ℕ} (h : norm a ≤ M) :
+    ‖inc a‖ ≤ (M:ℝ) := by
+  apply le_of_sq_le_sq _ (by positivity)
+  rw [inc_norm]
+  exact_mod_cast h.trans (show (M:ℤ) ≤ (M:ℤ)^2 by nlinarith [Int.natCast_nonneg M])
+
+theorem choose_unit {n p c : R} {C : ℕ} {U : ℂ} (hp : norm p ≤ C) (hc : norm c ≤ C)
+    (hns : ¬Square (p*c)) :
+    ∃ u v : R, u^2-(p*c)*v^2=1 ∧ norm u ≤ base n C ∧ norm v ≤ base n C ∧
+        2 < ‖inc u+inc v*U‖ := by
+  obtain ⟨u,v,h,hu,hv,ht⟩ := smallUnit (n:=n) hp hc hns
+  by_cases hh : 2 < ‖inc u+inc v*U‖
+  · exact ⟨u,v,h,hu,hv,hh⟩
+  refine ⟨u,-v,by rw [neg_sq,h],hu,by simpa [norm] using hv,?_⟩
+  have he : inc u + inc v*U + (inc u + inc (-v)*U) = 2*inc u := by rw [map_neg];ring
+  have hm := norm_add_le (inc u + inc v*U) (inc u + inc (-v)*U)
+  rw [he,_root_.norm_mul,Complex.norm_two] at hm
+  have h₁ : (4:ℝ) < ‖inc u‖^2 := by rw [inc_norm];exact_mod_cast ht
+  have h₂ : (2:ℝ) < ‖inc u‖ := by nlinarith [norm_nonneg (inc u)]
+  linarith
+
+theorem pair_formula {a : R} {U : ℂ} (hu : U^2=inc a) (x y : R) :
+    (inc x+inc y*U)*(inc x-inc y*U) = inc (x^2-a*y^2) := by
+  rw [map_sub,map_pow,map_mul,map_pow,←hu]
+  ring
+
+theorem seed_power {a p q u v N : R} {U : ℂ} (hu : U^2=inc a)
+    (h : u^2-a*v^2=1) (hp : p^2-a*q^2=N) (i : ℕ) :
+    ∃ r s : R, r^2-a*s^2=N ∧ inc p+inc q*U=(inc u+inc v*U)^i*(inc r+inc s*U) := by
+  induction i with
+  | zero => exact ⟨p,q,hp,by rw [pow_zero,one_mul]⟩
+  | succ i ih =>
+    obtain ⟨r,s,hr,he⟩ := ih
+    refine ⟨u*r-a*v*s,u*s-v*r,?_,?_⟩
+    · linear_combination (r^2-a*s^2)*h + hr
+    · have h₁ : (inc u+inc v*U)*(inc u-inc v*U)=1 := by rw [pair_formula hu,h,map_one]
+      rw [he,pow_succ,mul_assoc]
+      congr 1
+      simp only [map_sub,map_mul]
+      rw [←hu]
+      linear_combination -(inc r+inc s*U)*h₁
+
+theorem normalize {a p q u v N : R} {U : ℂ} (hu : U^2=inc a)
+    (h : u^2-a*v^2=1) (hp : p^2-a*q^2=N)
+    (hl : 1 ≤ ‖inc p+inc q*U‖) (hA : 2 < ‖inc u+inc v*U‖) :
+    ∃ r s : R, ∃ i : ℕ, r^2-a*s^2=N ∧ 1 ≤ ‖inc r+inc s*U‖ ∧
+      ‖inc r+inc s*U‖ < ‖inc u+inc v*U‖ ∧
+      inc p+inc q*U=(inc u+inc v*U)^i*(inc r+inc s*U) ∧
+      (i:ℝ)*Real.log 2 ≤ Real.log ‖inc p+inc q*U‖ ∧
+      Real.log ‖inc p+inc q*U‖ < ((i:ℝ)+1)*Real.log ‖inc u+inc v*U‖ := by
+  obtain ⟨i,hi,hj⟩ := exists_nat_pow_near hl (show 1 < ‖inc u+inc v*U‖ by linarith)
+  obtain ⟨r,s,hr,he⟩ := seed_power hu h hp i
+  have hv : 0 < ‖inc u+inc v*U‖^i := pow_pos (by linarith) _
+  refine ⟨r,s,i,hr,?_,?_,he,?_,?_⟩
+  · rw [he,_root_.norm_mul,_root_.norm_pow] at hi
+    exact le_of_mul_le_mul_left ((mul_one _).le.trans hi) hv
+  · rw [he,_root_.norm_mul,_root_.norm_pow] at hj
+    rw [pow_succ] at hj
+    exact lt_of_mul_lt_mul_left hj hv.le
+  · rw [←Real.log_pow]
+    exact Real.log_le_log (by positivity) ((pow_le_pow_left₀ (by norm_num) hA.le i).trans hi)
+  · have hh := Real.log_lt_log (zero_lt_one.trans_le hl) hj
+    rw [Real.log_pow,Nat.cast_succ] at hh
+    exact hh
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! Computable reduction of an individual pair for the extension problem. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+
+private theorem abs_bounds {n p c u v : R} {C : ℕ} {U : ℂ}
+    (hp : norm p ≤ C) (hc : norm c ≤ C) (hu : U^2=inc (p*c))
+    (h₁ : norm u ≤ base n C) (h₂ : norm v ≤ base n C) :
+    ‖inc u+inc v*U‖ ≤ 2*(base n C:ℝ)^3 ∧ ‖inc (p*n*(p-c))‖ ≤ 2*(base n C:ℝ)^3 := by
+  let T : ℝ := base n C
+  obtain ⟨hb,hC,_,hn⟩ := base_ge n C
+  have ht : 1 ≤ T := by unfold T; exact_mod_cast (show 1 ≤ base n C by omega)
+  have hp' : ‖inc p‖ ≤ T := (abs_le_of_norm hp).trans (by unfold T; exact_mod_cast hC)
+  have hc' : ‖inc c‖ ≤ T := (abs_le_of_norm hc).trans (by unfold T; exact_mod_cast hC)
+  have hn' : ‖inc n‖ ≤ T := abs_le_of_norm hn
+  have hr : ‖U‖ ≤ T := by
+    apply le_of_sq_le_sq _ (by positivity)
+    rw [←_root_.norm_pow,hu,map_mul,_root_.norm_mul,sq]
+    exact mul_le_mul hp' hc' (norm_nonneg _) (by positivity)
+  constructor
+  · apply (norm_add_le _ _).trans
+    rw [_root_.norm_mul]
+    have hm : ‖inc v‖*‖U‖ ≤ T*T :=
+      mul_le_mul (abs_le_of_norm h₂) hr (norm_nonneg _) (by positivity)
+    change _ ≤ 2*T^3
+    have hu' : ‖inc u‖ ≤ T := abs_le_of_norm h₁
+    linarith only [hm,hu',pow_le_pow_right₀ ht (by decide : 2 ≤ 3),
+      pow_le_pow_right₀ ht (by decide : 1 ≤ 3)]
+  · rw [map_mul,map_mul,map_sub,_root_.norm_mul,_root_.norm_mul]
+    change _ ≤ 2*T^3
+    have hsub : ‖inc p - inc c‖ ≤ T+T := (norm_sub_le _ _).trans (add_le_add hp' hc')
+    calc
+      _ ≤ T*T*(T+T) := by gcongr
+      _ = _ := by ring
+
+private theorem seed_bounds {n p c r s : R} {C : ℕ} {U : ℂ}
+    (hu : U^2=inc (p*c)) (hpc : p*c ≠ 0)
+    (hr : r^2-(p*c)*s^2=p*n*(p-c)) (hlo : 1 ≤ ‖inc r+inc s*U‖)
+    (hhi : ‖inc r+inc s*U‖ ≤ 2*(base n C:ℝ)^3)
+    (hn : ‖inc (p*n*(p-c))‖ ≤ 2*(base n C:ℝ)^3) :
+    norm r ≤ bound n C ∧ norm s ≤ bound n C := by
+  have hm : ‖inc r-inc s*U‖ ≤ 2*(base n C:ℝ)^3 := by
+    apply (le_mul_of_one_le_left (norm_nonneg _) hlo).trans
+    rw [←_root_.norm_mul,pair_formula hu,hr]
+    exact hn
+  have h₁ : 1 ≤ ‖U‖ := by
+    have h := discrete hpc
+    rw [←hu,_root_.norm_pow] at h
+    nlinarith [norm_nonneg U]
+  have h₂ : ‖inc r‖ ≤ 2*(base n C:ℝ)^3 := by
+    have h := norm_add_le (inc r+inc s*U) (inc r-inc s*U)
+    rw [show inc r+inc s*U+(inc r-inc s*U)=2*inc r by ring,_root_.norm_mul,Complex.norm_two] at h
+    linarith only [h,hhi,hm]
+  have h₃ : ‖inc s‖ ≤ 2*(base n C:ℝ)^3 := by
+    have h := norm_sub_le (inc r+inc s*U) (inc r-inc s*U)
+    rw [show inc r+inc s*U-(inc r-inc s*U)=2*(inc s*U) by ring,
+      _root_.norm_mul,_root_.norm_mul,Complex.norm_two] at h
+    linarith only [h,hhi,hm,le_mul_of_one_le_right (norm_nonneg (inc s)) h₁]
+  have lift (x : R) (h : ‖inc x‖ ≤ 2*(base n C:ℝ)^3) : norm x ≤ bound n C := by
+    have he := pow_le_pow_left₀ (norm_nonneg _) h 2
+    rw [inc_norm] at he
+    unfold bound
+    exact_mod_cast he
+  exact ⟨lift r h₂,lift s h₃⟩
+
+theorem reduce {n p c d X Z : R} {C : ℕ} {U : ℂ} (hn : n ≠ 0) (hpc : p ≠ c)
+    (hp : norm p ≤ C) (hc : norm c ≤ C) (hns : ¬Square (p*c))
+    (hx : X^2=p*d+n) (hz : Z^2=c*d+n) (hu : U^2=inc (p*c))
+    (hl : 1 ≤ ‖inc p*inc Z+inc X*U‖) :
+    ∃ u v r s : R, ∃ i : ℕ, u^2-(p*c)*v^2=1 ∧ r^2-(p*c)*s^2=p*n*(p-c) ∧
+      norm u ≤ bound n C ∧ norm v ≤ bound n C ∧ norm r ≤ bound n C ∧ norm s ≤ bound n C ∧
+      2 < ‖inc u+inc v*U‖ ∧ ‖inc u+inc v*U‖ ≤ (bound n C:ℝ) ∧
+      1 ≤ ‖inc r+inc s*U‖ ∧ ‖inc r+inc s*U‖ < ‖inc u+inc v*U‖ ∧
+      inc p*inc Z+inc X*U=(inc u+inc v*U)^i*(inc r+inc s*U) ∧
+      (i:ℝ)*Real.log 2 ≤ Real.log ‖inc p*inc Z+inc X*U‖ ∧
+      Real.log ‖inc p*inc Z+inc X*U‖ < ((i:ℝ)+1)*Real.log (bound n C:ℝ) := by
+  obtain ⟨u,v,h,h₁,h₂,hA⟩ := choose_unit (n:=n) (U:=U) hp hc hns
+  have he : (p*Z)^2-(p*c)*X^2=p*n*(p-c) := by rw [mul_pow,hz,hx];ring
+  rw [←map_mul] at hl
+  obtain ⟨r,s,i,hr,hlo,hhi,hL,hi,hj⟩ := normalize hu h he hl hA
+  rw [map_mul] at hL hi hj
+  obtain ⟨ha,hb⟩ := abs_bounds hp hc hu h₁ h₂
+  have hnn : p*c ≠ 0 := fun hzero => hns ⟨0,by rw [hzero,zero_mul]⟩
+  have hpos : 1 ≤ ‖inc (p*n*(p-c))‖ :=
+    discrete (mul_ne_zero (mul_ne_zero (left_ne_zero_of_mul hnn) hn) (sub_ne_zero.mpr hpc))
+  have hbound : ‖inc u+inc v*U‖ ≤ (bound n C:ℝ) := by
+    unfold bound
+    push_cast
+    exact ha.trans (le_self_pow₀ (hpos.trans hb) (by decide : 2 ≠ 0))
+  obtain ⟨h₃,h₄⟩ := seed_bounds hu hnn hr hlo (hhi.le.trans ha) hb
+  have hc' := Int.ofNat_le.mpr (le_bound n C)
+  refine ⟨u,v,r,s,i,h,hr,h₁.trans hc',h₂.trans hc',h₃,h₄,hA,hbound,hlo,hhi,hL,hi,?_⟩
+  exact hj.trans_le (mul_le_mul_of_nonneg_left (Real.log_le_log (by linarith) hbound) (by positivity))
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! A separation lemma for three normalized root sums. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+open scoped ComplexConjugate
+
+private def flip (x : R) : R := ⟨x.re,-x.im⟩
+
+private theorem flip_inc (x : R) : inc (flip x) = conj (inc x) := by
+  apply Complex.ext
+  · rw [Complex.conj_re]
+    rfl
+  · rw [Complex.conj_im]
+    change ((-x.im:ℤ):ℝ)*Real.sqrt 2= -((x.im:ℝ)*Real.sqrt 2)
+    rw [Int.cast_neg,neg_mul]
+
+/-- Points on a common circle. The ratios of their coordinates can
+be recovered using the conjugates of the denominator-cleared shifts. -/
+private theorem circle {α β γ μ : ℂ} {A B : R}
+    (h₁ : ‖α‖ = ‖γ‖) (h₂ : ‖β‖ = ‖γ‖)
+    (ha : inc A=μ*α*(γ-β)) (hb : inc B=μ*β*(α-γ)) :
+    α*inc (B*flip A-A*flip B)=(β-α)*inc (A*flip B) := by
+  have he (z : ℂ) (h : ‖z‖=‖γ‖) : z*conj z = γ*conj γ := by
+    rw [Complex.mul_conj,Complex.mul_conj,Complex.normSq_eq_norm_sq,
+      Complex.normSq_eq_norm_sq,h]
+  rw [map_sub,map_mul,map_mul,flip_inc,flip_inc,ha,hb]
+  simp only [map_mul,map_sub]
+  linear_combination α*β*μ*conj μ*(conj γ-conj β)*(he α h₁) +
+    α*β*μ*conj μ*(conj α-conj γ)*(he β h₂)
+
+private theorem inc_nz {x : R} (h : x ≠ 0) : inc x ≠ 0 :=
+  norm_pos_iff.mp (zero_lt_one.trans_le (discrete h))
+
+theorem circle_bound {α β γ μ : ℂ} {A B F : R} {T : ℝ}
+    (h₁ : ‖α‖ = ‖γ‖) (h₂ : ‖β‖ = ‖γ‖) (hm : 1 ≤ ‖μ‖)
+    (ha : inc A=μ*α*(γ-β)) (hb : inc B=μ*β*(α-γ)) (hf : inc F=μ*γ*(α-β))
+    (ha' : A ≠ 0) (hb' : B ≠ 0) (hf' : F ≠ 0)
+    (hA : ‖inc A‖ ≤ T) (hB : ‖inc B‖ ≤ T) (hF : ‖inc F‖ ≤ T) :
+    ‖α‖^2 ≤ T^3 := by
+  have h := circle h₁ h₂ ha hb
+  have hne : α ≠ β := by
+    intro he
+    exact inc_nz hf' (by rw [hf,he,sub_self,mul_zero])
+  have hd : B*flip A-A*flip B ≠ 0 := by
+    intro he
+    have hc : conj (inc B) ≠ 0 := by
+      exact norm_pos_iff.mp (by rw [Complex.norm_conj]; exact norm_pos_iff.mpr (inc_nz hb'))
+    rw [he,map_zero,mul_zero,map_mul,flip_inc] at h
+    exact mul_ne_zero (sub_ne_zero.mpr hne.symm) (mul_ne_zero (inc_nz ha') hc) h.symm
+  have hx : ‖α‖ ≤ ‖α-β‖*(T*T) := by
+    apply (le_mul_of_one_le_right (norm_nonneg _) (discrete hd)).trans
+    rw [←_root_.norm_mul,h,_root_.norm_mul,norm_sub_rev,map_mul,flip_inc,
+      _root_.norm_mul,Complex.norm_conj]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul hA hB (norm_nonneg _) ((norm_nonneg _).trans hA))
+      (norm_nonneg _)
+  have hy : ‖α‖*‖α-β‖ ≤ T := by
+    rw [h₁]
+    apply (le_mul_of_one_le_left (mul_nonneg (norm_nonneg _) (norm_nonneg _)) hm).trans
+    rw [←mul_assoc,←_root_.norm_mul,←_root_.norm_mul,←hf]
+    exact hF
+  calc
+    ‖α‖^2 ≤ ‖α‖*(‖α-β‖*(T*T)) := by rw [sq];gcongr
+    _ = ‖α‖*‖α-β‖*(T*T) := by ring
+    _ ≤ T*(T*T) := mul_le_mul_of_nonneg_right hy (mul_self_nonneg _)
+    _ = T^3 := by ring
+
+end D18.Pell
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Pell
+open Translate
+
+def geomBound (K : ℕ) := 4*(2*K^3)^3+K
+
+private theorem shift_eq {n p b c d : R} {X Y : ℂ} (hp : p ≠ 0) (hb : b ≠ 0)
+    (hx : X^2 = inc d+inc n/inc p) (hy : Y^2 = inc d+inc n/inc b) :
+    inc (n*c*(b-p))=inc (p*b*c)*(X+Y)*(X-Y) := by
+  have hp' := norm_pos_iff.mp (zero_lt_one.trans_le (discrete hp))
+  have hb' := norm_pos_iff.mp (zero_lt_one.trans_le (discrete hb))
+  rw [mul_assoc _ (X+Y),←sq_sub_sq,hx,hy]
+  simp only [map_mul,map_sub]
+  field_simp
+  ring
+
+private theorem shift_le {n p b c : R} {K : ℕ}
+    (hn : norm n ≤ K) (hp : norm p ≤ K) (hb : norm b ≤ K) (hc : norm c ≤ K) :
+    ‖inc (n*c*(b-p))‖ ≤ 2*(K:ℝ)^3 := by
+  rw [map_mul,map_mul,map_sub,_root_.norm_mul,_root_.norm_mul]
+  have hs : ‖inc b-inc p‖ ≤ (K:ℝ)+K :=
+    (norm_sub_le _ _).trans (add_le_add (abs_le_of_norm hb) (abs_le_of_norm hp))
+  have hd := abs_le_of_norm hn
+  have hf := abs_le_of_norm hc
+  calc
+    _ ≤ (K:ℝ)*K*(K+K:ℝ) := by gcongr
+    _ = _ := by ring
+
+/-- Among the three pairwise sums of normalized roots, the squared moduli
+cannot all agree above an explicit bound. No chosen signs are required. -/
+theorem geometry {n p b c d : R} {K : ℕ} {X Y Z : ℂ}
+    (hn : n ≠ 0) (hp : p ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+    (hpb : p ≠ b) (hpc : p ≠ c) (hbc : b ≠ c)
+    (hn' : norm n ≤ K) (hp' : norm p ≤ K) (hb' : norm b ≤ K) (hc' : norm c ≤ K)
+    (hx : X^2 = inc d+inc n/inc p) (hy : Y^2 = inc d+inc n/inc b)
+    (hz : Z^2 = inc d+inc n/inc c)
+    (hd : (geomBound K:ℝ) < ‖inc d‖) :
+    ‖X+Y‖ ≠ ‖Y+Z‖ ∨ ‖Y+Z‖ ≠ ‖X+Z‖ := by
+  by_contra! h
+  obtain ⟨h₁,h₂⟩ := h
+  have ha : inc (n*c*(b-p))=inc (p*b*c)*(X+Y)*((X+Z)-(Y+Z)) := by
+    rw [add_sub_add_right_eq_sub]
+    exact shift_eq hp hb hx hy
+  have hg : inc (n*p*(c-b))=inc (p*b*c)*(Y+Z)*((X+Y)-(X+Z)) := by
+    rw [add_sub_add_left_eq_sub,show p*b*c=b*c*p by ring]
+    exact shift_eq hb hc hy hz
+  have hf : inc (n*b*(c-p))=inc (p*b*c)*(X+Z)*((X+Y)-(Y+Z)) := by
+    rw [show (X+Y)-(Y+Z)=X-Z by ring,show p*b*c=p*c*b by ring]
+    exact shift_eq hp hc hx hz
+  have ht := circle_bound (h₁.trans h₂) h₂ (discrete (mul_ne_zero (mul_ne_zero hp hb) hc))
+    ha hg hf (mul_ne_zero (mul_ne_zero hn hc) (sub_ne_zero.mpr hpb.symm))
+    (mul_ne_zero (mul_ne_zero hn hp) (sub_ne_zero.mpr hbc.symm))
+    (mul_ne_zero (mul_ne_zero hn hb) (sub_ne_zero.mpr hpc.symm))
+    (shift_le hn' hp' hb' hc') (shift_le hn' hb' hc' hp') (shift_le hn' hp' hc' hb')
+  have hx' : ‖X‖ ≤ 2*‖X+Y‖ := by
+    have hu := norm_sub_le ((X+Y)+(X+Z)) (Y+Z)
+    rw [show X+Y+(X+Z)-(Y+Z)=2*X by ring,_root_.norm_mul,Complex.norm_two] at hu
+    linarith only [hu,h₁,h₂,norm_add_le (X+Y) (X+Z),norm_nonneg (X+Y)]
+  have he : ‖inc n/inc p‖ ≤ (K:ℝ) := by
+    rw [norm_div]
+    exact (div_le_self (norm_nonneg _) (discrete hp)).trans (abs_le_of_norm hn')
+  have hm := norm_sub_le (X^2) (inc n/inc p)
+  rw [show X^2-inc n/inc p=inc d by rw [hx,add_sub_cancel_right],_root_.norm_pow] at hm
+  unfold geomBound at hd
+  push_cast at hd
+  linarith only [hm,ht,he,pow_le_pow_left₀ (norm_nonneg _) hx' 2,hd]
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! The three normalized roots can all be oriented towards the same
+square root of the fourth entry. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+
+def K (n : R) (C : ℕ) := 10 + bound n C + C^3 + C^2 + C + (norm n).natAbs
+
+def start (n : R) (C : ℕ) :=
+  10 + geomBound (K n C) + (16*K n C)^2 + (32*(norm n).natAbs^6+2*(norm n).natAbs)
+
+theorem K_ge (n : R) (C : ℕ) : 3 ≤ K n C := by unfold K;omega
+theorem start_ge (n : R) (C : ℕ) : 3 ≤ start n C := by unfold start;omega
+
+theorem K_bounds (n : R) (C : ℕ) : bound n C ≤ K n C ∧ C^3 ≤ K n C ∧
+    C^2 ≤ K n C ∧ C ≤ K n C ∧ norm n ≤ K n C := by unfold K;omega
+
+theorem outside {n a b c d : R} {C : ℕ} (hn : n ≠ 0) (hq : Quad n a b c d)
+    (hd : (start n C:ℝ) < ‖inc d‖) : ¬Square (a*b) ∧ ¬Square (a*c) ∧ ¬Square (b*c) := by
+  have hnse : ¬Power.SquareEdge a b c d := by
+    intro he
+    have hh := Power.square_edge_bound hn hq he
+    have hm : norm d ≤ (start n C:ℤ) := by
+      unfold start
+      push_cast
+      rw [abs_of_nonneg (Power.nn n)]
+      exact hh.trans (le_add_of_nonneg_left (by positivity))
+    exact (not_le_of_gt hd) (abs_le_of_norm hm)
+  simp only [Power.SquareEdge,Power.fracSquare_iff,not_or] at hnse
+  exact ⟨hnse.1,hnse.2.1,hnse.2.2.2.1⟩
+
+theorem large_radical {n d : R} {C : ℕ} {w : ℂ}
+    (hd : (start n C:ℝ) < ‖inc d‖) (hw : w^2=inc d) :
+    16*(K n C:ℝ) ≤ ‖w‖ := by
+  apply le_of_sq_le_sq _ (norm_nonneg _)
+  rw [←_root_.norm_pow,hw]
+  exact le_trans (by exact_mod_cast (show (16*K n C)^2 ≤ start n C by unfold start;omega)) hd.le
+
+structure Oriented (n p d : R) (w : ℂ) (k : ℕ) where
+  x : R
+  u : ℂ
+  X : ℂ
+  pn : p ≠ 0
+  hx : x^2=p*d+n
+  hu : u^2=inc p
+  mul : X*u=inc x
+  sqr : X^2=inc d+inc n/inc p
+  close : ‖w‖*‖X-w‖ ≤ (k:ℝ)
+
+private theorem side (X w : ℂ) : ‖w‖ ≤ ‖X+w‖ ∨ ‖w‖ ≤ ‖-X+w‖ := by
+  have hh := norm_add_le (X+w) (-X+w)
+  rw [show X+w+(-X+w)=2*w by ring,_root_.norm_mul,Complex.norm_two] at hh
+  by_contra! h
+  linarith [h.1,h.2]
+
+theorem orient {n p d : R} {w : ℂ} {k : ℕ} (hp : p ≠ 0) (hx : Square (p*d+n))
+    (hw : w^2=inc d) (hk : norm n ≤ k) : Nonempty (Oriented n p d w k) := by
+  obtain ⟨x,hx⟩ := hx
+  obtain ⟨u,hu⟩ := RegularDescent.Series.root (inc p)
+  have hn : inc p ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans_le (discrete hp))
+  have hun : u ≠ 0 := fun h => hn (by rw [←hu,h,zero_pow (by decide : 2≠0)])
+  obtain ⟨y,hy,hs⟩ : ∃ y : R, y^2=p*d+n ∧ ‖w‖ ≤ ‖inc y/u+w‖ := by
+    rcases side (inc x/u) w with h|h
+    · exact ⟨x,by rw [sq,hx],h⟩
+    · exact ⟨-x,by rw [neg_sq,sq,hx],by rw [map_neg,neg_div];exact h⟩
+  let X := inc y/u
+  have hX : X^2=inc d+inc n/inc p := by
+    unfold X
+    rw [div_pow,hu,←map_pow,hy,map_add,map_mul,add_div,mul_div_cancel_left₀ _ hn]
+  refine ⟨⟨y,u,X,hp,hy,hu,div_mul_cancel₀ _ hun,hX,?_⟩⟩
+  apply (mul_le_mul_of_nonneg_right hs (norm_nonneg (X-w))).trans
+  change ‖X+w‖*‖X-w‖ ≤ _
+  rw [←_root_.norm_mul,←sq_sub_sq,hX,hw,add_sub_cancel_left,norm_div]
+  exact (div_le_self (norm_nonneg _) (discrete hp)).trans (abs_le_of_norm hk)
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! Neighboring normalized sums give distinct logarithms with a
+quantitative upper bound on the difference. -/
+noncomputable section
+namespace D18.Pell
+open Translate Real
+
+structure Near (k R S : ℝ) : Prop where
+  low : R ≤ S
+  high : S ≤ 3*R
+  left : R*(S-2*R) ≤ 2*k
+  right : R*(2*R-S) ≤ 2*k
+
+theorem near {n p c d : R} {w : ℂ} {k : ℕ} (a : Oriented n p d w k) (b : Oriented n c d w k)
+    (hk : 3 ≤ k) (hw : 16*(k:ℝ) ≤ ‖w‖) : Near k ‖w‖ ‖a.X+b.X‖ := by
+  have he : ‖w‖*|‖a.X+b.X‖-2*‖w‖| ≤ 2*(k:ℝ) := by
+    have hh := abs_norm_sub_norm_le (a.X+b.X) (2*w)
+    rw [_root_.norm_mul,Complex.norm_two,show a.X+b.X-2*w=(a.X-w)+(b.X-w) by ring] at hh
+    apply (mul_le_mul_of_nonneg_left (hh.trans (norm_add_le _ _)) (norm_nonneg w)).trans
+    rw [mul_add,two_mul]
+    exact add_le_add a.close b.close
+  rw [←abs_of_nonneg (norm_nonneg w),←abs_mul,abs_of_nonneg (norm_nonneg w)] at he
+  obtain ⟨hl,hu⟩ := abs_le.mp he
+  have hk' : (3:ℝ) ≤ k := by exact_mod_cast hk
+  have hp : 1 ≤ ‖w‖ := by linarith
+  have hh : 2*(k:ℝ) ≤ ‖w‖*‖w‖ := by linarith [le_mul_of_one_le_left (norm_nonneg w) hp]
+  refine ⟨?_,?_,hu,by linarith only [hl]⟩
+  · apply le_of_mul_le_mul_left _ (zero_lt_one.trans_le hp)
+    linarith only [hl,hh]
+  · apply le_of_mul_le_mul_left _ (zero_lt_one.trans_le hp)
+    linarith only [hu,hh]
+
+theorem Near.side {k R S T : ℝ} (a : Near k R S) (b : Near k R T)
+    (hr : 0 < R) (hk : 16*k ≤ R) : 4*(log S-log T) ≤ 1/R := by
+  have hs := hr.trans_le a.low
+  have ht := hr.trans_le b.low
+  have hh : 4*(S-T) ≤ 1 := by
+    apply le_of_mul_le_mul_left _ hr
+    linarith only [a.left,b.right,hk]
+  rw [←log_div hs.ne' ht.ne']
+  apply (mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hs ht))
+    (by norm_num : (0:ℝ) ≤ 4)).trans
+  rw [div_sub_one ht.ne',←mul_div_assoc,div_le_div_iff₀ ht hr,one_mul]
+  exact (mul_le_of_le_one_left hr.le hh).trans b.low
+
+theorem Near.logs {k R S T : ℝ} (a : Near k R S) (b : Near k R T)
+    (hr : 0 < R) (hk : 16*k ≤ R) (hne : S ≠ T) :
+    log (S^4)-log (T^4) ≠ 0 ∧ |log (S^4)-log (T^4)| ≤ 1/R := by
+  have hs := hr.trans_le a.low
+  have ht := hr.trans_le b.low
+  rw [log_pow,log_pow]
+  norm_num only [Nat.cast_ofNat]
+  constructor
+  · intro he
+    exact hne (log_injOn_pos (Set.mem_Ioi.mpr hs) (Set.mem_Ioi.mpr ht) (by linarith))
+  · rw [abs_le]
+    constructor <;> linarith only [a.side b hr hk,b.side a hr hk]
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! Clearing the fourth powers of the normalizing denominators. -/
+noncomputable section
+namespace D18.Pell
+open Translate
+
+def denominator (p c : R) : ℕ := (norm p).natAbs^2 * (norm c).natAbs
+
+theorem denominator_bounds {n p c : R} {C : ℕ} (hp : p ≠ 0) (hc : c ≠ 0)
+    (hp' : norm p ≤ C) (hc' : norm c ≤ C) :
+    1 ≤ denominator p c ∧ denominator p c ≤ K n C := by
+  have ha := Power.pos hp
+  have hb := Power.pos hc
+  unfold denominator
+  constructor
+  · have hs : (0:ℕ) < (norm p).natAbs := by omega
+    have ht : (0:ℕ) < (norm c).natAbs := by omega
+    exact Nat.one_le_of_lt (by positivity)
+  · apply le_trans _ (K_bounds n C).2.1
+    rw [show C^3=C^2*C by ring]
+    exact Nat.mul_le_mul (Nat.pow_le_pow_left (by omega) _) (by omega)
+
+theorem Oriented.abs_pow {n p c d : R} {w : ℂ} {k : ℕ}
+    (a : Oriented n p d w k) (b : Oriented n c d w k) :
+    ‖inc p*inc b.x+inc a.x*(a.u*b.u)‖^4 = (denominator p c:ℝ)*‖a.X+b.X‖^4 := by
+  have hl : inc p*inc b.x+inc a.x*(a.u*b.u)=inc p*b.u*(a.X+b.X) := by
+    rw [←a.mul,←b.mul,←a.hu]
+    ring
+  have hm : ‖b.u‖^4 = (norm c:ℝ) := by
+    rw [show 4=2*2 by decide,pow_mul,←_root_.norm_pow,b.hu,inc_norm]
+  have hm' : ‖inc p‖^4 = (norm p:ℝ)^2 := by rw [show 4=2*2 by decide,pow_mul,inc_norm]
+  rw [hl,_root_.norm_mul,_root_.norm_mul,mul_pow,mul_pow,hm,hm']
+  unfold denominator
+  rw [Nat.cast_mul,Nat.cast_pow,←Int.cast_natCast,Int.natAbs_of_nonneg (Power.nn p),
+      ←Int.cast_natCast,Int.natAbs_of_nonneg (Power.nn c)]
+
+theorem log_index {i : ℕ} {S T E D : ℝ} (hd : 1 ≤ D)
+    (hl : (i:ℝ)*Real.log 2 ≤ Real.log S) (he : S^4 = E*T^4)
+    (hh : 1 ≤ E) (hd' : E ≤ D) (ht : 1 ≤ T) (ht' : T ≤ D) (hs : 0 ≤ S) :
+    (i:ℝ) ≤ 10*Real.log D := by
+  have hp : (0:ℝ) < S := by
+    apply lt_of_le_of_ne hs
+    intro h
+    rw [←h,zero_pow (by decide : 4 ≠ 0)] at he
+    exact (ne_of_gt (mul_pos (zero_lt_one.trans_le hh)
+      (pow_pos (zero_lt_one.trans_le ht) 4))) he.symm
+  have h4 : S^4 ≤ D^5 := by
+    rw [he,show D^5=D*D^4 by ring]
+    exact mul_le_mul hd' (pow_le_pow_left₀ (zero_le_one.trans ht) ht' _) (by positivity)
+      (zero_le_one.trans hd)
+  have hlog := Real.log_le_log (pow_pos hp 4) h4
+  rw [Real.log_pow,Real.log_pow] at hlog
+  have h2 : (1:ℝ)/2 ≤ Real.log 2 := by
+    have h := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
+    rw [Real.log_inv] at h
+    norm_num at h
+    linarith
+  norm_num at hlog
+  linarith only [mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg i),hl,hlog,Real.log_nonneg hd]
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! Each ordered pair contributes one logarithm and one bounded seed. -/
+noncomputable section
+namespace D18.Pell
+open Translate Baker.PellFrame
+
+structure Link (k : ℕ) (D S : ℝ) where
+  P : R
+  U : ℂ
+  x : ℂ
+  z : ℂ
+  B : ℕ
+  i : ℕ
+  blo : 1 ≤ B
+  bhi : B ≤ k
+  xe : D18.Baker.PellFrame.Entry k P U x
+  ze : D18.Baker.PellFrame.Entry k P U z
+  idx : (i:ℝ) ≤ 10*Real.log D
+  zp : 0 < ‖z‖
+  eqn : (i:ℝ)*Real.log (‖x‖^4)+Real.log (‖z‖^4)=Real.log B+Real.log (S^4)
+
+private theorem fourth_log {i : ℕ} {E S : ℝ} {x z L : ℂ}
+    (hx : 2 < ‖x‖) (hz : 1 ≤ ‖z‖) (hL : L=x^i*z)
+    (he : ‖L‖^4=E*S^4) (hE : 1 ≤ E) (hS : 1 ≤ S) :
+    (i:ℝ)*Real.log (‖x‖^4)+Real.log (‖z‖^4)=Real.log E+Real.log (S^4) := by
+  have hp := congrArg Real.log he
+  rw [hL,_root_.norm_mul,_root_.norm_pow,mul_pow,←pow_mul,mul_comm i, pow_mul,
+    Real.log_mul (by positivity) (by positivity),Real.log_pow,
+    Real.log_mul (by positivity) (by positivity)] at hp
+  exact hp
+
+theorem pair {n p c d : R} {w : ℂ} {C : ℕ}
+    (a : Oriented n p d w (K n C)) (b : Oriented n c d w (K n C))
+    (hn : n ≠ 0) (hpc : p ≠ c) (hp : norm p ≤ C) (hc : norm c ≤ C)
+    (hns : ¬Square (p*c)) (hw : w^2=inc d) (hd : (start n C:ℝ) < ‖inc d‖) :
+    Nonempty (Link (K n C) ‖inc d‖ ‖a.X+b.X‖) := by
+  have hh := large_radical hd hw
+  have hk : (3:ℝ) ≤ K n C := by exact_mod_cast K_ge n C
+  have hw' : 3 ≤ ‖w‖ := by linarith
+  have hD : ‖w‖^2 = ‖inc d‖ := by rw [←_root_.norm_pow,hw]
+  have hbig : (K n C:ℝ) ≤ ‖inc d‖ := by nlinarith
+  obtain ⟨hl,hu,_,_⟩ := near a b (K_ge n C) hh
+  have hlow : 1 ≤ ‖a.X+b.X‖ := by linarith
+  have hhigh : ‖a.X+b.X‖ ≤ ‖inc d‖ := by nlinarith
+  obtain ⟨hB,hB'⟩ := denominator_bounds (n:=n) a.pn b.pn hp hc
+  have hB₁ : (1:ℝ) ≤ denominator p c := by exact_mod_cast hB
+  have hB₂ : (denominator p c:ℝ) ≤ ‖inc d‖ :=
+    (Nat.cast_le.mpr hB').trans hbig
+  have hpow := a.abs_pow b
+  have hL : 1 ≤ ‖inc p*inc b.x+inc a.x*(a.u*b.u)‖ := by
+    have hg : 1 ≤ ‖inc p*inc b.x+inc a.x*(a.u*b.u)‖^4 := by
+      rw [hpow]
+      exact one_le_mul_of_one_le_of_one_le hB₁ (one_le_pow₀ hlow)
+    by_contra! h
+    exact (not_le_of_gt (pow_lt_one₀ (norm_nonneg _) h (by decide : 4 ≠ 0))) hg
+  have hU : (a.u*b.u)^2=inc (p*c) := by rw [mul_pow,a.hu,b.hu,map_mul]
+  obtain ⟨u,v,r,s,i,hunit,hseed,h₁,h₂,h₃,h₄,hx,_,hz,_,he,hi,_⟩ :=
+    reduce hn hpc hp hc hns a.hx b.hx hU hL
+  have hpk : norm (p*c) ≤ K n C := by
+    rw [norm_mul]
+    apply (mul_le_mul hp hc (Power.nn c) (by positivity)).trans
+    rw [←sq]
+    exact_mod_cast (K_bounds n C).2.2.1
+  have hk' := Int.ofNat_le.mpr (K_bounds n C).1
+  refine ⟨⟨p*c,a.u*b.u,inc u+inc v*(a.u*b.u),inc r+inc s*(a.u*b.u),denominator p c,i,hB,hB',
+    ⟨hpk,hU,u,v,h₁.trans hk',h₂.trans hk',rfl,by rw [hunit];exact one_ne_zero⟩,
+    ⟨hpk,hU,r,s,h₃.trans hk',h₄.trans hk',rfl,?_⟩,
+    log_index (by linarith) hi hpow hB₁ hB₂ hlow hhigh (norm_nonneg _),
+    zero_lt_one.trans_le hz,fourth_log hx hz he hpow hB₁ hlow⟩⟩
+  rw [hseed]
+  exact mul_ne_zero (mul_ne_zero a.pn hn) (sub_ne_zero.mpr hpc)
+
+end D18.Pell
+end
+
+end
+
+section
+
+/-! A large extension produces two bounded algebraic pairs and a nonzero,
+exponentially small linear combination of three real logarithms. -/
+noncomputable section
+namespace D18.Pell
+open Translate Baker.PellFrame
+
+theorem Link.log_difference {k : ℕ} {D S T : ℝ} (a : Link k D S) (b : Link k D T) :
+    (a.i:ℝ)*Real.log (‖a.x‖^4)-(b.i:ℝ)*Real.log (‖b.x‖^4)-
+      Real.log ((a.B:ℝ)*‖b.z‖^4 / ((b.B:ℝ)*‖a.z‖^4)) =
+    Real.log (S^4)-Real.log (T^4) := by
+  have ha : (0:ℝ) < a.B := by exact_mod_cast a.blo
+  have hb : (0:ℝ) < b.B := by exact_mod_cast b.blo
+  have h₁ := a.zp
+  have h₂ := b.zp
+  rw [Real.log_div (by positivity) (by positivity),
+    Real.log_mul ha.ne' (by positivity),Real.log_mul hb.ne' (by positivity)]
+  linear_combination a.eqn - b.eqn
+
+/-- All input sizes are computed from the parameter and the norm cutoff
+on the third entry. The two coefficients A and B cross-multiply the
+normalizing denominators. -/
+theorem apply_large {n a b c d : R} {C : ℕ} (hn : n ≠ 0) (hq : Quad n a b c d)
+    (hs : Sorted a b c d) (hc : norm c ≤ C) (hd : (start n C:ℝ) < ‖inc d‖) :
+    ∃ (P Q : R) (U V x y z t : ℂ) (A B i j : ℕ),
+      1 ≤ A ∧ A ≤ K n C ∧ 1 ≤ B ∧ B ≤ K n C ∧
+      D18.Baker.PellFrame.Entry (K n C) P U x ∧ D18.Baker.PellFrame.Entry (K n C) Q V y ∧
+      D18.Baker.PellFrame.Entry (K n C) P U z ∧ D18.Baker.PellFrame.Entry (K n C) Q V t ∧
+      (i:ℝ) ≤ 10*Real.log ‖inc d‖ ∧ (j:ℝ) ≤ 10*Real.log ‖inc d‖ ∧
+      (let Λ := (i:ℝ)*Real.log (‖x‖^4)-(j:ℝ)*Real.log (‖y‖^4)-
+         Real.log ((B:ℝ)*‖t‖^4 / ((A:ℝ)*‖z‖^4))
+       Λ ≠ 0 ∧ |Λ| ≤ 1 / Real.sqrt ‖inc d‖) := by
+  obtain ⟨w,hw⟩ := RegularDescent.Series.root (inc d)
+  have hlo := large_radical hd hw
+  have h₃ : (3:ℝ) ≤ K n C := by exact_mod_cast K_ge n C
+  have hw' : 0 < ‖w‖ := by linarith
+  have he : Real.sqrt ‖inc d‖ = ‖w‖ := by rw [←hw,_root_.norm_pow,Real.sqrt_sq (norm_nonneg _)]
+  have hb := hs.2.1.trans hc
+  have ha := hs.1.trans hb
+  obtain ⟨h₁,h₂,h₄⟩ := outside hn hq hd
+  obtain ⟨⟨an,bn,cn,_,ab,ac,_,bc,_,_⟩,_,_,hx,_,hy,hz⟩ := hq
+  have hk := (K_bounds n C).2.2.2.2
+  obtain ⟨A⟩ := orient an hx hw hk
+  obtain ⟨B⟩ := orient bn hy hw hk
+  obtain ⟨E⟩ := orient cn hz hw hk
+  have hC := Int.ofNat_le.mpr (K_bounds n C).2.2.2.1
+  have hg : (geomBound (K n C):ℝ) < ‖inc d‖ := by
+    apply lt_of_le_of_lt _ hd
+    exact_mod_cast (show geomBound (K n C) ≤ start n C by unfold start;omega)
+  have hdiff := geometry hn an bn cn ab ac bc hk (ha.trans hC) (hb.trans hC) (hc.trans hC)
+    A.sqr B.sqr E.sqr hg
+  have hn₁ := near A B (K_ge n C) hlo
+  have hn₂ := near B E (K_ge n C) hlo
+  have hn₃ := near A E (K_ge n C) hlo
+  obtain ⟨m⟩ := pair B E hn bc hb hc h₄ hw hd
+  rcases hdiff with h|h
+  · obtain ⟨l⟩ := pair A B hn ab ha hb h₁ hw hd
+    refine ⟨l.P,m.P,l.U,m.U,l.x,m.x,l.z,m.z,m.B,l.B,l.i,m.i,
+      m.blo,m.bhi,l.blo,l.bhi,l.xe,m.xe,l.ze,m.ze,l.idx,m.idx,?_⟩
+    dsimp only
+    rw [l.log_difference m,he]
+    exact hn₁.logs hn₂ hw' hlo h
+  · obtain ⟨l⟩ := pair A E hn ac ha hc h₂ hw hd
+    refine ⟨m.P,l.P,m.U,l.U,m.x,l.x,m.z,l.z,l.B,m.B,m.i,l.i,
+      l.blo,l.bhi,m.blo,m.bhi,m.xe,l.xe,m.ze,l.ze,m.idx,l.idx,?_⟩
+    dsimp only
+    rw [m.log_difference l,he]
+    exact hn₂.logs hn₃ hw' hlo h
+
+end D18.Pell
+end
+
+end
+
+section
+
+namespace D18.Extensions
+open Translate
+
+/-- Computable bound on the fourth squared norm, uniform over the disk
+of initial triples. The first term covers all exceptional small factors. -/
+def bound (n : R) (C : ℕ) : ℕ :=
+  (max (Pell.start n C) (Baker.cutoff (Pell.K n C)))^2
+
+/-- Effective extension for every nonzero parameter and every disk,
+including square parameters and tuples on the exceptional conic. -/
+theorem effective_extension {n : R} (hn : n ≠ 0) (C : ℕ) :
+    ExtensionBound n C (bound n C) := by
+  intro a b c d hq hs hc
+  suffices hh : ‖inc d‖ ≤ (↑(max (Pell.start n C) (Baker.cutoff (Pell.K n C))) : ℝ) by
+    have hh' := pow_le_pow_left₀ (norm_nonneg _) hh 2
+    rw [inc_norm] at hh'
+    unfold bound
+    exact_mod_cast hh'
+  by_contra! hbig
+  rw [Nat.cast_max,max_lt_iff] at hbig
+  obtain ⟨P,Q,U,V,x,y,z,t,A,B,i,j,hA,ha,hB,hb,hx,hy,hz,ht,hi,hj,hΛ⟩ :=
+    Pell.apply_large hn hq hs hc hbig.1
+  obtain ⟨L,hl,hk,hu,hv⟩ := Baker.choose_scale (Pell.K n C) ‖inc d‖ hbig.2
+  obtain ⟨⟨F⟩,h₁,h₂,h₃⟩ := Baker.PellFrame.construct hk hA ha hB hb hx hy hz ht
+  let T : Baker.Problem L (Real.log (‖x‖^4)) (Real.log (‖y‖^4))
+      (Real.log ((B:ℝ)*‖t‖^4 / ((A:ℝ)*‖z‖^4))) :=
+    ⟨F,hl,i,j,hi.trans hu,hj.trans hu,h₁,h₂,h₃⟩
+  exact not_lt_of_ge (hΛ.2.trans hv) (T.separation hΛ.1)
+
+end D18.Extensions
+
+end
+
+section
+
+/-! ## Fixed denominators in the ring obtained by adjoining the three square roots -/
+noncomputable section
+namespace D18.Extensions.Units
+open Translate
+
+/-- Adjoin both signs of each of the three radicals to the lattice. This
+ring depends only on the triple, even when the fourth member varies. -/
+def rootRing (a b c : R) : Subring ℂ :=
+  Subring.closure {u : ℂ | Integral u ∨ u^2=inc a ∨ u^2=inc b ∨ u^2=inc c}
+
+theorem coeff_mem (a b c r : R) : inc r ∈ rootRing a b c :=
+  Subring.subset_closure (show Integral (inc r) ∨ _ from Or.inl (int_inc r))
+
+def coeff (a b c : R) : R →+* rootRing a b c :=
+  inc.codRestrict _ (coeff_mem a b c)
+
+/-- Difference of squared normalized roots after multiplication of
+each root by abc. The third argument after n is the unused member. -/
+def difference (n a b c : R) : R := a*b*c^2*n*(b-a)
+
+/-- The prime support of this denominator is contained in the support
+of the parameter, the three members and their three differences. -/
+def denominator (n a b c : R) : R :=
+  difference n a b c * difference n a c b * difference n b c a
+
+def Cleared (n a b c : R) (u : ℂ) : Prop :=
+  ClearedUnit (rootRing a b c).subtype (coeff a b c (denominator n a b c)) u
+
+variable {a b c d n p q r : R} {X Y Z : ℂ}
+
+lemma inc_ne_zero (ha : a ≠ 0) : inc a ≠ 0 :=
+  norm_pos_iff.mp (zero_lt_one.trans_le (discrete ha))
+
+lemma inc_injective : Function.Injective inc := by
+  intro x y he
+  by_contra h
+  exact inc_ne_zero (sub_ne_zero.mpr h) (by rw [map_sub,he,sub_self])
+
+private theorem scaled_mem (hp : p ≠ 0) (hm : p=a ∨ p=b ∨ p=c)
+    (hs : Square (p*d+n)) (hx : X^2 = inc d+inc n/inc p) :
+    inc p*X ∈ rootRing a b c := by
+  obtain ⟨x,hx'⟩ := hs
+  have he : (inc p*X)^2 = inc p*(inc x)^2 := by
+    rw [mul_pow,hx,sq (inc x),← map_mul,hx',map_add,map_mul]
+    have hn := inc_ne_zero hp
+    field_simp
+    ring
+  by_cases hz : inc x=0
+  · rw [hz,zero_pow (by decide : (2:ℕ) ≠ 0),mul_zero] at he
+    rw [sq_eq_zero_iff.mp he]
+    exact (rootRing a b c).zero_mem
+  have hr : (inc p*X/inc x)^2 = inc p := by
+    rw [div_pow,he,mul_div_cancel_right₀ _ (pow_ne_zero _ hz)]
+  have hh : inc p*X/inc x ∈ rootRing a b c := by
+    apply Subring.subset_closure
+    right
+    rw [hr]
+    rcases hm with hm|hm|hm <;> simp [hm]
+  simpa only [div_mul_cancel₀ _ hz] using
+    (rootRing a b c).mul_mem hh (coeff_mem a b c x)
+
+private theorem scaled_diff (hp : p ≠ 0) (hq : q ≠ 0)
+    (hx : X^2=inc d+inc n/inc p) (hy : Y^2=inc d+inc n/inc q) :
+    (inc (p*q*r)*X)^2-(inc (p*q*r)*Y)^2 = inc (difference n p q r) := by
+  have hp' := inc_ne_zero hp
+  have hq' := inc_ne_zero hq
+  rw [mul_pow,mul_pow,hx,hy]
+  simp only [difference,map_mul,map_pow,map_sub]
+  field_simp
+  ring
+
+private theorem diff_ne (hn : n ≠ 0) (hp : p ≠ 0) (hq : q ≠ 0) (hr : r ≠ 0)
+    (hpq : p ≠ q) : difference n p q r ≠ 0 := by
+  unfold difference
+  exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero hp hq) (pow_ne_zero _ hr)) hn)
+    (sub_ne_zero.mpr hpq.symm)
+
+theorem denominator_ne (hn : n ≠ 0) (hv : Valid a b c d) : denominator n a b c ≠ 0 := by
+  obtain ⟨ha,hb,hc,_,hab,hac,_,hbc,_,_⟩ := hv
+  exact mul_ne_zero (mul_ne_zero (diff_ne hn ha hb hc hab) (diff_ne hn ha hc hb hac))
+    (diff_ne hn hb hc ha hbc)
+
+private theorem lift_den {S : Type} [CommRing S] {j : S →+* ℂ} {H q : S} {u : ℂ}
+    (hu : ClearedUnit j H u) (hn : j (H*q) ≠ 0) : ClearedUnit j (H*q) u := by
+  obtain ⟨_,x,y,hx,hy⟩ := hu
+  refine ⟨hn,x*q,y*q,?_,?_⟩
+  · rw [map_mul,map_mul,mul_right_comm,hx]
+  · rw [map_mul,map_mul,mul_right_comm,hy]
+
+/-- Passing from one divisor pair to the unit equation with denominator
+equal to the product of all three squared differences. -/
+private theorem clear_diff {S : Type} [CommRing S] (j : S →+* ℂ) {H x y z : S}
+    (hn : j H ≠ 0) (h : H = (x^2-y^2)*(x^2-z^2)*(y^2-z^2)) :
+    ClearedUnit j H (shiftRatio (j x) (j y) (j z)) ∧
+    ClearedUnit j H (1-shiftRatio (j x) (j y) (j z)) := by
+  have he : H = ((x-z)*(x^2-y^2)*(y^2-z^2))*(x+z) := by rw [h]; ring
+  have hp : DivisorPair (x-z) (x^2-y^2) (y^2-z^2) (x-y) :=
+    ⟨⟨x+y,by ring⟩,⟨-(y+z),by ring⟩⟩
+  rw [he] at hn ⊢
+  have h₀ := hn
+  rw [map_mul] at h₀
+  obtain ⟨h₁,h₂⟩ := hp.unit_equation j (left_ne_zero_of_mul h₀)
+  rw [map_sub,map_sub] at h₁ h₂
+  exact ⟨lift_den h₁ hn,lift_den h₂ hn⟩
+
+/-- Both terms of the recovered equation are units outside a common
+denominator independent of d, for all choices of the three signs. -/
+theorem clear (hn : n ≠ 0) (hq : Quad n a b c d)
+    (hx : X^2=inc d+inc n/inc a) (hy : Y^2=inc d+inc n/inc b)
+    (hz : Z^2=inc d+inc n/inc c) :
+    Cleared n a b c (shiftRatio X Y Z) ∧ Cleared n a b c (1-shiftRatio X Y Z) := by
+  let S := rootRing a b c
+  have ha := hq.1.1
+  have hb := hq.1.2.1
+  have hc := hq.1.2.2.1
+  have hab := hq.2.2.2.1
+  have hbc := hq.2.2.2.2.2.1
+  have hca := hq.2.2.2.2.2.2
+  have mx : inc (a*b*c)*X ∈ S := by
+    rw [show a*b*c=b*c*a by ring,map_mul,mul_assoc]
+    exact S.mul_mem (coeff_mem _ _ _ _) (scaled_mem ha (.inl rfl) hab hx)
+  have my : inc (a*b*c)*Y ∈ S := by
+    rw [show a*b*c=a*c*b by ring,map_mul,mul_assoc]
+    exact S.mul_mem (coeff_mem _ _ _ _) (scaled_mem hb (.inr (.inl rfl)) hbc hy)
+  have mz : inc (a*b*c)*Z ∈ S := by
+    rw [map_mul,mul_assoc]
+    exact S.mul_mem (coeff_mem _ _ _ _) (scaled_mem hc (.inr (.inr rfl)) hca hz)
+  let x : S := ⟨_,mx⟩
+  let y : S := ⟨_,my⟩
+  let z : S := ⟨_,mz⟩
+  have hd : coeff a b c (denominator n a b c) = (x^2-y^2)*(x^2-z^2)*(y^2-z^2) := by
+    apply Subtype.ext
+    change inc (denominator n a b c) =
+      ((inc (a*b*c)*X)^2-(inc (a*b*c)*Y)^2) *
+      ((inc (a*b*c)*X)^2-(inc (a*b*c)*Z)^2) *
+      ((inc (a*b*c)*Y)^2-(inc (a*b*c)*Z)^2)
+    have h₁ := scaled_diff (r := b) ha hc hx hz
+    have h₂ := scaled_diff (r := a) hb hc hy hz
+    rw [show a*c*b=a*b*c by ring] at h₁
+    rw [show b*c*a=a*b*c by ring] at h₂
+    rw [scaled_diff ha hb hx hy,h₁,h₂,denominator,map_mul,map_mul]
+  have hu : shiftRatio (S.subtype x) (S.subtype y) (S.subtype z) = shiftRatio X Y Z := by
+    change (inc (a*b*c)*X-inc (a*b*c)*Y)/(inc (a*b*c)*X-inc (a*b*c)*Z) = _
+    rw [← mul_sub,← mul_sub,mul_div_mul_left _ _ (inc_ne_zero (mul_ne_zero (mul_ne_zero ha hb) hc))]
+    rfl
+  have h := clear_diff S.subtype (inc_ne_zero (denominator_ne hn hq.1)) hd
+  rw [hu] at h
+  exact h
+
+end D18.Extensions.Units
+end
+
+end
+
+section
+
+/-! ## Uniform bounds for both terms of the recovered unit equation -/
+noncomputable section
+namespace D18.Extensions.Units
+open Translate
+
+/-- Archimedean cutoff for a triple of norm at most C and fourth member
+of norm at most N. Heights in the two inputs are squared moduli. -/
+def bound (n : R) (C N : ℕ) : ℕ := 4*C*(N+(norm n).natAbs)
+
+/-- Two-sided bounds for a term and its reciprocal, together with the
+fixed denominator certificate for the associated integral ring. -/
+structure Certified (n a b c : R) (M : ℕ) (u : ℂ) : Prop where
+  cleared : Cleared n a b c u
+  ne : u ≠ 0
+  inv_ne : u⁻¹ ≠ 0
+  lower : (M:ℝ)⁻¹ ≤ ‖u‖
+  upper : ‖u‖ ≤ M
+  inv_lower : (M:ℝ)⁻¹ ≤ ‖u⁻¹‖
+  inv_upper : ‖u⁻¹‖ ≤ M
+
+variable {a b c d n p q : R} {X Y Z W : ℂ} {C N : ℕ}
+
+private theorem mod_le (hp : norm p ≤ C) : ‖inc p‖ ≤ C := by
+  by_cases he : p = 0
+  · simp [he]
+  have h := discrete he
+  have hh : ‖inc p‖^2 ≤ C := by rw [inc_norm]; exact_mod_cast hp
+  exact (le_self_pow₀ h (by decide : 2 ≠ 0)).trans hh
+
+private theorem root_le (hp : p ≠ 0) (hd : norm d ≤ N)
+    (hx : X^2=inc d+inc n/inc p) : ‖X‖^2 ≤ (N:ℝ)+(norm n).natAbs := by
+  rw [← _root_.norm_pow,hx]
+  apply (norm_add_le _ _).trans
+  refine add_le_add (mod_le hd) ?_
+  rw [norm_div]
+  exact (div_le_self (norm_nonneg _) (discrete hp)).trans
+    (mod_le Int.le_natAbs)
+
+private theorem small_ratio (hn : n ≠ 0) (hp : p ≠ 0) (hq : q ≠ 0) (hpq : p ≠ q)
+    (hp' : norm p ≤ C) (hq' : norm q ≤ C) (hd : norm d ≤ N)
+    (hx : X^2=inc d+inc n/inc p) (hy : Y^2=inc d+inc n/inc q)
+    (hz : ‖Z‖^2 ≤ (N:ℝ)+(norm n).natAbs) (hw : ‖W‖^2 ≤ (N:ℝ)+(norm n).natAbs) :
+    ‖(Z-W)/(X-Y)‖ ≤ bound n C N := by
+  have hX := root_le hp hd hx
+  have hY := root_le hq hd hy
+  have h₁ : ‖inc (p*q)‖ ≤ C := by
+    refine le_of_sq_le_sq ?_ (by positivity)
+    rw [inc_norm,norm_mul,sq]
+    exact_mod_cast mul_le_mul hp' hq' (Power.nn _) (Int.natCast_nonneg _)
+  have he : inc (n*(q-p)) = inc (p*q)*(X-Y)*(X+Y) := by
+    rw [mul_assoc,shift_factors hx hy,map_mul,map_mul,map_sub]
+    have h₀ := inc_ne_zero hp
+    have h₀' := inc_ne_zero hq
+    field_simp
+    ring
+  have hf := discrete (mul_ne_zero hn (sub_ne_zero.mpr hpq.symm))
+  rw [he,_root_.norm_mul,_root_.norm_mul] at hf
+  have h₂ : 1 ≤ (C:ℝ)*‖X-Y‖*‖X+Y‖ :=
+    hf.trans (by gcongr)
+  have h₃ : 0 < ‖X-Y‖ := by
+    by_contra! h
+    have hh := le_antisymm h (norm_nonneg _)
+    rw [hh,mul_zero,zero_mul] at h₂
+    norm_num at h₂
+  have h₄ : ‖Z-W‖*‖X+Y‖ ≤ 4*((N:ℝ)+(norm n).natAbs) := by
+    have h₅ := pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le Z W) 2
+    have h₆ := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le X Y) 2
+    linarith only [hX,hY,hz,hw,h₅,h₆,sq_nonneg (‖X‖-‖Y‖),sq_nonneg (‖Z‖-‖W‖),
+      sq_nonneg (‖Z-W‖-‖X+Y‖)]
+  rw [norm_div,div_le_iff₀ h₃]
+  calc
+    _ ≤ ‖Z-W‖*((C:ℝ)*‖X-Y‖*‖X+Y‖) := le_mul_of_one_le_right (norm_nonneg _) h₂
+    _ = ‖Z-W‖*‖X+Y‖*((C:ℝ)*‖X-Y‖) := by ring
+    _ ≤ 4*((N:ℝ)+(norm n).natAbs)*((C:ℝ)*‖X-Y‖) := by
+      exact mul_le_mul_of_nonneg_right h₄ (by positivity)
+    _ = _ := by unfold bound; push_cast; ring
+
+private theorem cert {M : ℕ} {u : ℂ} (h : Cleared n a b c u) (hu : u ≠ 0)
+    (hn : ‖u‖ ≤ M) (hi : ‖u⁻¹‖ ≤ M) : Certified n a b c M u := by
+  have hp := norm_pos_iff.mpr hu
+  have hq := norm_pos_iff.mpr (inv_ne_zero hu)
+  have hm := hp.trans_le hn
+  refine ⟨h,hu,inv_ne_zero hu,(inv_le_comm₀ hm hp).mpr ?_,hn,(inv_le_comm₀ hm hq).mpr ?_,hi⟩
+  · rw [← norm_inv]
+    exact hi
+  · rw [← norm_inv,inv_inv]
+    exact hn
+
+/-- The extension bound implies a simultaneous upper and lower estimate
+for the two unit-equation terms at every choice of signs of all three
+radicals. This includes every embedding fixing the base field. -/
+theorem unit_bounds (hn : n ≠ 0) (ext : ExtensionBound n C N)
+    (hq : Quad n a b c d) (hs : Sorted a b c d) (hc' : norm c ≤ C)
+    (hx : X^2=inc d+inc n/inc a) (hy : Y^2=inc d+inc n/inc b)
+    (hz : Z^2=inc d+inc n/inc c) :
+    Certified n a b c (bound n C N) (shiftRatio X Y Z) ∧
+    Certified n a b c (bound n C N) (1-shiftRatio X Y Z) := by
+  have hd := ext _ _ _ _ hq hs hc'
+  have hb' := hs.2.1.trans hc'
+  have ha' := hs.1.trans hb'
+  obtain ⟨ha,hb,hc,_,hab,hac,_,hbc,_,_⟩ := hq.1
+  have hX := root_le ha hd hx
+  have hY := root_le hb hd hy
+  have hZ := root_le hc hd hz
+  have hn' := inc_ne_zero hn
+  have h₁ := shift_ne hn' (inc_ne_zero ha) (inc_ne_zero hb) (inc_injective.ne hab)
+  have h₂ := shift_ne hn' (inc_ne_zero ha) (inc_ne_zero hc) (inc_injective.ne hac)
+  have h₃ := shift_ne hn' (inc_ne_zero hb) (inc_ne_zero hc) (inc_injective.ne hbc)
+  have hr := recovery h₁ h₂ h₃ hx hy hz
+  obtain ⟨hu,hv⟩ := clear hn hq hx hy hz
+  refine ⟨cert hu hr.ratio_ne ?_ ?_,cert hv hr.complement_ne ?_ ?_⟩
+  · exact small_ratio hn ha hc hac ha' hc' hd hx hz hX hY
+  · rw [shiftRatio,inv_div]
+    exact small_ratio hn ha hb hab ha' hb' hd hx hy hX hZ
+  · rw [hr.complement]
+    exact small_ratio hn ha hc hac ha' hc' hd hx hz hY hZ
+  · rw [hr.complement,inv_div]
+    exact small_ratio hn hb hc hbc hb' hc' hd hy hz hX hZ
+
+/-- The same numerical cutoff holds simultaneously for the images of
+both terms under all complex embeddings of any extension field over
+the given embedding of the lattice. -/
+theorem embeddings {K : Type*} [Field K] (i : R →+* K) {x y z : K}
+    (hn : n ≠ 0) (ext : ExtensionBound n C N)
+    (hq : Quad n a b c d) (hs : Sorted a b c d) (hc' : norm c ≤ C)
+    (hx : x^2=i d+i n/i a) (hy : y^2=i d+i n/i b) (hz : z^2=i d+i n/i c)
+    (σ : K →+* ℂ) (hσ : ∀ t, σ (i t) = inc t) :
+    Certified n a b c (bound n C N) (σ (shiftRatio x y z)) ∧
+    Certified n a b c (bound n C N) (σ (1-shiftRatio x y z)) := by
+  have he : σ (shiftRatio x y z) = shiftRatio (σ x) (σ y) (σ z) := by
+    simp only [shiftRatio,map_div₀,map_sub]
+  rw [map_sub,map_one,he]
+  apply unit_bounds hn ext hq hs hc'
+  · rw [← map_pow,hx,map_add,map_div₀,hσ,hσ,hσ]
+  · rw [← map_pow,hy,map_add,map_div₀,hσ,hσ,hσ]
+  · rw [← map_pow,hz,map_add,map_div₀,hσ,hσ,hσ]
+
+end D18.Extensions.Units
+end
+
+end
+
+section
+
+namespace D18.Extensions
+open Translate
+
+/-- At parameter zero the particular first triple 1,4,9 already has
+unbounded extensions. This is the only parameter needing exclusion. -/
+theorem zero_exception (N : ℕ) : ¬ExtensionBound 0 81 N := by
+  intro h
+  let d : ℤ := N + (4:ℤ)
+  have hd : 4 ≤ d := by unfold d;omega
+  have hd₂ : 16 ≤ d^2 := by nlinarith
+  have hd₄ : 81 ≤ d^4 := by nlinarith [sq_nonneg (d^2-16)]
+  have he : (N:ℤ) < d^4 := by
+    have hh : (N:ℤ) < d := by unfold d;omega
+    nlinarith [sq_nonneg (d^2-1)]
+  have hv : Valid ((1:R)^2) ((2:R)^2) ((3:R)^2) ((d:R)^2) := by
+    unfold Valid
+    refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> intro eq <;>
+      have hh := congrArg R.re eq <;> simp [pow_two] at hh <;> nlinarith
+  have hm : norm ((d:R)^2) = d^4 := by
+    rw [sq,norm_mul]
+    simp only [norm,R.intCast_re,R.intCast_im]
+    ring
+  have hs : Sorted ((1:R)^2) ((2:R)^2) ((3:R)^2) ((d:R)^2) := by
+    refine ⟨by decide,by decide,?_⟩
+    rw [hm,show norm ((3:R)^2)=81 by decide]
+    exact hd₄
+  have hn := h _ _ _ _ (quad_zero_of_squares hv) hs (by decide)
+  rw [hm] at hn
+  exact not_lt_of_ge hn he
+
+theorem extension_iff (n : R) : (∀ C, ∃ N, ExtensionBound n C N) ↔ n ≠ 0 := by
+  constructor
+  · intro h he
+    subst n
+    obtain ⟨N,hN⟩ := h 81
+    exact zero_exception N hN
+  · exact fun hn C => ⟨bound n C,effective_extension hn C⟩
+
+/-- The two S-unit terms attached to any genuine extension have a
+computable denominator and two-sided bounds for every choice of signs. -/
+theorem effective_units {n a b c d : R} {C : ℕ} {X Y Z : ℂ}
+    (hn : n ≠ 0) (hq : Quad n a b c d) (hs : Sorted a b c d) (hc : norm c ≤ C)
+    (hx : X^2=inc d+inc n/inc a) (hy : Y^2=inc d+inc n/inc b)
+    (hz : Z^2=inc d+inc n/inc c) :
+    Units.Certified n a b c (Units.bound n C (bound n C)) (shiftRatio X Y Z) ∧
+    Units.Certified n a b c (Units.bound n C (bound n C)) (1-shiftRatio X Y Z) :=
+  Units.unit_bounds hn (effective_extension hn C) hq hs hc hx hy hz
+
+end D18.Extensions
+
+namespace D18
+
+/-- The final squared-norm disk used on residual inputs. -/
+def finalBound (n : R) : ℕ := Extensions.bound n (Uniform.thirdBound n)
+
+/-- All three independent estimates now have proofs. -/
+theorem complete (n : R) : classify n (finalBound n) = some true ↔ HasQuad n := by
+  apply Uniform.complete_after_descent
+  intro hr
+  have hn : n ≠ 0 := fun he => hr.not_square ⟨0,by rw [he,zero_mul]⟩
+  exact Extensions.effective_extension hn _
+
+/-- Total Boolean decision. Keep the disk computation inside the last
+branch so the modular cases do not evaluate the large height bound. -/
+def decideQuad (n : R) : Bool :=
+  if ¬ Admissible n then false
+  else if ¬ ResidualInput n then true
+  else search n (finalBound n)
+
+/-- Algorithmic classification of all parameters in the coordinate ring. -/
+theorem decideQuad_iff (n : R) : decideQuad n = true ↔ HasQuad n := by
+  rw [← complete]
+  unfold decideQuad classify
+  split
+  · simp
+  split
+  · simp
+  cases search n (finalBound n) <;> simp
+
+theorem decideQuad_false (n : R) : decideQuad n = false ↔ ¬HasQuad n := by
+  rw [← decideQuad_iff, Bool.eq_false_iff]
+
+end D18
 
 end

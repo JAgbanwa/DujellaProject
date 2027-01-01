@@ -9,6 +9,51 @@ separately because they use some of the same declaration names.
 The [verification transcript](verification.txt) includes the hypotheses of
 the principal theorems and a transitive axiom check.
 
+[Verify the proof](#reproduce-the-verification) · [Extension bound](#effective-extension-bound) · [Verification transcript](verification.txt)
+
+## Decision theorem for every parameter
+
+Write $R=\mathbb Z[\sqrt{-2}]$ and $N(x+y\sqrt{-2})=x^2+2y^2$. A
+$D(n)$-quadruple consists of four distinct nonzero members of $R$ such that
+each of the six pair products plus $n$ is a square in $R$. Zero is a permitted
+square. The last two theorems of [Problem18.lean](Problem18.lean) prove the
+correctness of a terminating algorithm for both possible answers.
+
+```lean
+example (n : D18.R) : D18.decideQuad n = true ↔ D18.HasQuad n :=
+  D18.decideQuad_iff n
+
+example (n : D18.R) : D18.decideQuad n = false ↔ ¬D18.HasQuad n :=
+  D18.decideQuad_false n
+```
+
+For $n=A+B\sqrt{-2}$, the algorithm first checks whether $B$ is even and
+$(A,B)\not\equiv(0,2)\pmod 4$. Failure gives a negative answer. If this
+check passes and $n$ lies outside the following set, the answer is positive.
+
+| $A$ | $B$ |
+| --- | --- |
+| $5\pmod{24}$ | $6\pmod{12}$ |
+| $2\pmod{24}$ | $6\pmod{12}$ |
+| $44\pmod{48}$ | $12\pmod{24}$ |
+| $-1,-3,6$ | $0$ |
+| $1$ | $2,-2$ |
+
+On this set, called `ResidualInput`, the algorithm runs the finite disk
+search `D18.search n (D18.finalBound n)`. The uniform power estimate and
+the varying-triple descent bound the third member after sorting. The
+extension theorem then bounds the fourth member. Thus failure to find
+a witness at this cutoff proves nonexistence. The earlier function
+`classify` can return `none` for an arbitrary search radius. The final
+Boolean function has no unknown case.
+
+**Practical scope.** The proof gives an algorithmic classification. The
+general cutoff is enormous. The verification runs small tests and checks
+the theorem for every input. It does not evaluate that cutoff on the
+residual rows or give a list of the individual answers there. The bound
+on every extension of a bounded triple is compatible with unbounded
+families in which the first three members vary.
+
 ## Uniform power bound
 
 **The uniform power bound is proved for every nonzero parameter.**
@@ -44,12 +89,6 @@ hypothesis. Start with `D18.Uniform.regime_empty` in the uniform power section.
 
 The [proof guide](../UniformPower.md) distinguishes this direct proof from
 the earlier modular reduction.
-
-The [saved transcript](verification.txt) was generated with
-`bash verify.sh --direct` using an existing Mathlib installation in
-`LEAN_PATH`. This compiles the entire source with warnings treated as
-errors and runs the same transitive axiom audit as the standard mode.
-Use the standard commands below for a new checkout.
 
 ## Effective varying-triple descent
 
@@ -118,16 +157,141 @@ the sense of provable termination. The sign tables can be extremely large.
 Verification checks the proof for all exponents and runs small examples of
 the decision procedure. It does not evaluate the cutoff at $10^{1000}$.
 
-**The unrestricted classification remains conditional.**
-`D18.Uniform.complete_after_descent` still takes a bound on the fourth
-members extending the bounded triples on residual inputs. The general
-effective $S$-unit extension estimate is a separate problem.
+## Effective extension bound
+
+The original predicate `D18.ExtensionBound n C E` quantifies over **all**
+sorted $D(n)$-quadruples with $N(c)\le C$ and requires $N(d)\le E$. Lean
+proves it for a computable function of $n$ and $C$ alone.
+
+```lean
+example {n : D18.R} (hn : n ≠ 0) (C : ℕ) :
+    D18.ExtensionBound n C (D18.Extensions.bound n C) :=
+  D18.Extensions.effective_extension hn C
+```
+
+This includes square nonzero parameters, conic witnesses and vanishing
+shifted products. At $n=0$, the fixed triple $(1,4,9)$ extends by $k^2$
+for every integer $k\ge4$. Hence even $C=81$ admits no finite fourth-member
+bound. See `D18.Extensions.zero_exception` and `D18.Extensions.extension_iff`.
+
+### How the proof obtains a cutoff
+
+In this section $D=|d|$ is the complex modulus, so $N(d)=D^2$. The
+definitions below have prefix `D18.`. Write $K$ for `Pell.K n C`,
+$D_0$ for `Pell.start n C` and $G(K)$ for `Baker.PellFrame.G K`.
+The bound `Extensions.bound n C` is
+
+$$
+E(n,C)=\left(\max\left\{D_0,\ 4^{4^{10^{10}+G(K)}}\right\}\right)^2.
+$$
+
+1. **Find units.** For a nonsquare $P$, `Pell.large` produces solutions of
+   $u^2-Pv^2=1$ with $N(u)$ arbitrarily large, by approximation and a
+   collision of congruence classes. `Pell.unit_stop` justifies searching
+   increasing disks until $N(u)>4$. The maximum of `Pell.unitSize` over
+   $N(P)\le C^2$ supplies a uniform bound. Square products of members are
+   handled by `Power.square_edge_bound`.
+2. **Reduce each pair.** For example, take $x^2=ad+n$, $z^2=cd+n$ and
+   $U^2=ac$. The product $(az+xU)(az-xU)=an(a-c)$ is fixed.
+   `Pell.reduce` scales a factor by a norm-one unit to obtain a seed with
+   bounded integral coordinates. The original factor is recovered from
+   the seed by a power of the unit.
+3. **Force a nonzero logarithmic difference.** Take $X_p^2=d+n/p$ for
+   $p=a,b,c$, choosing signs near a common square root of $d$. For
+   $D>D_0$, the three sums $X_a+X_b$, $X_b+X_c$, $X_a+X_c$ are close.
+   The conjugation argument in `Pell.geometry` proves that their moduli
+   cannot all coincide. Using two sums of different moduli,
+   `Pell.apply_large` obtains bounded algebraic data and indices
+   $0\le i,j\le 10\log D$ satisfying
+
+   $$
+   0<|\Lambda|=|i\ell_1-j\ell_2-\ell_3|\le D^{-1/2}.
+   $$
+
+   Here $\ell_1=\log |x|^4$, $\ell_2=\log |y|^4$ and
+   $\ell_3=\log(B|t|^4/(A|z|^4))$, where $x,y$ now denote the two
+   units, $z,t$ the seeds, and $A,B$ positive integers.
+4. **Separate the logarithms.** `Baker.PellFrame.construct` gives bounded
+   integer multiplication tables for the three exponentials after
+   clearing a common denominator. For the resulting data at scale $L$,
+   `Baker.Problem.separation` proves $\exp(-L^{600})<|\Lambda|$.
+   The proof is internal to this file.
+5. **Compare the bounds.** If $D>4^{4^{10^{10}+G(K)}}$,
+   `Baker.choose_scale` uses $L=\lceil\log(10\log D)\rceil$. This scale
+   meets all the size requirements and gives
+   $D^{-1/2}\le\exp(-L^{600})$, a contradiction. Squaring the resulting
+   cutoff gives $E(n,C)$.
+
+### Why logarithmic separation holds
+
+The assumptions of `Baker.Problem` include $L\ge10^{10}$, $i,j\le e^L$,
+$|\ell_k|\le L$ and the multiplication data in `Baker.Frame`. The table
+acts on a list of at most $L$ complex numbers with at least one nonzero
+entry. The list need not be linearly independent. The common denominator
+and the absolute values of the matrix entries are at most $e^L$.
+
+* On the grid $0\le r,s,t<L^{30}$, set $\mu=r\ell_1+s\ell_2+t\ell_3$,
+  $u=r+it$ and $v=s-jt$. Using `AuxLinear.small_kernel`,
+  `Baker.Problem.initial` constructs a nonzero integer array $c_{rst}$ of
+  controlled size. Its sums of $c_{rst}u^a v^b\exp(m\mu)$ vanish for
+  $a+b\le L^{37}$ and $0\le m<L^9$.
+* Since $u\ell_1+v\ell_2=\mu+t\Lambda$, a very small $|\Lambda|$ would
+  make the corresponding derivatives small. `Baker.extrapolate` uses
+  iterated integration. `Baker.Problem.upper` bounds the sums in the
+  doubled range, allowing a loss of $L^{36}$ in order.
+* `Baker.Acts.lower` and `Baker.Problem.lower` give a conflicting lower
+  bound on any nonzero value by constructing an integer polynomial
+  relation. Thus the new values vanish exactly. Repeating this argument
+  in `Baker.Problem.propagate` reaches $L^{90}$ consecutive integers.
+* `Baker.terminal` separates distinct frequencies. Within a group with
+  the same $\mu$, the identity $t=(u\ell_1+v\ell_2-\mu)/\Lambda$ recovers
+  $t$ since $\Lambda\ne0$. Then $r$ and $s$ are affine functions of
+  $u,v$ as well. Interpolation forces every coefficient to vanish,
+  contradicting the choice of the array.
+
+### The associated S-unit equation
+
+For any choices of signs, write $X=X_a$, $Y=X_b$ and $Z=X_c$. The theorem
+`Extensions.effective_units` certifies both terms
+
+$$
+U=\frac{X-Y}{X-Z},\qquad 1-U=\frac{Y-Z}{X-Z}.
+$$
+
+With $M_U=4C(E(n,C)+N(n))$, each of $U,1-U$ and their inverses is nonzero
+and has modulus between $1/M_U$ and $M_U$. The proof also gives a common
+nonzero denominator. Define $\delta(p,q,r)=pqr^2n(q-p)$ and
+
+$$
+H=\delta(a,b,c)\delta(a,c,b)\delta(b,c,a).
+$$
+
+Multiplying any of the four quantities by $H$ puts it in the ring
+generated by $R$ and the three square roots of $a,b,c$. This expresses
+the unit condition away from the factors of $H$, independently of $d$.
+See `Extensions.Units.clear`, `Extensions.Units.Certified` and
+`Extensions.Units.embeddings` for the statement under complex embeddings
+fixing the chosen embedding of $R$.
+
+The proof bounds genuine extensions first and derives the bounds for
+their unit terms. This supplies the estimate needed for Problem 1.8
+without assuming abc or a general theorem on unit equations. The
+declarations `Extensions.DivisorBound` and `Extensions.NormBound`
+describe broader sufficient conditions for a different reduction. The
+proof makes no assertion about arbitrary solutions of those auxiliary
+equations or arbitrary number fields.
+
+### Combining all three estimates
+
+`D18.finalBound n` is `Extensions.bound n (Uniform.thirdBound n)`.
+The residual inputs are nonsquare and admit no exceptional conic
+witness, so the third-member estimate applies. `D18.complete` supplies
+the last hypothesis of `Uniform.complete_after_descent` and proves
+that `classify n (finalBound n) = some true` is equivalent to existence.
+The total test `D18.decideQuad` uses the large bound only in its last branch.
 
 ## The separate subcubic decision theorem
 
-Put $R=\mathbb Z[\sqrt{-2}]$ and $N(x+y\sqrt{-2})=x^2+2y^2$. A
-$D(n)$-quadruple consists of four distinct nonzero ring elements such that
-each of the six pair products plus $n$ is a square. Zero is a permitted square.
 Order the four norms as $A\le B\le C\le D$ and put $F=N(n)$.
 
 For every $n\in R$ and every integer $k\ge 1$,
@@ -147,15 +311,10 @@ $C\le (10^9 F^4)^k$ in the stated range. The last step searches a disk
 of norm at most $(10^9 F^4)^{3k}$. This establishes termination. The
 number of candidates can be prohibitive even for small inputs.
 
-## What is proved about the three general estimates
+## Other useful estimates
 
-All names in the table have prefix `D18.`.
-
-| Topic | Checked result | Missing step |
-| --- | --- | --- |
-| Uniform power bound | `Uniform.regime_empty`, `Uniform.construction_exists`, `Uniform.power_bound`, `Uniform.power_bound_complex` and `Uniform.power_bound_iff`. | None. The exception at zero is proved. |
-| Effective descent | `Descent.termination`, `Descent.level_spec`, `Descent.pointwise` and `Descent.effective_descent` for every $M$. | None. The cutoff is computable, though the search can be very expensive. |
-| Effective extension | `Small.extension` gives a bound for every fixed disk outside a computable finite list of parameters. `Small.three` and `Small.five` check specific small disks. `Extensions.DivisorPair.unit_equation` verifies the algebra of the unit equation with explicit denominators. | A computable height bound for its solutions in the remaining extension fields. `Extensions.extensionBound_of_divisors` takes such a bound as a hypothesis. |
+All names in this section have prefix `D18.`. The smaller searches in
+`Small.extension`, `Small.three` and `Small.five` remain available.
 
 For a nonsquare parameter and $C>64000000 F^4$, `Gap.cubic_gap` proves
 that either the sorted quadruple belongs to the exceptional conic or
@@ -169,13 +328,18 @@ $H=\max(C,F)$ and $G=\max(1,N(W))$, `Four.upper` proves
 
 $$D\le 16384000000000000\,H^9 G^2.$$
 
-Every sign choice works. No general bound on $G$ solely in terms of $C$
-is supplied. The file also retains `conicSearch_iff`, `search_iff`,
-`outside_residual_iff` and the explicitly conditional
-`complete_with_estimates`. The axiom audit checks proofs of the statements
-as written. It cannot discharge their hypotheses.
+Every sign choice works. The unrestricted decision uses the separate
+extension proof above. The older theorem `complete_with_estimates` remains
+available for use with alternative estimates.
 
 ## Reproduce the verification
+
+The [saved transcript](verification.txt) was generated on Linux with
+`LEAN_NUM_THREADS=5 bash verify.sh --direct` using the pinned Lean and an
+existing mathlib installation in `LEAN_PATH`. This compiles the entire
+source with warnings treated as errors and runs the same transitive
+axiom audit as the standard mode. Use the commands below for a new
+checkout.
 
 ### 1. Prepare the machine
 
@@ -291,11 +455,30 @@ $r^2=ab+n$, $s^2=ac+n$, $t^2=bc+n$, $d=b+c+2t$, and $ad+n=(r+s)^2$.
 It also runs small executable tests of real feasibility and of the
 first-rejection search.
 
+The extension audit follows 19 dependencies, including the unit search,
+the geometric argument that ensures a nonzero logarithmic difference,
+the construction of the auxiliary polynomial, extrapolation and the
+final separation theorem. It checks independence from the broader
+divisor and norm hypotheses, the power estimate and descent. It checks
+the denominator and size proofs for both unit terms. Finally it checks
+that both decision theorems use all three estimates and the original
+finite search. A separate Lean example expands existence into validity
+and six square conditions.
+
+Look for all three lines in the transcript.
+
+```text
+PASS D18.Extensions.effective_extension uses all 19 checked extension declarations
+PASS D18.decideQuad_iff combines the three bounds and the finite decision procedure
+PASS D18.decideQuad_false combines the three bounds and the finite decision procedure
+```
+
 ### 4. Inspect the propositions directly
 
 After building, run these commands from the same directory. The printed
-types distinguish the exact subcubic decision from the conditional global
-statement. The two tiny examples exercise the executable disk search.
+types show the statements and their hypotheses. Start at the end of
+the output for the full decision theorem. The small examples exercise
+the fast branches of the final test and the finite disk search.
 
 ```bash
 lake env lean -DwarningAsError=true --stdin <<'LEAN'
@@ -331,19 +514,101 @@ import Problem18
 #print axioms D18.Descent.effective_descent
 #check D18.Uniform.third_bound
 #check D18.Uniform.complete_after_descent
-#print D18.ExtensionBound
 #check D18.complete_with_estimates
+#print D18.ExtensionBound
+#print D18.Extensions.bound
+#print D18.Baker.cutoff
+#check D18.Pell.apply_large
+#check D18.Baker.Problem.separation
+#check D18.Extensions.effective_extension
+#check D18.Extensions.extension_iff
+#print D18.Extensions.Units.Certified
+#check D18.Extensions.effective_units
+#check D18.Extensions.Units.embeddings
+#print axioms D18.Extensions.effective_extension
+#print axioms D18.Extensions.effective_units
+#print D18.Valid
+#print D18.Square
+#print D18.Quad
+#print D18.HasQuad
+#print D18.finalBound
+#print D18.decideQuad
+#check D18.complete
+#check D18.decideQuad_iff
+#check D18.decideQuad_false
+#print axioms D18.decideQuad_iff
+#print axioms D18.decideQuad_false
+#eval D18.decideQuad 0
+#eval D18.decideQuad 1
+#eval D18.decideQuad ⟨0,1⟩
 #eval D18.search 2 3
 #eval D18.search 2 4
+#eval D18.search ⟨5,6⟩ 323
+example : D18.decideQuad ⟨5,6⟩ = true :=
+  (D18.decideQuad_iff _).mpr ⟨_, _, _, _, D18.residual_example⟩
 LEAN
 ```
 
-Expect `false` and `true` for the two searches. For a direct check of the
-source itself, with no reuse of a compiled Problem18 module, run
+Expect `true`, `true`, `false` for the first three examples and `false`,
+`true` for the two searches at parameter 2. The last search returns `true`
+for the residual input $5+6\sqrt{-2}$ at norm cutoff 323. The final example
+uses an explicit witness to prove that the full algorithm answers yes on
+that input. Avoid evaluating `finalBound` or running `#eval D18.decideQuad`
+on a residual input as a build test. Verification does not need the enormous
+general cutoff to be evaluated.
+
+For a direct check of the source itself, with no reuse of a compiled
+Problem18 module, run
 
 ```bash
 LEAN_NUM_THREADS=2 lake env lean -DwarningAsError=true Problem18.lean
 ```
+
+### 5. Check the ring equations in integer coordinates
+
+This optional check writes out the condition for a pair independently.
+For $p,q\in R$, it compares the coordinates of $pq+n$ with
+$(x^2-2y^2,2xy)$ for integers $x,y$. The last theorem expands validity
+and all six pair conditions, then checks the result against the final
+decision theorem. Run it from the same directory after building.
+
+```bash
+lake env lean -DwarningAsError=true --stdin <<'LEAN'
+import Problem18
+namespace CoordinateCheck
+open D18
+def shiftedSquare (n p q : R) : Prop :=
+  ∃ x y : ℤ,
+    x^2 - 2*y^2 = p.re*q.re - 2*p.im*q.im + n.re ∧
+    2*x*y = p.re*q.im + p.im*q.re + n.im
+
+theorem checkSquare (n p q : R) : Square (p*q+n) ↔ shiftedSquare n p q := by
+  constructor
+  · rintro ⟨⟨x,y⟩,h⟩
+    have hr := congrArg R.re h
+    have hi := congrArg R.im h
+    simp only [R.mul_re, R.mul_im, R.add_re, R.add_im] at hr hi
+    exact ⟨x,y,by linear_combination hr, by linear_combination hi⟩
+  · rintro ⟨x,y,hr,hi⟩
+    refine ⟨⟨x,y⟩,?_⟩
+    apply R.ext <;> simp only [R.mul_re, R.mul_im, R.add_re, R.add_im]
+    · linear_combination hr
+    · linear_combination hi
+
+theorem direct (s t : ℤ) :
+    decideQuad ⟨s,t⟩ = true ↔ ∃ a b c d : R,
+      (a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0 ∧
+      a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d) ∧
+      shiftedSquare ⟨s,t⟩ a b ∧ shiftedSquare ⟨s,t⟩ a c ∧ shiftedSquare ⟨s,t⟩ a d ∧
+      shiftedSquare ⟨s,t⟩ b c ∧ shiftedSquare ⟨s,t⟩ b d ∧ shiftedSquare ⟨s,t⟩ c d := by
+  simp only [decideQuad_iff, HasQuad, Quad, Valid, checkSquare]
+#print axioms direct
+end CoordinateCheck
+LEAN
+```
+
+The output for `CoordinateCheck.direct` should list only `propext`,
+`Classical.choice` and `Quot.sound`.
 
 ### Troubleshooting
 

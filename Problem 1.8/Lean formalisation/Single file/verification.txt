@@ -2,8 +2,8 @@ Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
 Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
 PASS source scan
 PASS compilation with warnings as errors
-PASS Problem18 (3783 theorem entries)
-PASS 1 modules, 3783 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+PASS Problem18 (4118 theorem entries)
+PASS 1 modules, 4118 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
 PASS D18.Uniform.complete_from_construction uses all 17 required declarations in the power argument
 PASS independent exclusion of the large-height regime
 PASS D18.Uniform.construction uses D18.Uniform.regime_empty
@@ -14,6 +14,64 @@ PASS D18.Uniform.power_bound_iff uses D18.Uniform.regime_empty
 PASS D18.Uniform.complete_after_power uses D18.Uniform.regime_empty
 PASS D18.Descent.effective_descent uses all 22 checked declarations in the descent argument
 PASS combination of uniform power and effective varying-triple descent
+PASS D18.Extensions.effective_extension uses all 19 checked extension declarations
+PASS fixed denominators and two-sided bounds for the associated S-unit terms
+PASS D18.decideQuad_iff combines the three bounds and the finite decision procedure
+PASS D18.decideQuad_false combines the three bounds and the finite decision procedure
+def D18.ExtensionBound : D18.R → ℕ → ℕ → Prop :=
+fun n C N => ∀ (a b c d : D18.R), D18.Quad n a b c d → D18.Sorted a b c d → D18.norm c ≤ ↑C → D18.norm d ≤ ↑N
+def D18.Extensions.bound : D18.R → ℕ → ℕ :=
+fun n C => max (D18.Pell.start n C) (D18.Baker.cutoff (D18.Pell.K n C)) ^ 2
+D18.Pell.large {a : D18.R} (ha : ¬D18.Square a) (B : ℕ) : ∃ p q, p ^ 2 - a * q ^ 2 = 1 ∧ q ≠ 0 ∧ ↑B < D18.norm p
+D18.Pell.reduce {n p c d X Z : D18.R} {C : ℕ} {U : ℂ} (hn : n ≠ 0) (hpc : p ≠ c) (hp : D18.norm p ≤ ↑C)
+  (hc : D18.norm c ≤ ↑C) (hns : ¬D18.Square (p * c)) (hx : X ^ 2 = p * d + n) (hz : Z ^ 2 = c * d + n)
+  (hu : U ^ 2 = D18.Translate.inc (p * c))
+  (hl : 1 ≤ ‖D18.Translate.inc p * D18.Translate.inc Z + D18.Translate.inc X * U‖) :
+  ∃ u v r s i,
+    u ^ 2 - p * c * v ^ 2 = 1 ∧
+      r ^ 2 - p * c * s ^ 2 = p * n * (p - c) ∧
+        D18.norm u ≤ ↑(D18.Pell.bound n C) ∧
+          D18.norm v ≤ ↑(D18.Pell.bound n C) ∧
+            D18.norm r ≤ ↑(D18.Pell.bound n C) ∧
+              D18.norm s ≤ ↑(D18.Pell.bound n C) ∧
+                2 < ‖D18.Translate.inc u + D18.Translate.inc v * U‖ ∧
+                  ‖D18.Translate.inc u + D18.Translate.inc v * U‖ ≤ ↑(D18.Pell.bound n C) ∧
+                    1 ≤ ‖D18.Translate.inc r + D18.Translate.inc s * U‖ ∧
+                      ‖D18.Translate.inc r + D18.Translate.inc s * U‖ <
+                          ‖D18.Translate.inc u + D18.Translate.inc v * U‖ ∧
+                        D18.Translate.inc p * D18.Translate.inc Z + D18.Translate.inc X * U =
+                            (D18.Translate.inc u + D18.Translate.inc v * U) ^ i *
+                              (D18.Translate.inc r + D18.Translate.inc s * U) ∧
+                          ↑i * Real.log 2 ≤
+                              Real.log ‖D18.Translate.inc p * D18.Translate.inc Z + D18.Translate.inc X * U‖ ∧
+                            Real.log ‖D18.Translate.inc p * D18.Translate.inc Z + D18.Translate.inc X * U‖ <
+                              (↑i + 1) * Real.log ↑(D18.Pell.bound n C)
+D18.Baker.Problem.separation {L : ℕ} {l₁ l₂ l₃ : ℝ} (P : D18.Baker.Problem L l₁ l₂ l₃) (hne : P.Λ ≠ 0) :
+  Real.exp (-↑L ^ 600) < |P.Λ|
+D18.Extensions.effective_extension {n : D18.R} (hn : n ≠ 0) (C : ℕ) : D18.ExtensionBound n C (D18.Extensions.bound n C)
+D18.Extensions.extension_iff (n : D18.R) : (∀ (C : ℕ), ∃ N, D18.ExtensionBound n C N) ↔ n ≠ 0
+D18.Extensions.effective_units {n a b c d : D18.R} {C : ℕ} {X Y Z : ℂ} (hn : n ≠ 0) (hq : D18.Quad n a b c d)
+  (hs : D18.Sorted a b c d) (hc : D18.norm c ≤ ↑C)
+  (hx : X ^ 2 = D18.Translate.inc d + D18.Translate.inc n / D18.Translate.inc a)
+  (hy : Y ^ 2 = D18.Translate.inc d + D18.Translate.inc n / D18.Translate.inc b)
+  (hz : Z ^ 2 = D18.Translate.inc d + D18.Translate.inc n / D18.Translate.inc c) :
+  D18.Extensions.Units.Certified n a b c (D18.Extensions.Units.bound n C (D18.Extensions.bound n C))
+      (D18.shiftRatio X Y Z) ∧
+    D18.Extensions.Units.Certified n a b c (D18.Extensions.Units.bound n C (D18.Extensions.bound n C))
+      (1 - D18.shiftRatio X Y Z)
+def D18.finalBound : D18.R → ℕ :=
+fun n => D18.Extensions.bound n (D18.Uniform.thirdBound n)
+def D18.decideQuad : D18.R → Bool :=
+fun n => if ¬D18.Admissible n then false else if ¬D18.ResidualInput n then true else D18.search n (D18.finalBound n)
+D18.complete (n : D18.R) : D18.classify n (D18.finalBound n) = some true ↔ D18.HasQuad n
+D18.decideQuad_iff (n : D18.R) : D18.decideQuad n = true ↔ D18.HasQuad n
+D18.decideQuad_false (n : D18.R) : D18.decideQuad n = false ↔ ¬D18.HasQuad n
+'D18.Baker.Problem.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Extensions.effective_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Extensions.extension_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Extensions.effective_units' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.decideQuad_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.decideQuad_false' depends on axioms: [propext, Classical.choice, Quot.sound]
 def D18.DescentBound : D18.R → ℕ → ℕ → Prop :=
 fun n M H =>
   ¬D18.Square n →

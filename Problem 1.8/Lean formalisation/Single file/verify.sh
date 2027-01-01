@@ -178,7 +178,79 @@ private def checkDescent : CommandElabM Unit := do
 
 run_cmd checkDescent
 
+/-- Require the arithmetic, analytic and final application proofs on the
+actual extension path, then check both directions of the decision theorem. -/
+private def checkExtension : CommandElabM Unit := do
+  let env ← getEnv
+  let root := `D18.Extensions.effective_extension
+  let (_, deps) := ((CollectAxioms.collect root).run env).run {}
+  let expected := #[
+    `D18.Pell.apply_large, `D18.Pell.geometry, `D18.Pell.reduce, `D18.Pell.unit_stop,
+    `D18.Pell.large, `D18.Pell.approximate, `D18.Pell.infinite_pairs, `D18.Pell.collision,
+    `D18.Baker.choose_scale, `D18.Baker.PellFrame.construct, `D18.Baker.Problem.separation,
+    `D18.Baker.Problem.initial, `D18.AuxLinear.small_kernel, `D18.Baker.Problem.propagate,
+    `D18.Baker.Acts.lower, `D18.Baker.Problem.lower, `D18.Baker.Problem.upper,
+    `D18.Baker.extrapolate, `D18.Baker.terminal]
+  for name in expected do
+    unless deps.visited.contains name do
+      throwError "Missing extension proof dependency {name}"
+  for name in #[`D18.Extensions.DivisorBound, `D18.Extensions.NormBound,
+    `D18.Uniform.power_bound, `D18.Descent.effective_descent] do
+    if deps.visited.contains name then
+      throwError "Unexpected dependency of {root} on {name}"
+  logInfo m!"PASS {root} uses all {expected.size} checked extension declarations"
+  let (_, units) := ((CollectAxioms.collect `D18.Extensions.effective_units).run env).run {}
+  for name in #[root, `D18.Extensions.Units.clear, `D18.Extensions.Units.unit_bounds] do
+    unless units.visited.contains name do
+      throwError "Missing unit-equation dependency {name}"
+  logInfo "PASS fixed denominators and two-sided bounds for the associated S-unit terms"
+  for name in #[`D18.decideQuad_iff, `D18.decideQuad_false] do
+    let (_, top) := ((CollectAxioms.collect name).run env).run {}
+    for dep in #[root, `D18.Descent.effective_descent, `D18.Uniform.regime_empty,
+      `D18.complete, `D18.search_iff, `D18.outside_residual_iff] do
+      unless top.visited.contains dep do
+        throwError "Missing decision dependency of {name} on {dep}"
+    logInfo m!"PASS {name} combines the three bounds and the finite decision procedure"
+
+run_cmd checkExtension
+
 end D18Audit
+
+#print D18.ExtensionBound
+#print D18.Extensions.bound
+#check D18.Pell.large
+#check D18.Pell.reduce
+#check D18.Baker.Problem.separation
+#check D18.Extensions.effective_extension
+#check D18.Extensions.extension_iff
+#check D18.Extensions.effective_units
+#print D18.finalBound
+#print D18.decideQuad
+#check D18.complete
+#check D18.decideQuad_iff
+#check D18.decideQuad_false
+#print axioms D18.Baker.Problem.separation
+#print axioms D18.Extensions.effective_extension
+#print axioms D18.Extensions.extension_iff
+#print axioms D18.Extensions.effective_units
+#print axioms D18.decideQuad_iff
+#print axioms D18.decideQuad_false
+
+example (n : D18.R) (hn : n ≠ 0) (C : ℕ) :
+    D18.ExtensionBound n C (D18.Extensions.bound n C) :=
+  D18.Extensions.effective_extension hn C
+
+example (n : D18.R) :
+    D18.decideQuad n = true ↔ ∃ a b c d : D18.R, D18.Valid a b c d ∧
+      D18.Square (a*b+n) ∧ D18.Square (a*c+n) ∧ D18.Square (a*d+n) ∧
+      D18.Square (b*c+n) ∧ D18.Square (b*d+n) ∧ D18.Square (c*d+n) :=
+  D18.decideQuad_iff n
+
+#guard D18.Pell.unitTest (-1) 4 == false
+#guard D18.Pell.unitTest 2 9 == true
+#guard D18.decideQuad 0 == true
+#guard D18.decideQuad 1 == true
+#guard D18.decideQuad ⟨0,1⟩ == false
 
 #print D18.DescentBound
 #check D18.QE.decideFormula_iff

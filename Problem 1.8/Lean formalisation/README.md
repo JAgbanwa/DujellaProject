@@ -1,5 +1,22 @@
 # Problem 1.8 · Lean formalisation
 
+## Complete single-file proof
+
+The [single-file guide](Single%20file/README.md) gives the build instructions
+for [Problem18.lean](Single%20file/Problem18.lean). Its theorems
+`D18.decideQuad_iff` and `D18.decideQuad_false` prove a terminating yes-or-no
+algorithm for every $n\in\mathbb Z[\sqrt{-2}]$. The search bound on
+residual inputs is too large for practical evaluation. The result is a
+decision algorithm without an explicit table of answers for those inputs.
+
+**Effective extension bound.** For every nonzero $n$ and every norm cutoff
+$C$ on the first three members, `D18.Extensions.effective_extension` bounds
+the norm of every fourth member of a sorted quadruple. The proof derives
+a logarithmic separation estimate directly. `D18.Extensions.effective_units`
+gives a common denominator and two-sided bounds for the associated unit
+terms and their inverses. At zero, a fixed triple has arbitrarily large
+extensions. See the [extension proof guide](Single%20file/README.md#effective-extension-bound).
+
 **Uniform power bound.** [Read the written proof](UniformPower.pdf),
 [inspect the LaTeX](UniformPower.tex), or [compare the proof with Lean](UniformPower.md).
 The [single-file project](Single%20file/README.md) proves
@@ -8,7 +25,7 @@ $T(n)=(18+2N(n))^M$. See the [single-file audit](Single%20file/verification.txt)
 The earlier modular [PowerArgument.lean](D18/PowerArgument.lean)
 retains its conditional theorem and [separate audit](verification.txt).
 
-**Single-file version.** The [self-contained Lean project](Single%20file/README.md)
+**Effective varying-triple descent.** The [self-contained Lean project](Single%20file/README.md)
 proves effective varying-triple descent for every natural exponent.
 `D18.Descent.termination` proves that the original feasibility search stops.
 `D18.Descent.effective_descent` gives a computable cutoff and
@@ -17,18 +34,19 @@ Its [one Lean source file](Single%20file/Problem18.lean) and
 [verification transcript](Single%20file/verification.txt) are separate from
 the modular build below. Both include the power argument.
 
+## Earlier modular project
+
 **Build completes successfully** with Lean 4.19.0 and mathlib v4.19.0.
 The [verification transcript](verification.txt) records the Linux build
 and the axiom audit. The build treats Lean warnings in this project as errors.
 
-**Proof status.** Lean proves the classification outside the residual set,
-the exceptional-conic decision procedure, and several other results below.
-The proposed global height algorithm in the [research draft](../Problem_1_8_Height_Algorithm.pdf)
-is partially formalised. `D18.complete_with_estimates` accepts three explicit
-height estimates. The specialised `D18.Uniform.complete_from_construction`
-takes the auxiliary construction, effective descent and extension bounds.
-The single-file theorem `D18.Uniform.complete_after_descent` requires only
-the effective extension bound on residual inputs.
+**Proof status in this modular project.** The modular files include the
+classification outside the residual set and the exceptional-conic decision.
+The modular `D18.complete_with_estimates` takes three height estimates.
+The [single-file project](Single%20file/README.md) supplies all three and
+proves `D18.complete`. Its extension proof is independent of the general
+unit-equation theorem cited in the [research draft](../Problem_1_8_Height_Algorithm.pdf).
+The commands below are for the earlier modular build only.
 
 [Quick start](#quick-start) · [Manual verification](#manual-verification) ·
 [Check the statements](#check-the-statements) · [Scope](#scope-of-the-proofs) ·
@@ -236,7 +254,7 @@ LEAN
 
 Read the `build` argument of `Uniform.power_of_construction` and the
 `bounds` argument of `complete_with_estimates` carefully. It packages
-three propositions in the modular project. The single file proves the first two.
+three propositions in the modular project. The single file proves all three in the required ranges.
 Lean checks the deduction from those propositions. Axiom inspection
 does not remove the hypotheses in a theorem's type.
 
@@ -305,11 +323,10 @@ $N(x)+N(y)+N(x+y)$ decreases to a bounded representative in one direction.
 Increasing energy eventually avoids all zero or repeated entries. This
 gives a finite test for the exceptional family without computing a period.
 
-The exact parametrization `global_iff` still allows three unbounded roots on
-residual inputs. The general effective height assertion would remove this
-remaining search. The single-file project proves the uniform power estimate
-and effective varying-triple descent. The general effective S-unit extension
-estimate remains to be proved. The full residual list is still undecided here.
+The modular parametrization `global_iff` allows three unbounded roots on
+residual inputs. The [single-file proof](Single%20file/README.md) uses a
+finite disk instead. Its [verification transcript](Single%20file/verification.txt)
+includes the unrestricted decision theorem and axiom checks.
 
 ## Troubleshooting
 
