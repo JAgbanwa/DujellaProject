@@ -1,14 +1,17 @@
-Whole-source build using preinstalled Mathlib and dependencies (Lean 4.19.0)
-$ bash verify.sh --direct
 Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
 Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
 PASS source scan
 PASS compilation with warnings as errors
-
-Axiom and dependency audit repeated against this build with the final verification script
-PASS Problem18 (1509 theorem entries)
-PASS 1 modules, 1509 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+PASS Problem18 (2244 theorem entries)
+PASS 1 modules, 2244 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
 PASS D18.Uniform.complete_from_construction uses all 17 required declarations in the power argument
+PASS independent exclusion of the large-height regime
+PASS D18.Uniform.construction uses D18.Uniform.regime_empty
+PASS D18.Uniform.construction_exists uses D18.Uniform.regime_empty
+PASS D18.Uniform.power_bound uses D18.Uniform.regime_empty
+PASS D18.Uniform.power_bound_complex uses D18.Uniform.regime_empty
+PASS D18.Uniform.power_bound_iff uses D18.Uniform.regime_empty
+PASS D18.Uniform.complete_after_power uses D18.Uniform.regime_empty
 def D18.PowerBound : D18.R → ℕ → ℕ → Prop :=
 fun n T M =>
   ∀ (a b c d : D18.R), D18.Quad n a b c d → D18.Sorted a b c d → ↑T < D18.norm c → D18.norm d ≤ D18.norm c ^ M
@@ -16,6 +19,27 @@ def D18.Uniform.exponent : ℕ :=
 10 ^ 1000
 def D18.Uniform.threshold : D18.R → ℕ → ℕ :=
 fun n M => (18 + 2 * (D18.norm n).toNat) ^ M
+D18.Uniform.regime_empty {n : D18.R} (p : D18.Uniform.Regime n) : False
+D18.Uniform.construction {n : D18.R} (p : D18.Uniform.Regime n) : D18.Uniform.Construction p
+D18.Uniform.construction_exists {n : D18.R} (p : D18.Uniform.Regime n) : Nonempty (D18.Uniform.Construction p)
+D18.Uniform.power_bound {n : D18.R} (hn : n ≠ 0) :
+  D18.PowerBound n (D18.Uniform.threshold n D18.Uniform.exponent) D18.Uniform.exponent
+D18.Uniform.power_bound_complex {n a b c d : D18.R} (hn : n ≠ 0) (hq : D18.Quad n a b c d) (hs : D18.Sorted a b c d)
+  (hc : (3 + ‖D18.Translate.inc n‖) ^ D18.Uniform.exponent < ‖D18.Translate.inc c‖) :
+  ‖D18.Translate.inc d‖ ≤ ‖D18.Translate.inc c‖ ^ D18.Uniform.exponent
+D18.Uniform.power_bound_iff (n : D18.R) : (∃ T M, D18.PowerBound n T M) ↔ n ≠ 0
+D18.Uniform.complete_after_power (n : D18.R) (H N : ℕ)
+  (bounds :
+    D18.ResidualInput n →
+      D18.DescentBound n D18.Uniform.exponent H ∧
+        D18.ExtensionBound n (max (D18.Uniform.threshold n D18.Uniform.exponent) H) N) :
+  D18.classify n N = some true ↔ D18.HasQuad n
+'D18.Uniform.regime_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.power_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.power_bound_complex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.power_bound_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.complete_after_power' depends on axioms: [propext, Classical.choice, Quot.sound]
 D18.Uniform.regime_of_failure {n : D18.R} (hn : n ≠ 0)
   (h : ¬D18.PowerBound n (D18.Uniform.threshold n D18.Uniform.exponent) D18.Uniform.exponent) :
   Nonempty (D18.Uniform.Regime n)

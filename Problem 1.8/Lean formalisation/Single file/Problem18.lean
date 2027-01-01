@@ -6,7 +6,6 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Data.Nat.Sqrt
 import Mathlib.Data.Int.ModEq
 import Mathlib.Tactic.FinCases
-
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Algebra.Polynomial.Roots
@@ -24,6 +23,28 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
 import Mathlib.Data.Fintype.Pigeonhole
+import Std
+import Mathlib.Data.Set.Card
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
+import Mathlib.Data.Rat.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Algebra.Polynomial.Identities
+import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Tactic.GCongr
+import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Data.Fintype.Prod
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.Algebra.Field.Subfield.Basic
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
 # Problem 1.8 over ℤ[√-2]
@@ -35,11 +56,11 @@ Other unconditional results include D18.Gap.cubic_gap,
 D18.Power.center_multiplicative_independence, D18.Four.upper,
 D18.Small.extension, D18.conicSearch_iff and D18.outside_residual_iff.
 
-The last sections develop the uniform power proof in UniformPower.tex.
-The unrestricted decision theorem D18.complete_with_estimates is conditional.
-The general uniform power estimate, descent for arbitrary natural exponents
-and effective unit-equation estimate are not proved here. Read the types of
-PowerBound, DescentBound, ExtensionBound and Extensions.DivisorBound.
+D18.Uniform.power_bound proves the general uniform power estimate for
+every nonzero n. D18.Uniform.power_bound_complex gives the modulus form.
+D18.Uniform.power_bound_iff also accounts for the exceptional input zero.
+The unrestricted decision theorem D18.Uniform.complete_after_power still
+requires effective descent and extension bounds on residual inputs.
 -/
 
 /-! ## Basic -/
@@ -3754,7 +3775,6 @@ theorem center_independent {n a b c d x y z w : R} {r s : F}
     linear_combination hu
   exact biquadratic_independent hi hac hbc hp hr ht h
 
-
 /-- Bivariate polynomial functions formed from ring coefficients by
 addition and multiplication by the two coordinate functions. -/
 inductive Poly (ι : R →+* F) : (F → F → F) → Prop
@@ -3835,7 +3855,6 @@ theorem center_conjugation {n a b c d : R} {r s : F} {f : F → F → F}
   obtain ⟨rfl,rfl,rfl,rfl⟩ := center_independent hi hn hq hs hc hr ht h
   simp [hf' r' s' hr' ht']
 
-
 private theorem norm_pow (z : R) (k : ℕ) : norm (z^k) = norm z ^ k := by
   induction k with
   | zero => rw [pow_zero, pow_zero]; rfl
@@ -3888,7 +3907,6 @@ theorem conjugate_powers_ne {n A : R} {u v : F}
   have hn'' : 0 < norm n ^ (k+1) := pow_pos (pos hn) _
   have h1 : 1 ≤ norm n ^ (k+1) := by omega
   nlinarith [mul_self_lt_mul_self (show 0 ≤ 4 * norm n ^ (k+1) by omega) hw']
-
 
 private theorem center_large {n a c t : R} (hn : n ≠ 0) (ha : a ≠ 0)
     (hc : 32 * norm n ^ 6 + 2 * norm n < norm c) (ht : t*t = a*c+n) :
@@ -3947,7 +3965,6 @@ theorem center_monomial [IsDomain F] {n a b c d t u x y : R} {r s : F}
     | succ i =>
       exact (conjugate_powers_ne hi hn (center_large hn hq.1.2.1 hc hu) hv'
         (by rw [map_mul, map_ofNat]; ring) i h'').elim
-
 
 private theorem balance {n a t : R} {r : F}
     (ht : t*t = a+n) (hr : r*r = ι a) (p q : ℕ) :
@@ -4913,7 +4930,7 @@ theorem mem_parameters {n a b c d : R} {C : ℕ} {f : Bool}
   dsimp only [rowParams]
   rw [if_pos he]
   exact List.mem_filter.mpr ⟨mem_shifts (fun e => hbc (mul_left_cancel₀ ha e)) sab sac,
-    by simp [had, squareB_iff, sab, sac, sbc]⟩
+    by rw [decide_eq_true had]; simp only [squareB_iff, sab, sac, sbc, Bool.and_eq_true, and_self]⟩
 
 /-- With all products retained, absence from the list excludes the first
 triple outright. -/
@@ -6624,7 +6641,6 @@ theorem resultant_le (P Q : R[X]) (m n : ℕ) :
     simp [matrix]
     exact (N.partial_l1_le _ _).trans (N.l1_X_pow_mul_le _ _)
 
-
 theorem val_natCast_le (i : ℕ) : N.val (i : R) ≤ i := by
   induction i with
   | zero => simp [N.zero]
@@ -6805,7 +6821,6 @@ theorem simple_of_height [IsDomain R] [NoZeroSMulDivisors ℕ R[X]]
   apply multiplicity_contradiction hH hr₂ hd₂ hs hd₃ (Real.log_nonneg hL) hsmall
   exact le_trans (mul_le_mul_of_nonneg_left hu₂
     (mul_nonneg (Nat.cast_nonneg _) (by linarith))) hlog
-
 
 open Matrix
 /-- Adjugate identity, allowing coefficients that are not rational. -/
@@ -7489,7 +7504,6 @@ theorem hensel_graph {F : (K[X])[X]} {x y : K}
 
 end Field
 
-
 variable {ψ : R →+* ℂ}
 
 /-- Lift a smooth center to a polynomial graph with the specified precision. -/
@@ -7748,7 +7762,6 @@ theorem select_smooth {ι : Type*} (s : Finset ι) (P : ι → (R[X])[X]) (f r :
   rw [hr', Nat.cast_one, one_mul] at hsmall
   exact ⟨i,hi,hp i hi,hr',hpos,hf i hi,hdeg,hsmall,hz,hs⟩
 
-
 private theorem scale_coeff (P : (ℂ[X])[X]) (j : ℕ) :
     (P.comp (C X * X)).coeff j = X^j * P.coeff j := by
   induction P using Polynomial.induction_on' with
@@ -7995,7 +8008,6 @@ private theorem complex_root (z : ℂ) : ∃ t : ℂ, t*t = z := by
   · exact ⟨⟨x,y⟩, by apply Complex.ext <;> simp only [Complex.mul_re,Complex.mul_im] <;> linarith⟩
   · exact ⟨⟨x,-y⟩, by apply Complex.ext <;> simp only [Complex.mul_re,Complex.mul_im] <;> linarith⟩
 
-
 private theorem large_root (t P : ℂ) : ∃ r : ℂ, r*r = P ∧ ‖r‖ ≤ ‖t+r‖ := by
   obtain ⟨r,hr⟩ := complex_root P
   have h := norm_sub_le (t+r) (t-r)
@@ -8019,7 +8031,6 @@ structure Center (n a c : R) (H m : ℝ) where
   balance : i * Real.log ‖u‖ ≤ m*H/2 ∧ m*H/2 < ((i:ℝ)+1) * Real.log ‖u‖
   range : m/8 ≤ i ∧ (i:ℝ) ≤ 2*m
 
-
 private theorem index_exists {H m l : ℝ} (hH : 0 < H) (hm : 24 < m)
     (hl : H/2 ≤ l) (hu : l ≤ 3*H) :
     ∃ i : ℕ, (i*l ≤ m*H/2 ∧ m*H/2 < ((i:ℝ)+1)*l) ∧ m/8 ≤ i ∧ (i:ℝ) ≤ 2*m := by
@@ -8034,7 +8045,6 @@ private theorem index_exists {H m l : ℝ} (hH : 0 < H) (hm : 24 < m)
       mul_lt_mul_of_pos_right hm hH]
   · apply le_of_mul_le_mul_right _ hH
     linarith only [hi,mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg i),mul_pos hm' hH]
-
 
 theorem center_exists {n a c : R} (hn : n ≠ 0) (ha : a ≠ 0) (hac : norm a ≤ norm c)
     (hs : Square (a*c+n)) {H m : ℝ} (hc : H = Real.log ‖inc c‖)
@@ -8089,7 +8099,6 @@ theorem center_exists {n a c : R} (hn : n ≠ 0) (ha : a ≠ 0) (hac : norm a �
   obtain ⟨i,hi,hb⟩ := index_exists (by linarith : 0 < H) hm h₁ h₂
   exact ⟨⟨t,r,u,i,ht,hr,rfl,h₁,h₂,hi,hb⟩⟩
 
-
 /-- The arithmetic and analytic data used to start the auxiliary construction. -/
 structure Regime (n : R) where
   a : R
@@ -8117,10 +8126,11 @@ structure Regime (n : R) where
   sep : 10^490 * (J:ℝ) < m
   saving : 10^490 * (m*L+H) < J*H
 
-/-- A violation produces both centers, indices and small parameters. -/
-theorem regime_of_failure {n : R} (hn : n ≠ 0)
-    (h : ¬ PowerBound n (threshold n exponent) exponent) : Nonempty (Regime n) := by
-  obtain ⟨a,b,c,d,hq,hs,hc,hd⟩ := from_violation h
+/-- Two strict complex height inequalities give the full counterexample data. -/
+theorem regime_of_violation {n a b c d : R} (hn : n ≠ 0)
+    (hq : Quad n a b c d) (hs : Sorted a b c d)
+    (hc : (3+‖inc n‖)^exponent < ‖inc c‖) (hd : ‖inc c‖^exponent < ‖inc d‖) :
+    Nonempty (Regime n) := by
   let L := Real.log (3 + ‖inc n‖)
   let H := Real.log ‖inc c‖
   let m := Real.log ‖inc d‖ / H
@@ -8141,6 +8151,12 @@ theorem regime_of_failure {n : R} (hn : n ≠ 0)
   obtain ⟨y⟩ := center_exists hn hq.1.2.1 hs.2.1 hq.2.2.2.2.1 rfl hH' hh hm'
   obtain ⟨k,J,he,hj,hs',hu⟩ := scales hm hL hH
   exact ⟨⟨a,b,c,d,hq,hs,hn,H,L,m,rfl,rfl,rfl,hH,hm,hL,x,y,k,J,he,hj,hs',hu⟩⟩
+
+/-- A violation produces both centers, indices and small parameters. -/
+theorem regime_of_failure {n : R} (hn : n ≠ 0)
+    (h : ¬ PowerBound n (threshold n exponent) exponent) : Nonempty (Regime n) := by
+  obtain ⟨a,b,c,d,hq,hs,hc,hd⟩ := from_violation h
+  exact regime_of_violation hn hq hs hc hd
 
 end D18.Uniform
 end
@@ -8187,7 +8203,6 @@ theorem le_c : ‖inc p.a‖ ≤ ‖inc p.c‖ ∧ ‖inc p.b‖ ≤ ‖inc p.c�
     exact_mod_cast hz
   exact ⟨h (p.sorted.1.trans p.sorted.2.1), h p.sorted.2.1⟩
 
-
 /-- The arithmetic size condition on the coefficient table, before
 the logarithmic comparison or the use of the pigeonhole principle. -/
 def Majorant (A : Table p.k) : Prop :=
@@ -8212,7 +8227,6 @@ structure Expansion where
   cauchy : ∀ r s : ℕ, r+s ≤ p.k →
     ‖coeff Finset.univ term p.a p.b p.c r s‖ ≤ (2 * (Real.exp p.H)^2)^(2*p.k) *
       Real.exp (10^14*p.U + 100*10^7*p.U)
-
 
 theorem vanish (e : p.Expansion) (r s : ℕ) (hrs : r+s ≤ p.k) :
     coeff Finset.univ e.term p.a p.b p.c r s = 0 := by
@@ -8460,7 +8474,6 @@ theorem unit_entry {x : ℂ} (hx : x ≠ 0) (hy : v.eval x ≠ 0)
   simp only [shifted, M, eval_mul, eval_C, eval_pow, eval_X]
   exact mul_ne_zero hc (mul_ne_zero (pow_ne_zero _ hx) (pow_ne_zero _ hy))
 
-
 /-- Only the retained columns must have high order along the graph.
 The hypothesis applies to any lift and permits columns with identically
 zero restriction to be removed before forming the matrix. -/
@@ -8518,8 +8531,8 @@ section
 
 /-! ## Connecting the two determinants to the decision procedure
 
-The hypotheses are separated at the transitions still requiring a
-construction in Lean. In particular no PowerBound is supplied below.
+This section states the construction interface and the implication
+from that interface. The direct proof below excludes its input regime.
 All orders, degrees and coefficient bounds refer to explicit polynomials.
 -/
 noncomputable section
@@ -8565,7 +8578,6 @@ structure Restriction (p : Regime n) (F : R₂) (S : (ℂ[X])[X]) where
   degree : ((Jet.W F L a b).det.natDegree:ℝ) ≤ 10^16 * (p.J:ℝ)
   small : Real.log (height inc (Jet.W F L a b).det) ≤ 10^40 * p.U
 
-
 /-- Removing columns divisible by F does not lower the order on the
 graph. This avoids claiming high two-variable order for the retained sum. -/
 theorem Restriction.on_graph {p : Regime n} {F : R₂} {S : (ℂ[X])[X]}
@@ -8599,7 +8611,6 @@ def Eligible (p : Regime n) (F : R₂) : Prop :=
   (Jet.graphHom (C p.y.u) F).eval p.x.u = 0 ∧
   (Jet.graphHom (C p.y.u) F.derivative).eval p.x.u ≠ 0
 
-
 /-- The order on the original sum, product selection and the tangent
 determinant force a contradiction for every such set of polynomials. -/
 theorem exclude_product {p : Regime n} (w : ProductData p) {S : (ℂ[X])[X]}
@@ -8629,8 +8640,7 @@ theorem exclude_product {p : Regime n} (w : ProductData p) {S : (ℂ[X])[X]}
     p.saving p.x.lo hy hz hs hr hc (by exact_mod_cast hfd) d.degree hfh d.small
     d.left d.right (d.on_graph ho) d.j d.survives
 
-
-/-- The outstanding links between a bounded kernel vector, the translated
+/-- The links between a bounded kernel vector, the translated
 expansion, and the factorization of the first determinant. The two
 implications isolate the order transfers. The restriction field requires
 the geometry and height estimates of §§8–10. -/
@@ -8664,14 +8674,13 @@ theorem exclude_construction (p : Regime n) (c : Construction p) : False := by
   exact exclude_product t.first h (t.differentiate h) t.restriction
 
 /-- Conditional reduction at the precise exponent and norm threshold.
-The only additional input is the unfinished auxiliary construction. -/
+The final section supplies the construction argument unconditionally. -/
 theorem power_of_construction (hn : n ≠ 0)
     (build : ∀ p : Regime n, Nonempty (Construction p)) :
     PowerBound n (threshold n exponent) exponent := by
   by_contra hf
   obtain ⟨p⟩ := regime_of_failure hn hf
   exact (build p).elim (exclude_construction p)
-
 
 /-- The classifier with the two remaining estimates and the construction
 interface. The residual set contains no zero parameter. -/
@@ -8687,6 +8696,6904 @@ theorem complete_from_construction (n : R) (H N : ℕ)
     intro hz
     exact hr.not_square ⟨0,by rw [hz,mul_zero]⟩
   exact ⟨power_of_construction hn hb,hd,he⟩
+
+end D18.Uniform
+end
+
+end
+
+/-!
+# Direct auxiliary polynomial proof over the complex embedding
+
+We adapt the integer-polynomial argument in the first proof of Problem
+1.7(d) in this repository. A separate integer system treats each
+coordinate of the coefficient equations. All polynomial norms in the
+elimination argument are still computed over the integers. The sign
+argument and inversion at the two complex centers are proved below.
+-/
+
+/- Lean 4.19 uses several earlier mathlib names. This local notation selects
+   the 4.19 spelling or proof term on that release. Both alternatives prove
+   the same statement. It is used only inside proofs. -/
+local macro "dnCompat% " legacy:term:max modern:term:max : term =>
+  if Lean.version.minor == 19 then pure legacy else pure modern
+
+/- In 4.19 clearing denominators can leave a polynomial identity that
+   the newer field_simp normalizer already closes. -/
+local macro "dnFieldRing" : tactic =>
+  if Lean.version.minor == 19 then `(tactic| (field_simp; ring)) else `(tactic| field_simp)
+
+theorem Dn.add_suffix_le {α : Type*} [AddCommMonoid α] [PartialOrder α]
+    [IsOrderedAddMonoid α] {a b : α} (h : a ≤ b) (c : α) : a + c ≤ b + c :=
+  add_le_add h (le_refl c)
+
+theorem Dn.add_prefix_le {α : Type*} [AddCommMonoid α] [PartialOrder α]
+    [IsOrderedAddMonoid α] {a b : α} (h : a ≤ b) (c : α) : c + a ≤ c + b :=
+  add_le_add (le_refl c) h
+
+/-! Dn.Sylvester -/
+section
+/-!
+The multiplicity calculation in sections 8, 11 and 18.
+The matrix is given in coefficient order 0,1,... with the P block first.
+No degree hypotheses on the input polynomials are needed for the divisibility.
+For the usual resultant the two size parameters are the respective degrees.
+
+Rather than sorting the row contributions of each determinant term, charge
+each column its deficit below a + b and deduct the deficit of its assigned
+row.  Each row occurs once, so the resulting lower bound is independent of
+the permutation.  This also proves the version for unequal orders.
+-/
+
+noncomputable section
+namespace Dn.Sylvester
+open Finset Polynomial
+variable {R : Type*} [CommRing R]
+
+/-- Row and column potentials for an arbitrary determinant. -/
+theorem power_dvd_det {I : Type*} [Fintype I] [DecidableEq I]
+    (M : Matrix I I R) (x : R) (col row : I → ℕ) {t : ℕ}
+    (ht : t + ∑ j, row j ≤ ∑ j, col j)
+    (hM : ∀ i j, x ^ (col j - row i) ∣ M i j) :
+    x ^ t ∣ M.det := by
+  classical
+  rw [Matrix.det_apply']
+  apply Finset.dvd_sum
+  intro σ _
+  apply dvd_mul_of_dvd_right
+  have he : t ≤ ∑ j, (col j - row (σ j)) := by
+    have hu : ∑ j, col j ≤ ∑ j, (col j - row (σ j) + row (σ j)) := by
+      exact Finset.sum_le_sum (fun j _ => by omega)
+    rw [Finset.sum_add_distrib, Equiv.sum_comp σ row] at hu
+    omega
+  apply dvd_trans (pow_dvd_pow x he)
+  rw [← Finset.prod_pow_eq_pow_sum]
+  exact Finset.prod_dvd_prod_of_dvd _ _ fun j _ => hM (σ j) j
+
+def deficit (r m : ℕ) : ℕ := ∑ j : Fin m, (r - j.val)
+
+private theorem deficit_succ (r m : ℕ) :
+    deficit (r+1) (m+1) = r+1 + deficit r m := by
+  unfold deficit
+  rw [Fin.sum_univ_succ]
+  simp
+
+private theorem deficit_stable {r n : ℕ} (h : r ≤ n) (m : ℕ) :
+    deficit r (n+m) = deficit r n := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [Nat.add_succ]
+    unfold deficit at *
+    rw [Fin.sum_univ_castSucc]
+    simp [Nat.sub_eq_zero_of_le (h.trans (Nat.le_add_right n m)), ih]
+
+/-- Full deficit in the columns exceeds the sum of the two row deficits
+by exactly the product of the orders. -/
+theorem deficit_add {a b m n : ℕ} (ha : a ≤ m) (hb : b ≤ n) :
+    deficit (a+b) (m+n) = deficit a m + deficit b n + a*b := by
+  induction a generalizing m with
+  | zero =>
+    rw [Nat.zero_add, add_comm m n, deficit_stable hb m]
+    simp [deficit]
+  | succ a ih =>
+    cases m with
+    | zero => omega
+    | succ m =>
+      rw [Nat.succ_add, Nat.succ_add m, deficit_succ, deficit_succ,
+        ih (Nat.le_of_succ_le_succ ha), Nat.succ_mul]
+      omega
+
+/-- Order at the origin in the main variable and a parameter x.
+For R = A[X], x = X, the coefficient of degree j in Y is a multiple of
+X^(r-j), expressing that every nonzero monomial has total degree ≥ r. -/
+def HasOrder (x : R) (r : ℕ) (P : R[X]) : Prop :=
+  ∀ j : ℕ, x ^ (r - j) ∣ P.coeff j
+
+theorem HasOrder.deriv {x : R} {r : ℕ} {P : R[X]} (h : HasOrder x r P) :
+    HasOrder x (r - 1) P.derivative := by
+  intro j
+  rw [coeff_derivative, show r - 1 - j = r - (j + 1) by omega]
+  exact dvd_mul_of_dvd_left (h _) _
+
+theorem HasOrder.shift {x : R} {a : ℕ} {P : R[X]} (h : HasOrder x a P)
+    (i j : ℕ) : x ^ (a + i - j) ∣ (X ^ i * P).coeff j := by
+  rw [coeff_X_pow_mul']
+  split
+  · rename_i hij
+    rw [show a + i - j = a - (j - i) by omega]
+    exact h _
+  · exact dvd_zero _
+
+/-- Size m+n.  The first n rows are the coefficient vectors of Y^i P.
+The final m rows are the coefficient vectors of Y^i Q. -/
+def matrix (P Q : R[X]) (m n : ℕ) : Matrix (Fin (n+m)) (Fin (n+m)) R :=
+  Matrix.of fun i j =>
+    if i.val < n then (X ^ i.val * P).coeff j.val
+    else (X ^ (i.val - n) * Q).coeff j.val
+
+def resultant (P Q : R[X]) (m n : ℕ) : R := (matrix P Q m n).det
+
+/-- A common zero of orders at least a and b contributes at least ab
+to the order of the Sylvester determinant in the remaining parameter. -/
+theorem power_dvd_resultant {a b m n : ℕ} {x : R} {P Q : R[X]}
+    (ha : a ≤ m) (hb : b ≤ n) (hP : HasOrder x a P) (hQ : HasOrder x b Q) :
+    x ^ (a*b) ∣ resultant P Q m n := by
+  let col : Fin (n+m) → ℕ := fun j => a + b - j.val
+  let row : Fin (n+m) → ℕ := fun i =>
+    if i.val < n then b - i.val else a - (i.val - n)
+  have he : (∑ i, row i) = deficit b n + deficit a m := by
+    rw [Fin.sum_univ_add]
+    simp [row, deficit]
+  apply power_dvd_det _ x col row
+  · rw [he]
+    change a * b + (deficit b n + deficit a m) ≤ deficit (a+b) (n+m)
+    rw [add_comm a b, deficit_add hb ha, mul_comm b a, add_comm (a*b)]
+  · intro i j
+    simp only [matrix, Matrix.of_apply, col, row]
+    split
+    · exact dvd_trans (pow_dvd_pow x (by omega : a + b - j.val - (b - i.val) ≤
+          a + i.val - j.val)) (hP.shift _ _)
+    · exact dvd_trans (pow_dvd_pow x (by omega : a + b - j.val - (a - (i.val - n)) ≤
+          b + (i.val - n) - j.val)) (hQ.shift _ _)
+
+/-- The r(r-1) bound used in the proof. The matrix includes degree padding. -/
+theorem power_dvd_resultant_derivative {r d : ℕ} {x : R} {P : R[X]}
+    (hr : r ≤ d) (hp : HasOrder x r P) :
+    x ^ (r * (r-1)) ∣ resultant P P.derivative d (d-1) :=
+  power_dvd_resultant hr (Nat.sub_le_sub_right hr 1) hp hp.deriv
+
+/-- Identification with the usual total-order condition in two variables. -/
+theorem hasOrder_iff_coeff {r : ℕ} {P : (R[X])[X]} :
+    HasOrder X r P ↔ ∀ i j : ℕ, i + j < r → (P.coeff j).coeff i = 0 := by
+  constructor
+  · intro h i j hij
+    exact X_pow_dvd_iff.mp (h j) i (by omega)
+  · intro h j
+    apply X_pow_dvd_iff.mpr
+    intro i hi
+    exact h i j (by omega)
+
+/-- On translated bivariate input of order r, all terms below degree
+r(r-1) of the univariate determinant vanish. -/
+theorem discriminant_coeff_zero {r d : ℕ} {P : (R[X])[X]}
+    (hr : r ≤ d) (hp : ∀ i j : ℕ, i + j < r → (P.coeff j).coeff i = 0)
+    {k : ℕ} (hk : k < r * (r-1)) :
+    (resultant P P.derivative d (d-1)).coeff k = 0 := by
+  exact X_pow_dvd_iff.mp
+    (power_dvd_resultant_derivative hr (hasOrder_iff_coeff.mpr hp)) k hk
+
+/-- Resultants commute with change of coefficient ring, with the original
+two sizes retained even if the operation lowers the degrees. -/
+theorem map_resultant {S : Type*} [CommRing S] (f : R →+* S) (P Q : R[X]) (m n : ℕ) :
+    f (resultant P Q m n) = resultant (P.map f) (Q.map f) m n := by
+  unfold resultant
+  rw [RingHom.map_det]
+  congr 1
+  ext i j
+  change f (matrix P Q m n i j) = _
+  simp only [matrix, Matrix.of_apply, coeff_X_pow_mul', coeff_map, apply_ite f, map_zero]
+
+private theorem det_lower_one {k : ℕ} (T : Matrix (Fin k) (Fin k) R)
+    (diag : ∀ i, T i i = 1) (low : ∀ i j, i.val < j.val → T i j = 0) : T.det = 1 := by
+  classical
+  rw [Matrix.det_apply', Finset.sum_eq_single (1 : Equiv.Perm (Fin k))]
+  · simp [diag]
+  · intro σ _ hn
+    have hu : ∃ i, (σ i).val < i.val := by
+      by_contra h
+      have hle : ∀ i ∈ (univ : Finset (Fin k)), i.val ≤ (σ i).val :=
+        fun i _ => le_of_not_gt (fun hlt => h ⟨i, hlt⟩)
+      have he := (Finset.sum_eq_sum_iff_of_le hle).mp (Equiv.sum_comp σ Fin.val).symm
+      exact hn (Equiv.ext fun i => Fin.ext (he i (mem_univ i)).symm)
+    obtain ⟨i, hi⟩ := hu
+    rw [Finset.prod_eq_zero (f := fun i => T (σ i) i) (mem_univ i) (low _ _ hi), mul_zero]
+  · simp
+
+private def shiftCol (t : R) (k : ℕ) : Matrix (Fin k) (Fin k) R :=
+  Matrix.of fun i j => ((X + C t)^i.val).coeff j.val
+
+private def shiftRow (t : R) (m n : ℕ) : Matrix (Fin (n+m)) (Fin (n+m)) R :=
+  Matrix.of fun i j =>
+    if i.val < n then
+      if j.val < n then ((X + C t)^i.val).coeff j.val else 0
+    else
+      if j.val < n then 0 else ((X + C t)^(i.val-n)).coeff (j.val-n)
+
+private theorem det_shiftCol (t : R) (k : ℕ) : (shiftCol t k).det = 1 := by
+  refine det_lower_one _ (fun i => ?_) (fun i j h => ?_)
+  · simp [shiftCol, coeff_X_add_C_pow]
+  · simp [shiftCol, coeff_X_add_C_pow, Nat.choose_eq_zero_of_lt h]
+
+private theorem det_shiftRow (t : R) (m n : ℕ) : (shiftRow t m n).det = 1 := by
+  refine det_lower_one _ (fun i => ?_) (fun i j h => ?_)
+  · by_cases hi : i.val < n <;> simp [hi, shiftRow, coeff_X_add_C_pow]
+  · by_cases hi : i.val < n
+    · simp [shiftRow, hi, coeff_X_add_C_pow, Nat.choose_eq_zero_of_lt h]
+    · have h' : i.val - n < j.val - n := by omega
+      simp [shiftRow, hi, coeff_X_add_C_pow, Nat.choose_eq_zero_of_lt h']
+
+private theorem sum_shiftCol {k : ℕ} {p : R[X]} (hp : p.natDegree < k)
+    (t : R) (j : ℕ) :
+    ∑ i : Fin k, p.coeff i.val * ((X + C t)^i.val).coeff j =
+      (p.comp (X + C t)).coeff j := by
+  rw [comp_eq_sum_left, Polynomial.coeff_sum,
+    Polynomial.sum_over_range' _ _ k hp]
+  · simp only [coeff_C_mul]
+    exact Fin.sum_univ_eq_sum_range (fun i => p.coeff i * ((X+C t)^i).coeff j) k
+  · intro i
+    simp
+
+private theorem sum_shiftRow [Nontrivial R] {k i : ℕ} (hi : i < k)
+    (p : R[X]) (t : R) (j : ℕ) :
+    ∑ u : Fin k, ((X + C t)^i).coeff u.val * (X^u.val*p).coeff j =
+      ((X+C t)^i * p).coeff j := by
+  have hd : ((X+C t)^i).natDegree < k :=
+    lt_of_le_of_lt natDegree_pow_le (by simpa using hi)
+  conv_rhs => rw [Polynomial.as_sum_range' _ k hd, Finset.sum_mul, (dnCompat% finset_sum_coeff finsetSum_coeff)]
+  simp only [← C_mul_X_pow_eq_monomial, mul_assoc, coeff_C_mul]
+  exact Fin.sum_univ_eq_sum_range
+    (fun u => ((X + C t)^i).coeff u * (X^u*p).coeff j) k
+
+private theorem mul_shiftCol [Nontrivial R] (P Q : R[X]) {m n : ℕ}
+    (hp : P.natDegree ≤ m) (hq : Q.natDegree ≤ n) (t : R)
+    (i j : Fin (n+m)) :
+    (matrix P Q m n * shiftCol t (n+m)) i j =
+      if i.val < n then ((X+C t)^i.val * P.comp (X+C t)).coeff j.val
+      else ((X+C t)^(i.val-n) * Q.comp (X+C t)).coeff j.val := by
+  rw [Matrix.mul_apply]
+  by_cases hi : i.val < n
+  · have h : (X^i.val * P).natDegree < n+m :=
+      lt_of_le_of_lt natDegree_mul_le (by rw [natDegree_X_pow]; omega)
+    simp only [matrix, shiftCol, Matrix.of_apply, hi, (dnCompat% if_true ite_true)]
+    rw [sum_shiftCol h, mul_comp, pow_comp, X_comp]
+  · have h : (X^(i.val-n) * Q).natDegree < n+m :=
+      lt_of_le_of_lt natDegree_mul_le (by rw [natDegree_X_pow]; omega)
+    simp only [matrix, shiftCol, Matrix.of_apply, (dnCompat% if_neg ite_eq_right) hi]
+    rw [sum_shiftCol h, mul_comp, pow_comp, X_comp]
+
+private theorem shiftRow_mul [Nontrivial R] (P Q : R[X]) (m n : ℕ)
+    (t : R) (i j : Fin (n+m)) :
+    (shiftRow t m n * matrix P Q m n) i j =
+      if i.val < n then ((X+C t)^i.val * P).coeff j.val
+      else ((X+C t)^(i.val-n) * Q).coeff j.val := by
+  rw [Matrix.mul_apply, Fin.sum_univ_add]
+  by_cases hi : i.val < n
+  · simp [shiftRow, matrix, hi]
+    exact sum_shiftRow hi P t j.val
+  · have h : i.val-n < m := by omega
+    simp [shiftRow, matrix, hi]
+    exact sum_shiftRow h Q t j.val
+
+/-- Translating the eliminated variable has determinant one in both
+the domain and codomain of the Sylvester linear map. -/
+theorem resultant_comp_X_add_C [Nontrivial R] {P Q : R[X]} {m n : ℕ}
+    (hp : P.natDegree ≤ m) (hq : Q.natDegree ≤ n) (t : R) :
+    resultant (P.comp (X+C t)) (Q.comp (X+C t)) m n = resultant P Q m n := by
+  have he : shiftRow t m n * matrix (P.comp (X+C t)) (Q.comp (X+C t)) m n =
+      matrix P Q m n * shiftCol t (n+m) := by
+    ext i j
+    rw [shiftRow_mul, mul_shiftCol P Q hp hq]
+  have h := congrArg Matrix.det he
+  rw [Matrix.det_mul, Matrix.det_mul, det_shiftRow, det_shiftCol, one_mul, mul_one] at h
+  exact h
+
+variable {S : Type*} [CommRing S]
+
+/-- First change coefficients, then move the two coordinates independently.
+In particular the original coefficient ring can be ℤ and the target ℂ. -/
+def translate (f : R →+* S) (u v : S) (P : (R[X])[X]) : (S[X])[X] :=
+  (P.map ((compRingHom (X+C u)).comp (mapRingHom f))).comp (X+C (C v))
+
+theorem translate_derivative (f : R →+* S) (u v : S) (P : (R[X])[X]) :
+    translate f u v P.derivative = (translate f u v P).derivative := by
+  unfold translate
+  rw [derivative_comp, derivative_X_add_C, one_mul, derivative_map]
+
+theorem resultant_translate [Nontrivial S] (f : R →+* S) (u v : S)
+    {P Q : (R[X])[X]} {m n : ℕ} (hp : P.natDegree ≤ m) (hq : Q.natDegree ≤ n) :
+    resultant (translate f u v P) (translate f u v Q) m n =
+      ((resultant P Q m n).map f).comp (X+C u) := by
+  let ψ := (compRingHom (X+C u)).comp (mapRingHom f)
+  have hp' : (P.map ψ).natDegree ≤ m := natDegree_map_le.trans hp
+  have hq' : (Q.map ψ).natDegree ≤ n := natDegree_map_le.trans hq
+  unfold translate
+  rw [resultant_comp_X_add_C hp' hq', ← map_resultant]
+  rfl
+
+/-- An intersection bound at an arbitrary point with the height calculation
+kept entirely on the original resultant. -/
+theorem order_at_point [Nontrivial S] (f : R →+* S) (u v : S)
+    {P Q : (R[X])[X]} {a b m n : ℕ} (hp : P.natDegree ≤ m) (hq : Q.natDegree ≤ n)
+    (ha : a ≤ m) (hb : b ≤ n) (hP : HasOrder X a (translate f u v P))
+    (hQ : HasOrder X b (translate f u v Q)) :
+    (X-C u) ^ (a*b) ∣ (resultant P Q m n).map f := by
+  have h := power_dvd_resultant ha hb hP hQ
+  rw [resultant_translate f u v hp hq] at h
+  have h' := _root_.map_dvd (compRingHom (X-C u)) h
+  simp only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
+    C_comp, sub_add_cancel, comp_X] at h'
+  exact h'
+
+/-- The order bound at an algebraic center in Section 8, valid even when
+the coefficient ring is extended in taking the center. -/
+theorem order_at_point_deriv [Nontrivial S] (f : R →+* S) (u v : S)
+    {P : (R[X])[X]} {r d : ℕ} (hp : P.natDegree ≤ d) (hr : r ≤ d)
+    (h : ∀ i j : ℕ, i + j < r → ((translate f u v P).coeff j).coeff i = 0) :
+    (X-C u) ^ (r * (r-1)) ∣ (resultant P P.derivative d (d-1)).map f := by
+  have hq := (natDegree_derivative_le P).trans (Nat.sub_le_sub_right hp 1)
+  have hP := hasOrder_iff_coeff.mpr h
+  apply order_at_point f u v hp hq hr (Nat.sub_le_sub_right hr 1) hP
+  rw [translate_derivative]
+  exact hP.deriv
+
+/-- A strengthened version that also handles r > d. The additional r-d
+orders can be charged to every column. No assertion about a nonvanishing
+specialized leading term is required. -/
+theorem derivative_power_unrestricted {r d : ℕ} {x : R} {P : R[X]}
+    (hp : HasOrder x r P) :
+    x ^ (min r d * (r-1)) ∣ resultant P P.derivative d (d-1) := by
+  by_cases hr : r ≤ d
+  · rw [min_eq_left hr]
+    exact power_dvd_resultant_derivative hr hp
+  rw [min_eq_right (by omega : d ≤ r)]
+  let col : Fin (d-1+d) → ℕ := fun j => d + (d-1) - j.val + (r-d)
+  let row : Fin (d-1+d) → ℕ := fun i =>
+    if i.val < d-1 then d-1 - i.val else d - (i.val - (d-1))
+  have he : (∑ i, row i) = deficit (d-1) (d-1) + deficit d d := by
+    rw [Fin.sum_univ_add]
+    simp [row, deficit]
+  have hc : ∑ j, col j = deficit (d-1 + d) (d-1 + d) + (d-1+d) * (r-d) := by
+    simp [col, add_comm d (d-1), sum_add_distrib, deficit]
+  apply power_dvd_det _ x col row
+  · rw [he, hc, deficit_add le_rfl le_rfl, mul_comm (d-1) d]
+    have hmul := Nat.mul_le_mul_right (r-d) (Nat.le_add_left d (d-1))
+    have hsplit : d*(r-1) ≤ d*(d-1)+d*(r-d) := by
+      rw [← Nat.mul_add]
+      exact Nat.mul_le_mul_left _ (by omega)
+    omega
+  · intro i j
+    simp only [matrix, Matrix.of_apply, col, row]
+    split
+    · exact dvd_trans (pow_dvd_pow x (by omega : d + (d-1) - j.val + (r-d) -
+          (d-1 - i.val) ≤ r + i.val - j.val)) (hp.shift _ _)
+    · exact dvd_trans (pow_dvd_pow x (by omega : d + (d-1) - j.val + (r-d) -
+          (d - (i.val - (d-1))) ≤ r-1 + (i.val - (d-1)) - j.val)) (hp.deriv.shift _ _)
+
+theorem order_deriv_unrestricted {S : Type*} [CommRing S] [Nontrivial S]
+    (f : R →+* S) (u v : S)
+    {P : (R[X])[X]} {r d : ℕ} (hp : P.natDegree ≤ d)
+    (h : ∀ i j : ℕ, i + j < r → ((translate f u v P).coeff j).coeff i = 0) :
+    (X-C u) ^ (min r d * (r-1)) ∣ (resultant P P.derivative d (d-1)).map f := by
+  have hq := (natDegree_derivative_le P).trans (Nat.sub_le_sub_right hp 1)
+  have he := derivative_power_unrestricted (d := d) (hasOrder_iff_coeff.mpr h)
+  rw [← translate_derivative, resultant_translate f u v hp hq] at he
+  have h' := _root_.map_dvd (compRingHom (X-C u)) he
+  simp only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
+    C_comp, sub_add_cancel, comp_X] at h'
+  exact h'
+
+end Dn.Sylvester
+end
+end
+
+/-! Dn.Resultant -/
+section
+/-!
+Quantitative determinant estimates and the arithmetic step for the
+Sylvester calculation. Coefficient sizes here are ordinary natural numbers.
+They are formed before translating the point, and the proof uses the row
+sums instead of bounding all determinant terms by a common maximum.
+-/
+noncomputable section
+namespace Dn.Sylvester
+open Finset Polynomial
+variable {R : Type*} [CommRing R]
+
+/-- Basic inequalities also obeyed by iterated sums of absolute coefficients. -/
+structure Size (R : Type*) [CommRing R] where
+  val : R → ℕ
+  zero : val 0 = 0
+  one : val 1 = 1
+  neg : ∀ a, val (-a) = val a
+  add : ∀ a b, val (a+b) ≤ val a + val b
+  mul : ∀ a b, val (a*b) ≤ val a * val b
+
+namespace Size
+def int : Size ℤ where
+  val := Int.natAbs
+  zero := rfl
+  one := rfl
+  neg := Int.natAbs_neg
+  add := Int.natAbs_add_le
+  mul := fun a b => (Int.natAbs_mul a b).le
+
+variable (N : Size R)
+
+theorem sum_le {I : Type*} (s : Finset I) (f : I → R) :
+    N.val (∑ i ∈ s, f i) ≤ ∑ i ∈ s, N.val (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [N.zero]
+  | @insert i s hi ih =>
+    rw [sum_insert hi, sum_insert hi]
+    exact (N.add _ _).trans (Nat.add_le_add_left ih _)
+
+theorem prod_le {I : Type*} (s : Finset I) (f : I → R) :
+    N.val (∏ i ∈ s, f i) ≤ ∏ i ∈ s, N.val (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [N.one]
+  | @insert i s hi ih =>
+    rw [prod_insert hi, prod_insert hi]
+    exact (N.mul _ _).trans (Nat.mul_le_mul_left _ ih)
+
+def l1 (p : R[X]) : ℕ := p.sum fun _ a => N.val a
+
+theorem l1_range (p : R[X]) (k : ℕ) (hk : p.natDegree < k) :
+    N.l1 p = ∑ i ∈ range k, N.val (p.coeff i) :=
+  p.sum_over_range' (f := fun _ a => N.val a) (fun _ => N.zero) k hk
+
+theorem l1_add (p q : R[X]) : N.l1 (p+q) ≤ N.l1 p + N.l1 q := by
+  let k := max p.natDegree q.natDegree + 1
+  have hp : p.natDegree < k := Nat.lt_succ_of_le (le_max_left _ _)
+  have hq : q.natDegree < k := Nat.lt_succ_of_le (le_max_right _ _)
+  have hpq : (p+q).natDegree < k := Nat.lt_succ_of_le (natDegree_add_le _ _)
+  rw [N.l1_range p k hp, N.l1_range q k hq, N.l1_range _ k hpq, ← sum_add_distrib]
+  exact Finset.sum_le_sum (fun i _ => by rw [coeff_add]; exact N.add _ _)
+
+theorem l1_sum {I : Type*} (s : Finset I) (f : I → R[X]) :
+    N.l1 (∑ i ∈ s, f i) ≤ ∑ i ∈ s, N.l1 (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [l1]
+  | @insert i s hi ih =>
+    rw [sum_insert hi, sum_insert hi]
+    exact (N.l1_add _ _).trans (Nat.add_le_add_left ih _)
+
+theorem l1_monomial (a : R) (n : ℕ) : N.l1 (monomial n a) = N.val a :=
+  sum_monomial_index _ (fun _ b => N.val b) N.zero
+
+theorem l1_mul (p q : R[X]) : N.l1 (p*q) ≤ N.l1 p * N.l1 q := by
+  rw [mul_eq_sum_sum]
+  simp only [Polynomial.sum_def]
+  apply (N.l1_sum _ _).trans
+  change _ ≤ (∑ i ∈ p.support, N.val (p.coeff i)) * ∑ j ∈ q.support, N.val (q.coeff j)
+  rw [Finset.sum_mul]
+  apply Finset.sum_le_sum
+  intro i _
+  rw [Finset.mul_sum]
+  apply (N.l1_sum _ _).trans
+  apply Finset.sum_le_sum
+  intro j _
+  rw [N.l1_monomial]
+  exact N.mul _ _
+
+/-- Iterate this construction to use the sum of absolute coefficients
+on polynomials with an arbitrary finite number of variables. -/
+def poly : Size R[X] where
+  val := N.l1
+  zero := by simp [l1]
+  one := by
+    rw [← C_1, l1, sum_C_index (f := fun _ a => N.val a) N.zero]
+    exact N.one
+  neg := by
+    intro a
+    simp [l1, Polynomial.sum_def, N.neg]
+  add := N.l1_add
+  mul := N.l1_mul
+
+theorem l1_X_pow_mul_le (p : R[X]) (i : ℕ) : N.l1 (X^i * p) ≤ N.l1 p := by
+  apply (N.l1_mul _ _).trans
+  rw [show (X : R[X])^i = monomial i 1 by rw [← C_mul_X_pow_eq_monomial, C_1, one_mul],
+    N.l1_monomial, N.one, one_mul]
+
+theorem partial_l1_le (p : R[X]) (k : ℕ) :
+    (∑ j : Fin k, N.val (p.coeff j.val)) ≤ N.l1 p := by
+  rw [Fin.sum_univ_eq_sum_range (fun j => N.val (p.coeff j))]
+  let b := p.natDegree + 1 + k
+  rw [N.l1_range p b (by unfold b; omega)]
+  exact Finset.sum_le_sum_of_subset (Finset.range_mono (by unfold b; omega))
+
+theorem det_le {I : Type*} [Fintype I] [DecidableEq I] (A : Matrix I I R) :
+    N.val A.det ≤ ∏ i, ∑ j, N.val (A i j) := by
+  classical
+  rw [← Matrix.det_transpose, Matrix.det_apply', Fintype.prod_sum
+    (κ := fun _ : I => I) (fun i j => N.val (A i j))]
+  apply (N.sum_le _ _).trans
+  let incl : Equiv.Perm I ↪ (I → I) :=
+    ⟨fun σ i => σ i, fun _ _ h => Equiv.ext (congrFun h)⟩
+  let f : (I → I) → ℕ := fun g => ∏ i, N.val (A i (g i))
+  refine le_trans (b := ∑ g ∈ (univ.map incl), f g) ?_
+    (Finset.sum_le_sum_of_subset (subset_univ _))
+  rw [Finset.sum_map]
+  apply Finset.sum_le_sum
+  intro σ _
+  rw [show (∏ i, A.transpose (σ i) i) = ∏ i, A i (σ i) from rfl]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
+    simp only [h, Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one, neg_mul,
+      one_mul, N.neg] <;> exact N.prod_le _ _
+
+/-- No factorial loss in the dimension of the determinant. -/
+theorem resultant_le (P Q : R[X]) (m n : ℕ) :
+    N.val (resultant P Q m n) ≤ N.l1 P ^ n * N.l1 Q ^ m := by
+  apply (N.det_le _).trans
+  rw [Fin.prod_univ_add]
+  apply Nat.mul_le_mul
+  · rw [show N.l1 P ^ n = ∏ _i : Fin n, N.l1 P by simp]
+    apply (dnCompat% Finset.prod_le_prod Finset.prod_le_prod₀) (fun _ _ => Nat.zero_le _)
+    intro i _
+    simp only [matrix, Matrix.of_apply, (dnCompat% Fin.coe_castAdd Fin.val_castAdd), i.isLt, (dnCompat% if_true ite_true)]
+    exact (N.partial_l1_le _ _).trans (N.l1_X_pow_mul_le _ _)
+  · rw [show N.l1 Q ^ m = ∏ _i : Fin m, N.l1 Q by simp]
+    apply (dnCompat% Finset.prod_le_prod Finset.prod_le_prod₀) (fun _ _ => Nat.zero_le _)
+    intro i _
+    simp [matrix]
+    exact (N.partial_l1_le _ _).trans (N.l1_X_pow_mul_le _ _)
+
+theorem val_natCast_le (i : ℕ) : N.val (i : R) ≤ i := by
+  induction i with
+  | zero => simp [N.zero]
+  | succ i ih =>
+    rw [Nat.cast_succ]
+    apply (N.add _ _).trans
+    rw [N.one]
+    exact Nat.add_le_add_right ih _
+
+theorem l1_derivative_le (P : R[X]) {d : ℕ} (h : P.natDegree ≤ d) :
+    N.l1 P.derivative ≤ d*N.l1 P := by
+  have hd : P.derivative.natDegree < d+1 :=
+    Nat.lt_succ_of_le ((natDegree_derivative_le P).trans (by omega))
+  have hz : P.derivative.coeff d = 0 := by
+    rw [coeff_derivative, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le h), zero_mul]
+  rw [N.l1_range _ (d+1) hd, N.l1_range P (d+1) (by omega), Finset.sum_range_succ,
+    hz, N.zero, add_zero, Finset.sum_range_succ' (fun i => N.val (P.coeff i)) d, mul_add]
+  apply le_add_right
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro i hi
+  rw [coeff_derivative, mul_comm d]
+  apply (N.mul _ _).trans
+  rw [← Nat.cast_succ]
+  exact Nat.mul_le_mul_left _ ((N.val_natCast_le (i+1)).trans (mem_range.mp hi))
+
+theorem resultant_derivative_le (P : R[X]) {d : ℕ} (h : P.natDegree ≤ d) :
+    N.val (resultant P P.derivative d (d-1)) ≤ N.l1 P ^ (d-1) * (d*N.l1 P)^d := by
+  apply (N.resultant_le _ _ _ _).trans
+  exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (N.l1_derivative_le P h) _)
+
+end Size
+
+/-- Bundle the multiplier coefficients in a row relation as a polynomial. -/
+private def bundle {k : ℕ} (a : Fin k → R) : R[X] :=
+  ∑ i, C (a i) * X^i.val
+
+private theorem bundle_coeff {k : ℕ} (a : Fin k → R) (i : Fin k) :
+    (bundle a).coeff i.val = a i := by
+  rw [bundle, (dnCompat% finset_sum_coeff finsetSum_coeff), Finset.sum_eq_single i]
+  · simp
+  · intro j _ hj
+    have h : j.val ≠ i.val := fun h => hj (Fin.ext h)
+    simp [C_mul_X_pow_eq_monomial, coeff_monomial, h]
+  · simp
+
+private theorem bundle_high {k i : ℕ} (a : Fin k → R) (hi : k ≤ i) :
+    (bundle a).coeff i = 0 := by
+  rw [bundle, (dnCompat% finset_sum_coeff finsetSum_coeff)]
+  apply Finset.sum_eq_zero
+  intro j _
+  simp [C_mul_X_pow_eq_monomial, coeff_monomial, (show j.val ≠ i by omega)]
+
+private theorem bundle_mul {k : ℕ} (a : Fin k → R) (p : R[X]) (j : ℕ) :
+    (bundle a * p).coeff j = ∑ i, a i * (X^i.val * p).coeff j := by
+  rw [bundle, Finset.sum_mul, (dnCompat% finset_sum_coeff finsetSum_coeff)]
+  simp only [mul_assoc, coeff_C_mul]
+
+variable [IsDomain R]
+
+private theorem bundle_mul_high {k m i : ℕ} (a : Fin k → R) {p : R[X]}
+    (hp : p.natDegree ≤ m) (hi : k+m ≤ i) :
+    (bundle a * p).coeff i = 0 := by
+  rw [bundle_mul]
+  apply Finset.sum_eq_zero
+  intro j _
+  have hh : (X^j.val * p).natDegree < i :=
+    lt_of_le_of_lt natDegree_mul_le (by rw [natDegree_X_pow]; omega)
+  rw [coeff_eq_zero_of_natDegree_lt hh, mul_zero]
+
+/-- A zero determinant would give AP + BQ = 0 with B of degree below
+the actual degree of P. No irreducibility over the extension field
+containing the center is needed. The Q block may be padded. -/
+theorem resultant_ne_zero_of_prime {P Q : R[X]} {n : ℕ} (hp : Prime P)
+    (hq : Q.natDegree ≤ n) (hnd : ¬ P ∣ Q) :
+    resultant P Q P.natDegree n ≠ 0 := by
+  intro hz
+  obtain ⟨v, hv, he⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hz
+  let a : Fin n → R := fun i => v (Fin.castAdd P.natDegree i)
+  let b : Fin P.natDegree → R := fun i => v (Fin.natAdd n i)
+  have heq : bundle a * P + bundle b * Q = 0 := by
+    ext j
+    rw [coeff_add, coeff_zero]
+    by_cases hj : j < n + P.natDegree
+    · have h := congrFun he ⟨j,hj⟩
+      change ∑ i, v i * matrix P Q P.natDegree n i ⟨j,hj⟩ = 0 at h
+      rw [Fin.sum_univ_add] at h
+      rw [bundle_mul, bundle_mul]
+      simpa [matrix, a, b] using h
+    · rw [bundle_mul_high a le_rfl (by omega), bundle_mul_high b hq (by omega), zero_add]
+  have hdiv : P ∣ bundle b * Q := by
+    rw [show bundle b * Q = -(bundle a * P) from eq_neg_of_add_eq_zero_right heq]
+    exact dvd_neg.mpr (dvd_mul_left _ _)
+  have hb : bundle b = 0 := by
+    by_contra hb
+    have hle := natDegree_le_of_dvd ((hp.dvd_or_dvd hdiv).resolve_right hnd) hb
+    exact (leadingCoeff_ne_zero.mpr hb) (bundle_high b hle)
+  rw [hb, zero_mul, add_zero] at heq
+  have ha := (mul_eq_zero.mp heq).resolve_right hp.ne_zero
+  apply hv
+  funext i
+  refine Fin.addCases ?_ ?_ i
+  · intro j
+    change a j = 0
+    rw [← bundle_coeff a j, ha, coeff_zero]
+  · intro j
+    change b j = 0
+    rw [← bundle_coeff b j, hb, coeff_zero]
+
+theorem resultant_derivative_ne_zero_of_prime [NoZeroSMulDivisors ℕ R]
+    {P : R[X]} (hp : Prime P) (hd : P.natDegree ≠ 0) :
+    resultant P P.derivative P.natDegree (P.natDegree-1) ≠ 0 := by
+  apply resultant_ne_zero_of_prime hp (natDegree_derivative_le P)
+  intro h
+  have hne : P.derivative ≠ 0 := by
+    intro hz
+    apply hd
+    apply Nat.eq_zero_of_le_zero
+    apply natDegree_le_iff_coeff_eq_zero.mpr
+    rintro (_|i) hi
+    · exact (lt_irrefl _ hi).elim
+    have hc : (i+1) • P.coeff (i+1) = 0 := by
+      rw [nsmul_eq_mul, mul_comm, Nat.cast_add, Nat.cast_one, ← coeff_derivative, hz, coeff_zero]
+    exact (smul_eq_zero.mp hc).resolve_left (Nat.succ_ne_zero i)
+  exact not_le_of_gt (natDegree_derivative_lt hd) (natDegree_le_of_dvd h hne)
+
+theorem resultant_ne_zero {P Q : (ℤ[X])[X]} {n : ℕ} (hp : Irreducible P)
+    (hq : Q.natDegree ≤ n) (hnd : ¬ P ∣ Q) :
+    resultant P Q P.natDegree n ≠ 0 :=
+  resultant_ne_zero_of_prime hp.prime hq hnd
+
+theorem resultant_derivative_ne_zero {P : (ℤ[X])[X]} (hp : Irreducible P)
+    (hd : P.natDegree ≠ 0) :
+    resultant P P.derivative P.natDegree (P.natDegree-1) ≠ 0 :=
+  resultant_derivative_ne_zero_of_prime hp.prime hd
+
+end Dn.Sylvester
+end
+end
+
+/-! Dn.RootBound -/
+section
+noncomputable section
+namespace Dn
+open Polynomial
+theorem root_power_height {x : ℂ} {B : ℝ} (hx : 1 < ‖x‖) {r : ℕ} {P : ℤ[X]} (hp : P ≠ 0)
+    (hd : (X - C x) ^ r ∣ P.map (Int.castRingHom ℂ))
+    (h : ∀ i, |(P.coeff i : ℝ)| ≤ B) :
+    (‖x‖ - 1) ^ r ≤ B := by
+  have hlead : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hp
+  have hn : (Int.castRingHom ℂ) P.leadingCoeff ≠ 0 := by
+    change (P.leadingCoeff : ℂ) ≠ 0
+    exact_mod_cast hlead
+  have he := D18.LocalMultiplicity.leading_bound_of_root_power hx hd (B := B) (fun i => by
+    rw [coeff_map]
+    simpa using h i)
+  rw [leadingCoeff_map_of_leadingCoeff_ne_zero _ hn] at he
+  have h1 : (1:ℝ) ≤ ‖(Int.castRingHom ℂ) P.leadingCoeff‖ := by
+    simp only [Int.coe_castRingHom, Complex.norm_intCast]
+    exact_mod_cast Int.one_le_abs hlead
+  exact (le_mul_of_one_le_left (pow_nonneg (sub_nonneg.mpr hx.le) _) h1).trans he
+
+end Dn
+end
+end
+
+/-! Dn.Graph -/
+section
+/-!
+The last elimination in §8 in a form that only needs finite jets.
+A polynomial v in X stands for the degree < r Taylor polynomial of the graph.
+The entries of the matrix W must be formed before any column replacement.
+-/
+noncomputable section
+namespace Dn
+open Polynomial Matrix Finset
+namespace Sylvester
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- Adjugate identity, allowing coefficients that are not rational. -/
+theorem dvd_det_mul_of_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (M : Matrix ι ι R) (v : ι → R) (d : R)
+    (h : ∀ i, d ∣ (M *ᵥ v) i) (j : ι) : d ∣ M.det * v j := by
+  have hh : d ∣ (M.adjugate *ᵥ (M *ᵥ v)) j :=
+    Finset.dvd_sum fun i _ => dvd_mul_of_dvd_right (h i) _
+  rw [mulVec_mulVec, adjugate_mul, (dnCompat% Matrix.smul_mulVec_assoc Matrix.smul_mulVec), Matrix.one_mulVec] at hh
+  exact hh
+
+private theorem eval₂_fin (φ : R →+* S) (v : S) {P : R[X]} {n : ℕ}
+    (h : P.natDegree < n) :
+    (∑ j : Fin n, φ (P.coeff j.val) * v ^ j.val) = eval₂ φ v P := by
+  rw [eval₂_eq_sum_range' φ h, ← Fin.sum_univ_eq_sum_range]
+
+theorem dvd_resultant_of_eval [Nontrivial R] (φ : R →+* S) (v d : S)
+    {P Q : R[X]} {m n : ℕ} (hm : P.natDegree ≤ m) (hn : Q.natDegree ≤ n)
+    (hpos : 0 < n + m) (hp : d ∣ eval₂ φ v P) (hq : d ∣ eval₂ φ v Q) :
+    d ∣ φ (resultant P Q m n) := by
+  let M := φ.mapMatrix (matrix P Q m n)
+  let powers : Fin (n+m) → S := fun j => v ^ j.val
+  have row : ∀ i, d ∣ (M *ᵥ powers) i := by
+    intro i
+    change d ∣ ∑ j : Fin (n+m), φ (matrix P Q m n i j) * v ^ j.val
+    by_cases hi : i.val < n
+    · have hdeg : (X^i.val * P).natDegree < n+m := by
+        apply lt_of_le_of_lt natDegree_mul_le
+        rw [natDegree_X_pow]
+        omega
+      simp only [matrix, of_apply, (dnCompat% if_pos ite_eq_left) hi]
+      rw [eval₂_fin φ v hdeg, eval₂_mul]
+      exact dvd_mul_of_dvd_right hp _
+    · have hdeg : (X^(i.val-n) * Q).natDegree < n+m := by
+        apply lt_of_le_of_lt natDegree_mul_le
+        rw [natDegree_X_pow]
+        omega
+      simp only [matrix, of_apply, (dnCompat% if_neg ite_eq_right) hi]
+      rw [eval₂_fin φ v hdeg, eval₂_mul]
+      exact dvd_mul_of_dvd_right hq _
+  have h := dvd_det_mul_of_mulVec M powers d row ⟨0,hpos⟩
+  rw [resultant, φ.map_det]
+  simpa only [powers, pow_zero, mul_one] using h
+
+theorem coeff_le_l1 (T : ℤ[X]) (i : ℕ) :
+    |(T.coeff i : ℝ)| ≤ (Size.int.l1 T : ℝ) := by
+  rw [← Int.cast_abs, ← (dnCompat% Int.cast_natAbs Nat.cast_natAbs)]
+  apply Nat.cast_le.mpr
+  by_cases h : T.coeff i = 0
+  · simp [h]
+  · exact Finset.single_le_sum (f := fun j => (T.coeff j).natAbs)
+      (fun _ _ => Nat.zero_le _) (mem_support_iff.mpr h)
+
+end Sylvester
+open Sylvester
+
+theorem coprime_at_nonzero {t : ℂ[X]} {x : ℂ} (ht : t.eval x ≠ 0) :
+    IsCoprime (X - C x) t := by
+  have hh : X - C x ∣ C (t.eval x) - t := by
+    rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
+  obtain ⟨k, hk⟩ := hh
+  refine ⟨C (t.eval x)⁻¹ * k, C (t.eval x)⁻¹, ?_⟩
+  calc
+    _ = C (t.eval x)⁻¹ * ((X - C x) * k + t) := by ring
+    _ = 1 := by rw [← hk, sub_add_cancel, ← C.map_mul, inv_mul_cancel₀ ht, map_one]
+
+/-- Transfer the order of the high-order linear combination to the original
+determinant. The auxiliary column coefficients may be irrational. -/
+theorem order_original_det {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (M : Matrix ι ι ℂ[X]) (e : ι → ℂ[X]) (x : ℂ) (r : ℕ)
+    (j : ι) (hj : (e j).eval x ≠ 0)
+    (hr : ∀ i, (X - C x)^r ∣ ∑ k, M i k * e k) :
+    (X - C x)^r ∣ M.det :=
+  (coprime_at_nonzero hj).pow_left.dvd_of_dvd_mul_right
+    (dvd_det_mul_of_mulVec M e _ hr j)
+
+/-- Coefficient change from integers and substitution of a polynomial graph. -/
+def graphHom (v : ℂ[X]) : (ℤ[X])[X] →+* ℂ[X] :=
+  eval₂RingHom (mapRingHom (Int.castRingHom ℂ)) v
+
+/-- Finite version of the final contradiction of Theorem 8.
+The determinant is taken over integers *before* evaluating on the graph.
+The degree parameters can include padding, even when W has degree zero.
+A nonzero resultant is incompatible with the indicated small heights. -/
+theorem graph_height {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (F : (ℤ[X])[X]) (W : Matrix ι ι (ℤ[X])[X])
+    (v : ℂ[X]) (e : ι → ℂ[X]) (j : ι)
+    {x : ℂ} (hx : 1 < ‖x‖) {r m n : ℕ}
+    (hm : F.natDegree ≤ m) (hn : W.det.natDegree ≤ n) (hpos : 0 < n+m)
+    (hne : resultant F W.det m n ≠ 0)
+    (hj : (e j).eval x ≠ 0)
+    (hF : (X - C x)^r ∣ graphHom v F)
+    (hW : ∀ i, (X - C x)^r ∣ ∑ k, graphHom v (W i k) * e k) :
+    (‖x‖-1)^r ≤ (Size.int.poly.l1 F : ℝ)^n * (Size.int.poly.l1 W.det : ℝ)^m := by
+  have hdet : (X - C x)^r ∣ graphHom v W.det := by
+    rw [RingHom.map_det]
+    exact order_original_det _ e x r j hj hW
+  have hd := dvd_resultant_of_eval (mapRingHom (Int.castRingHom ℂ)) v
+    ((X - C x)^r) hm hn hpos hF hdet
+  have low := root_power_height hx hne hd (coeff_le_l1 _)
+  apply low.trans
+  have upper : Size.int.l1 (resultant F W.det m n) ≤
+      Size.int.poly.l1 F ^ n * Size.int.poly.l1 W.det ^ m :=
+    Size.int.poly.resultant_le F W.det m n
+  exact_mod_cast upper
+
+end Dn
+end
+end
+
+/-! Dn.SmallCurve -/
+section
+/-!
+§8, extraction of a simple factor. We use explicit base B for the norm
+and D for the degree cost. This proof includes the case where the
+degree in the second variable is smaller than the multiplicity.
+-/
+noncomputable section
+namespace Dn
+open Polynomial Sylvester Finset
+
+abbrev bheight (P : (ℤ[X])[X]) := Size.int.poly.l1 P
+
+def Vanishes (P : (ℤ[X])[X]) (x y : ℂ) (r : ℕ) : Prop :=
+  ∀ i j : ℕ, i + j < r →
+    ((translate (Int.castRingHom ℂ) x y P).coeff j).coeff i = 0
+
+theorem leading_height_le (P : (ℤ[X])[X]) :
+    Size.int.l1 P.leadingCoeff ≤ bheight P := by
+  change Size.int.poly.val P.leadingCoeff ≤ Size.int.poly.l1 P
+  rw [Size.l1_range _ P (P.natDegree+1) (by omega), sum_range_succ, coeff_natDegree]
+  omega
+
+private theorem top_shift {R : Type*} [CommRing R] [IsDomain R]
+    (P : R[X]) (t : R) {d : ℕ} (h : P.natDegree ≤ d) :
+    (P.comp (X+C t)).coeff d = P.coeff d := by
+  rcases h.eq_or_lt with he|hl
+  · subst d
+    have hh := coeff_comp_degree_mul_degree (p := P) (q := X + C t)
+      (by rw [natDegree_X_add_C]; decide)
+    simpa only [natDegree_X_add_C, mul_one, leadingCoeff_X_add_C,
+      one_pow, coeff_natDegree] using hh
+  · rw [coeff_eq_zero_of_natDegree_lt (show (P.comp (X+C t)).natDegree < d by
+          rw [natDegree_comp,natDegree_X_add_C,mul_one]; exact hl),
+        coeff_eq_zero_of_natDegree_lt hl]
+
+theorem leading_order {P : (ℤ[X])[X]} {x y : ℂ} {r : ℕ}
+    (h : Vanishes P x y r) :
+    (X-C x)^(r-P.natDegree) ∣ P.leadingCoeff.map (Int.castRingHom ℂ) := by
+  have hh := hasOrder_iff_coeff.mpr h P.natDegree
+  unfold translate at hh
+  rw [top_shift _ _ natDegree_map_le, coeff_map, coeff_natDegree] at hh
+  change X ^ (r-P.natDegree) ∣
+    (P.leadingCoeff.map (Int.castRingHom ℂ)).comp (X+C x) at hh
+  have ht := _root_.map_dvd (compRingHom (X-C x)) hh
+  simpa only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
+    C_comp, sub_add_cancel, comp_X] using ht
+
+theorem height_le_of_order {P : (ℤ[X])[X]} {x y : ℂ} {r : ℕ}
+    (hx : 1 < ‖x‖) (hp : Irreducible P) (h : Vanishes P x y r) :
+    (‖x‖-1) ^ (r-P.natDegree) ≤ (bheight P : ℝ) := by
+  apply (root_power_height hx (leadingCoeff_ne_zero.mpr hp.ne_zero)
+    (leading_order h) (coeff_le_l1 _)).trans
+  exact Nat.cast_le.mpr (leading_height_le P)
+
+/-- The determinant and its norm are taken over the integers. Only the
+order calculation moves the point to the origin and extends scalars. -/
+theorem derivative_height {P : (ℤ[X])[X]} {x y : ℂ} {r : ℕ}
+    (hx : 1 < ‖x‖) (hp : Irreducible P)
+    (hr : 0 < r) (hd : r ≤ P.natDegree) (h : Vanishes P x y r) :
+    (‖x‖-1)^(r*(r-1)) ≤ (bheight P : ℝ)^(P.natDegree-1) *
+      (P.natDegree * (bheight P : ℝ))^P.natDegree := by
+  have hn := resultant_derivative_ne_zero hp (by omega)
+  have ho := order_at_point_deriv (Int.castRingHom ℂ) x y le_rfl hd h
+  apply (root_power_height hx hn ho (coeff_le_l1 _)).trans
+  have he : Size.int.l1 (resultant P P.derivative P.natDegree (P.natDegree-1))
+      ≤ bheight P ^ (P.natDegree-1) * (P.natDegree * bheight P)^P.natDegree :=
+    Size.int.poly.resultant_derivative_le P le_rfl
+  exact_mod_cast he
+
+private theorem numerical_upper {B H : ℝ} {d D r : ℕ} (hB : 2 ≤ B)
+    (hH : 0 ≤ H) (h : H ≤ B^(D*r)) (hd : d ≤ D*r) :
+    H^(d-1) * (d*H)^d ≤ B^(3*D^2*r^2) := by
+  have hb : 1 ≤ B := by linarith
+  have hp : 0 ≤ B := by linarith
+  have h1 : (d:ℝ) ≤ B^(D*r) := by
+    have hh : (D*r:ℕ) ≤ 2^(D*r) := Nat.lt_two_pow_self.le
+    apply le_trans (b := (2:ℝ)^(D*r))
+    · exact_mod_cast hd.trans hh
+    · exact pow_le_pow_left₀ (by norm_num) hB _
+  calc
+    _ ≤ (B^(D*r))^(d-1) * (B^(D*r) * B^(D*r))^d := by gcongr
+    _ = B^(D*r*(d-1)+(D*r+D*r)*d) := by rw [← pow_add, ← pow_mul, ← pow_mul, ← pow_add]
+    _ ≤ B^(3*D^2*r^2) := by
+      apply pow_le_pow_right₀ hb
+      calc
+        _ ≤ D*r*(D*r)+(D*r+D*r)*(D*r) := by gcongr; omega
+        _ = _ := by ring
+
+private theorem scale_lt {B : ℝ} {x : ℂ} {D k j : ℕ} (hB : 2 ≤ B)
+    (hx : B^(32*D^2) < ‖x‖-1) (hk : k ≠ 0) (hj : j ≤ 32*D^2*k) :
+    B^j < (‖x‖-1)^k := by
+  apply lt_of_le_of_lt (pow_le_pow_right₀ (by linarith : 1 ≤ B) hj)
+  rw [pow_mul]
+  exact pow_lt_pow_left₀ hx (pow_nonneg (by linarith) _) hk
+
+theorem small_factor_simple {P : (ℤ[X])[X]} {x y : ℂ} {B : ℝ} {D r : ℕ}
+    (hD : 1 ≤ D) (hB : 2 ≤ B) (hx : B^(32*D^2) < ‖x‖-1)
+    (hp : Irreducible P) (hr : 0 < r) (ho : Vanishes P x y r)
+    (hd : P.natDegree ≤ D*r) (hh : (bheight P : ℝ) ≤ B^(D*r)) :
+    r = 1 ∧ 0 < P.natDegree := by
+  have hx' : 1 < ‖x‖ := by
+    have : 0 ≤ B^(32*D^2) := pow_nonneg (by linarith) _
+    linarith
+  have hhalf : r < 2 * P.natDegree := by
+    by_contra! hsmall
+    have h1 : D*r ≤ 32*D^2*(r-P.natDegree) := by
+      calc
+        D*r ≤ D*(2*(r-P.natDegree)) := Nat.mul_le_mul_left _ (by omega)
+        _ = (2*D)*(r-P.natDegree) := by ring
+        _ ≤ _ := Nat.mul_le_mul_right _ (by nlinarith)
+    exact not_le_of_gt (scale_lt hB hx (by omega) h1) ((height_le_of_order hx' hp ho).trans hh)
+  refine ⟨?_, by omega⟩
+  by_contra hr1
+  let s := min P.natDegree r
+  have hs : 2 ≤ s := le_min (by omega) (by omega)
+  have hs' : r ≤ 2*s := by unfold s; simp only [min_def]; split <;> omega
+  have horder : Vanishes P x y s :=
+    fun i j hij => ho i j (lt_of_lt_of_le hij (min_le_right _ _))
+  have hl := derivative_height hx' hp (by omega) (min_le_left _ _) horder
+  have ha : r^2 ≤ 8*(s*(s-1)) := by
+    have hle : r^2 ≤ (2*s)^2 := Nat.pow_le_pow_left hs' _
+    have ht : s-1+1 = s := by omega
+    nlinarith [congrArg (fun z : ℕ => s*z) ht]
+  have h2 : 3*D^2*r^2 ≤ 32*D^2*(s*(s-1)) := by
+    calc
+      _ ≤ 3*D^2*(8*(s*(s-1))) := Nat.mul_le_mul_left _ ha
+      _ = 24 * (D^2*(s*(s-1))) := by ring
+      _ ≤ 32 * (D^2*(s*(s-1))) := by gcongr; norm_num
+      _ = _ := by ring
+  exact not_le_of_gt (scale_lt hB hx (Nat.mul_ne_zero (by omega) (by omega)) h2)
+    (hl.trans (numerical_upper hB (by positivity) hh hd))
+
+theorem Vanishes.at_center {P : (ℤ[X])[X]} {x y : ℂ} {r : ℕ}
+    (ho : Vanishes P x y r) (hr : 0 < r) : (graphHom (C y) P).eval x = 0 := by
+  have hh := ho 0 0 hr
+  rw [translate, coeff_zero_eq_eval_zero, coeff_zero_eq_eval_zero, eval_comp,
+    eval_add, eval_X, eval_C, zero_add, eval_map] at hh
+  let ψ := mapRingHom (Int.castRingHom ℂ)
+  let χ := compRingHom (X+C x)
+  change eval 0 (eval₂ (χ.comp ψ) (C y) P) = 0 at hh
+  rw [← eval₂_map] at hh
+  have he : χ (C y) = C y := C_comp
+  rw [← he, eval₂_at_apply] at hh
+  simp only [χ, coe_compRingHom_apply, eval_comp, eval_add, eval_X, eval_C, zero_add] at hh
+  change eval x (eval₂ ψ (C y) P) = 0
+  rw [eval₂_eq_eval_map]
+  exact hh
+
+theorem smooth_factor {P : (ℤ[X])[X]} {x y : ℂ} {B : ℝ} {D : ℕ}
+    (hB : 2 ≤ B) (hx : B^(32*D^2) < ‖x‖-1)
+    (hp : Irreducible P) (ho : Vanishes P x y 1)
+    (hpos : 0 < P.natDegree) (hd : P.natDegree ≤ D) (hh : (bheight P : ℝ) ≤ B^D) :
+    (graphHom (C y) P.derivative).eval x ≠ 0 := by
+  intro he
+  have h0 : X-C x ∣ graphHom (C y) P := dvd_iff_isRoot.mpr (ho.at_center (by decide))
+  have h1 : X-C x ∣ graphHom (C y) P.derivative := dvd_iff_isRoot.mpr he
+  have hv := dvd_resultant_of_eval (mapRingHom (Int.castRingHom ℂ)) (C y)
+    (X-C x) (P := P) (Q := P.derivative) le_rfl (natDegree_derivative_le P) (by omega) h0 h1
+  have h2 := resultant_derivative_ne_zero hp hpos.ne'
+  have hx' : 1 < ‖x‖ := by
+    have := pow_nonneg (by linarith : 0 ≤ B) (32*D^2)
+    linarith
+  have hl := root_power_height hx' h2 (r := 1) (by rw [pow_one]; exact hv) (coeff_le_l1 _)
+  rw [pow_one] at hl
+  have upper : Size.int.l1 (resultant P P.derivative P.natDegree (P.natDegree-1))
+      ≤ bheight P ^ (P.natDegree-1) * (P.natDegree * bheight P)^P.natDegree :=
+    Size.int.poly.resultant_derivative_le P le_rfl
+  have up := Nat.cast_le (α := ℝ) |>.mpr upper
+  push_cast at up
+  have hh' := numerical_upper (r := 1) (d := P.natDegree) (D := D) hB
+    (by positivity : 0 ≤ (bheight P : ℝ)) (by simpa using hh) (by simpa using hd)
+  exact not_le_of_gt hx (((hl.trans up).trans hh').trans (pow_le_pow_right₀ (by linarith) (by
+    simp only [one_pow, mul_one]
+    exact Nat.mul_le_mul_right _ (by decide))))
+
+/-- Weighted factor selection. The costs t measure height in units of log B.
+The strict budget permits zero-order factors and arbitrary repetitions.
+Both parts of the translated graph test are conclusions. -/
+theorem select_smooth {ι : Type*} [Fintype ι] (P : ι → (ℤ[X])[X])
+    (t r : ι → ℕ) {x y : ℂ} {B : ℝ} {D : ℕ}
+    (hD : 1 ≤ D) (hB : 2 ≤ B) (hx : B^(32*D^2) < ‖x‖-1)
+    (hp : ∀ i, Irreducible (P i)) (ho : ∀ i, Vanishes (P i) x y (r i))
+    (hh : ∀ i, (bheight (P i) : ℝ) ≤ B^(t i))
+    (budget : ∑ i, ((P i).natDegree + t i) < D * ∑ i, r i) :
+    ∃ i, r i = 1 ∧ t i ≤ D ∧ 0 < (P i).natDegree ∧ (P i).natDegree ≤ D ∧
+      (bheight (P i) : ℝ) ≤ B^D ∧ (graphHom (C y) (P i)).eval x = 0 ∧
+      (graphHom (C y) (P i).derivative).eval x ≠ 0 := by
+  rw [Finset.mul_sum] at budget
+  obtain ⟨i,_,hi⟩ := Finset.exists_lt_of_sum_lt budget
+  have hr : 0 < r i := Nat.pos_of_ne_zero (fun he => by rw [he,mul_zero] at hi; omega)
+  have hdeg : (P i).natDegree ≤ D*r i := by omega
+  have hheight : (bheight (P i) : ℝ) ≤ B^(D*r i) :=
+    (hh i).trans (pow_le_pow_right₀ (by linarith) (by omega))
+  obtain ⟨hr1,hd⟩ := small_factor_simple hD hB hx (hp i) hr (ho i) hdeg hheight
+  have h1 := ho i
+  rw [hr1,mul_one] at hdeg hheight
+  rw [hr1] at h1
+  have hcost : t i ≤ D := by rw [hr1,mul_one] at hi; omega
+  exact ⟨i,hr1,hcost,hd,hdeg,hheight,(ho i).at_center hr,
+    smooth_factor hB hx (hp i) h1 hd hdeg hheight⟩
+
+end Dn
+end
+end
+
+/-! Dn.Lift -/
+section
+/-!
+The local graph in §8 in finite order.  A degree < r solution modulo
+(X-C x)^r exists by taking one correction of degree k at stage k.
+The proof gives a polynomial, with a uniqueness result modulo the
+same power, without introducing convergent power series.
+-/
+
+noncomputable section
+namespace Dn
+open Polynomial
+
+section Field
+variable {K : Type*} [Field K]
+
+theorem eval_on_graph {x y : K} {v : K[X]} (hv : v.eval x = y)
+    (F : (K[X])[X]) : (F.eval v).eval x = (F.eval (C y)).eval x := by
+  change evalRingHom x (F.eval v) = evalRingHom x (F.eval (C y))
+  rw [← eval₂_at_apply, ← eval₂_at_apply]
+  simp [hv]
+
+/-- Lift a simple root over any field by one power of X-C x. -/
+theorem hensel_step {F : (K[X])[X]} {v : K[X]} {x : K} {k : ℕ}
+    (hk : k ≠ 0) (hd : (F.derivative.eval v).eval x ≠ 0)
+    (ho : (X-C x)^k ∣ F.eval v) :
+    ∃ a : K, (X-C x)^(k+1) ∣ F.eval (v + (X-C x)^k * C a) := by
+  obtain ⟨p,hp⟩ := ho
+  let a := -(p.eval x)/(F.derivative.eval v).eval x
+  let t := X - C x
+  refine ⟨a, ?_⟩
+  obtain ⟨q,hq⟩ := (dnCompat% binomExpansion binom_expansion) F v (t^k*C a)
+  change t^(k+1) ∣ F.eval (v + t^k*C a)
+  have he : F.eval (v+t^k*C a) =
+      t^k * (p + F.derivative.eval v * C a + q * t^k * (C a)^2) := by
+    change F.eval v = t^k * p at hp
+    rw [hq, hp]
+    ring
+  rw [he, pow_succ]
+  apply mul_dvd_mul_left
+  apply dvd_iff_isRoot.mpr
+  rw [IsRoot.def]
+  simp only [t, eval_add, eval_mul, eval_C, eval_pow, eval_sub, eval_X, sub_self,
+    zero_pow hk, mul_zero, zero_mul, add_zero, a, mul_div_cancel₀ _ hd, add_neg_cancel]
+
+theorem hensel_graph {F : (K[X])[X]} {x y : K}
+    (hz : (F.eval (C y)).eval x = 0)
+    (hd : (F.derivative.eval (C y)).eval x ≠ 0)
+    {r : ℕ} (hr : 0 < r) :
+    ∃ v : K[X], v.eval x = y ∧ v.natDegree < r ∧ (X-C x)^r ∣ F.eval v := by
+  induction r, hr using Nat.le_induction with
+  | base =>
+    exact ⟨C y, eval_C, by simp, by rw [pow_one]; exact dvd_iff_isRoot.mpr hz⟩
+  | succ k hk ih =>
+    obtain ⟨v,hv,hdeg,hdiv⟩ := ih
+    have hu : (F.derivative.eval v).eval x ≠ 0 := by rw [eval_on_graph hv]; exact hd
+    obtain ⟨a, ha⟩ := hensel_step (by omega) hu hdiv
+    refine ⟨v + (X-C x)^k * C a, ?_, ?_, ha⟩
+    · simp [hv, zero_pow (show k ≠ 0 by omega)]
+    · apply lt_of_le_of_lt (natDegree_add_le _ _)
+      apply max_lt
+      · omega
+      apply lt_of_le_of_lt natDegree_mul_le
+      rw [natDegree_C, add_zero]
+      apply lt_of_le_of_lt natDegree_pow_le
+      rw [natDegree_X_sub_C, mul_one]
+      omega
+
+end Field
+
+theorem graphHom_as_eval (v : ℂ[X]) (F : (ℤ[X])[X]) :
+    graphHom v F = (F.map (mapRingHom (Int.castRingHom ℂ))).eval v :=
+  eval₂_eq_eval_map _
+
+/-- Polynomial graph through the given center to any requested finite order. -/
+theorem graph_lift (F : (ℤ[X])[X]) {x y : ℂ}
+    (hz : (graphHom (C y) F).eval x = 0)
+    (hd : (graphHom (C y) F.derivative).eval x ≠ 0) (r : ℕ) :
+    ∃ v : ℂ[X], v.eval x = y ∧ (X-C x)^r ∣ graphHom v F := by
+  by_cases hr : r = 0
+  · exact ⟨C y, eval_C, by simp [hr]⟩
+  rw [graphHom_as_eval] at hz
+  rw [graphHom_as_eval, ← derivative_map] at hd
+  obtain ⟨v,hv,_,hdiv⟩ := hensel_graph hz hd (show 0 < r by omega)
+  exact ⟨v,hv,by rw [graphHom_as_eval]; exact hdiv⟩
+
+/-- Two jets through the same smooth center agree to the requested order. -/
+theorem graph_lift_unique {F : (ℤ[X])[X]} {x y : ℂ} {v w : ℂ[X]} {r : ℕ}
+    (hd : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (hv : v.eval x = y) (hw : w.eval x = y)
+    (hp : (X-C x)^r ∣ graphHom v F) (hq : (X-C x)^r ∣ graphHom w F) :
+    (X-C x)^r ∣ w - v := by
+  let G := F.map (mapRingHom (Int.castRingHom ℂ))
+  rw [graphHom_as_eval, ← derivative_map] at hd
+  rw [graphHom_as_eval] at hp hq
+  have hn : (G.derivative.eval v).eval x ≠ 0 := by rw [eval_on_graph hv]; exact hd
+  obtain ⟨q, he⟩ := (dnCompat% binomExpansion binom_expansion) G v (w-v)
+  rw [add_sub_cancel] at he
+  have hdiv : (X-C x)^r ∣ (w - v) * (G.derivative.eval v + q * (w-v)) := by
+    rw [show (w - v) * (G.derivative.eval v + q * (w-v)) = G.eval w - G.eval v by
+      rw [he]; ring]
+    exact dvd_sub hq hp
+  have heval : (G.derivative.eval v + q * (w-v)).eval x ≠ 0 := by
+    simpa [eval_add, eval_mul, eval_sub, hv, hw] using hn
+  exact (coprime_at_nonzero heval).pow_left.dvd_of_dvd_mul_right hdiv
+
+open Sylvester
+
+/-- At a center too large for the derivative resultant, all roots in the
+second coordinate are simple. This avoids assuming a local graph. -/
+theorem smooth_at_large_center {F : (ℤ[X])[X]} {x y : ℂ}
+    (hp : Irreducible F) (hd : F.natDegree ≠ 0) (hx : 1 < ‖x‖)
+    (hsize : (Size.int.poly.l1 F : ℝ)^(F.natDegree-1) *
+      ((F.natDegree : ℝ) * Size.int.poly.l1 F)^F.natDegree < ‖x‖-1)
+    (hz : (graphHom (C y) F).eval x = 0) :
+    (graphHom (C y) F.derivative).eval x ≠ 0 := by
+  intro hz'
+  have hn := resultant_derivative_ne_zero hp hd
+  have hdiv := dvd_resultant_of_eval (mapRingHom (Int.castRingHom ℂ)) (C y)
+    (X-C x) (le_refl F.natDegree) (natDegree_derivative_le F)
+    (by omega) (dvd_iff_isRoot.mpr hz) (dvd_iff_isRoot.mpr hz')
+  have hl := root_power_height hx hn (r := 1) (by rw [pow_one]; exact hdiv) (coeff_le_l1 _)
+  rw [pow_one] at hl
+  have hu : Size.int.l1 (resultant F F.derivative F.natDegree (F.natDegree-1)) ≤
+      Size.int.poly.l1 F ^ (F.natDegree-1) *
+      (F.natDegree * Size.int.poly.l1 F) ^ F.natDegree :=
+    Size.int.poly.resultant_derivative_le F le_rfl
+  apply not_le_of_gt hsize
+  apply hl.trans
+  exact_mod_cast hu
+
+theorem Sylvester.HasOrder.eval_dvd {R : Type*} [CommRing R] {x v : R} {P : R[X]} {r : ℕ}
+    (ho : HasOrder x r P) (hv : x ∣ v) : x^r ∣ P.eval v := by
+  rw [eval_eq_sum, Polynomial.sum_def]
+  apply Finset.dvd_sum
+  intro i _
+  apply dvd_trans (pow_dvd_pow x (show r ≤ r-i+i by omega))
+  rw [pow_add]
+  exact mul_dvd_mul (ho _) (pow_dvd_pow_of_dvd hv _)
+
+theorem graph_subst_translation (F : (ℤ[X])[X]) (x y : ℂ) (v : ℂ[X]) :
+    (graphHom v F).comp (X+C x) =
+    (translate (Int.castRingHom ℂ) x y F).eval (v.comp (X+C x)-C y) := by
+  rw [translate, eval_comp, eval_add, eval_X, eval_C, sub_add_cancel, eval_map]
+  let ψ := mapRingHom (Int.castRingHom ℂ)
+  let χ := compRingHom (X+C x)
+  rw [graphHom_as_eval]
+  change χ ((F.map ψ).eval v) = eval₂ (χ.comp ψ) (χ v) F
+  rw [← eval₂_map, eval₂_at_apply]
+
+/-- Pulling a high total order back along any graph through the center
+preserves the lower bound. This applies to every finite lift. -/
+theorem graph_order {F : (ℤ[X])[X]} {x y : ℂ} {v : ℂ[X]} {r : ℕ}
+    (ho : ∀ i j : ℕ, i + j < r →
+      ((translate (Int.castRingHom ℂ) x y F).coeff j).coeff i = 0)
+    (hv : v.eval x = y) : (X-C x)^r ∣ graphHom v F := by
+  have hh : X ∣ v.comp (X+C x) - C y := by
+    simpa [C_0] using
+      (dvd_iff_isRoot.mpr (show IsRoot (v.comp (X+C x) - C y) (0:ℂ) by
+        simp [IsRoot.def, eval_comp, hv]))
+  have he := (hasOrder_iff_coeff.mpr ho).eval_dvd hh
+  rw [← graph_subst_translation] at he
+  have h' := _root_.map_dvd (compRingHom (X-C x)) he
+  simpa only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
+    C_comp, sub_add_cancel, comp_X] using h'
+
+/-- Orders are lost by at most the number of differentiations. -/
+theorem graph_order_derivative {F : (ℤ[X])[X]} {x y : ℂ} {v : ℂ[X]} {r : ℕ}
+    (ho : ∀ i j : ℕ, i + j < r →
+      ((translate (Int.castRingHom ℂ) x y F).coeff j).coeff i = 0)
+    (hv : v.eval x = y) (m : ℕ) :
+    (X-C x)^(r-m) ∣ derivative^[m] (graphHom v F) :=
+  pow_sub_dvd_iterate_derivative_of_pow_dvd m (graph_order ho hv)
+
+namespace Jet
+local notation "R₂" => (ℤ[X])[X]
+
+/-- Partial differentiation in the coefficient variable. -/
+def dx (P : R₂) : R₂ := P.sum fun i a => monomial i a.derivative
+
+theorem dx_add (P Q : R₂) : dx (P+Q) = dx P + dx Q := by
+  unfold dx
+  apply sum_add_index <;> simp
+
+theorem dx_monomial (a : ℤ[X]) (n : ℕ) :
+    dx (monomial n a) = monomial n a.derivative := by
+  unfold dx
+  rw [sum_monomial_index]
+  simp
+
+theorem graph_monomial (v : ℂ[X]) (a : ℤ[X]) (n : ℕ) :
+    graphHom v (monomial n a) = a.map (Int.castRingHom ℂ) * v^n :=
+  eval₂_monomial _ _
+
+/-- Chain rule with the numerators still over the integers. -/
+theorem chain (v : ℂ[X]) (P : R₂) :
+    (graphHom v P).derivative =
+      graphHom v (dx P) + graphHom v P.derivative * v.derivative := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp only [map_add, dx_add, hp, hq]
+    ring
+  | monomial n a =>
+    rw [dx_monomial, derivative_monomial, graph_monomial, graph_monomial, graph_monomial,
+      derivative_mul, derivative_map, derivative_pow, C_eq_natCast,
+      Polynomial.map_mul, Polynomial.map_natCast]
+    ring
+
+def B (F : R₂) : R₂ := C X * X * F.derivative
+def delta (F P : R₂) : R₂ := C X * X * (F.derivative * dx P - dx F * P.derivative)
+def Q (F : R₂) (a b : ℕ) : R₂ := (a : R₂) * X * F.derivative - (b : R₂) * C X * dx F
+
+/-- The nonnegative exponents may include a common shift of the Laurent
+supports. This multiplies all columns by the same unit at a torus point. -/
+def M (v : ℂ[X]) (a b : ℕ) := X^a * v^b
+
+/-- Cleared numerator recurrence in Section 8. -/
+def cleared (F L : R₂) (a b : ℕ) : ℕ → R₂
+  | 0 => L
+  | s+1 =>
+    B F * delta F (cleared F L a b s) +
+    (B F * Q F a b - (2*s) * delta F (B F)) * cleared F L a b s
+
+theorem graph_x (v : ℂ[X]) : graphHom v (C X) = X := by
+  rw [graphHom, coe_eval₂RingHom, eval₂_C, coe_mapRingHom, map_X]
+
+theorem graph_y (v : ℂ[X]) : graphHom v X = v := eval₂_X _ _
+
+theorem delta_error (v : ℂ[X]) (F P : R₂) :
+    graphHom v (B F) * (graphHom v P).derivative - graphHom v (delta F P) =
+      (graphHom v F).derivative * (X*v*graphHom v P.derivative) := by
+  simp only [B, delta, chain, map_mul, map_sub, graph_x, graph_y]
+  ring
+
+private theorem deriv_power (p : ℂ[X]) (n : ℕ) :
+    p * (p^n).derivative = n * p^n * p.derivative := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [derivative_pow_succ, map_add, C_eq_natCast, map_one, Nat.cast_add, Nat.cast_one, pow_succ]
+    ring
+
+theorem monomial_error (v : ℂ[X]) (F : R₂) (a b : ℕ) :
+    graphHom v (B F) * (M v a b).derivative - M v a b * graphHom v (Q F a b) =
+      (graphHom v F).derivative * ((b : ℂ[X])*X*M v a b) := by
+  unfold M
+  rw [derivative_mul, chain]
+  simp only [B, Q, map_mul, map_sub, graph_x, graph_y, map_natCast]
+  have h := deriv_power X a
+  rw [derivative_X, mul_one] at h
+  linear_combination
+    v * graphHom v F.derivative * v^b * h +
+    X * graphHom v F.derivative * X^a * deriv_power v b
+
+/-- Product-rule identity for the differentiated cleared numerator.
+Keeping the error terms is necessary because the graph is a finite jet. -/
+private theorem product_step (D W M P q dp db : ℂ[X]) (k : ℕ) :
+    D^(k+2)*W.derivative - M * (D*dp + (D*q - k*db)*P) =
+    D^2 * (D^k*W - M*P).derivative - k*D*D.derivative*(D^k*W - M*P) +
+    D*(D*M.derivative - M*q)*P +
+    M*D*(D*P.derivative - dp) -
+    k*M*(D*D.derivative - db)*P := by
+  rw [derivative_sub, derivative_mul, derivative_mul, pow_add]
+  linear_combination -(D*W) * deriv_power D k
+
+private theorem delta_div {F : R₂} {v : ℂ[X]} {t : ℂ[X]} {r : ℕ}
+    (ho : t^r ∣ graphHom v F) (P : R₂) :
+    t^(r-1) ∣ graphHom v (B F) * (graphHom v P).derivative - graphHom v (delta F P) := by
+  rw [delta_error]
+  exact dvd_mul_of_dvd_left (pow_sub_one_dvd_derivative_of_pow_dvd ho) _
+
+/-- Cleared derivative on a finite graph. This is the order-r version of
+the rational-function identity in §8. Every polynomial in 'cleared' has
+integer coefficients, even before restriction to the graph. -/
+theorem derivative_cleared {F : R₂} {v : ℂ[X]} {t : ℂ[X]} {r : ℕ}
+    (ho : t^r ∣ graphHom v F) (L : R₂) (a b s : ℕ) :
+    t^(r-s) ∣ graphHom v (B F)^(2*s) * derivative^[s] (M v a b * graphHom v L) -
+      M v a b * graphHom v (cleared F L a b s) := by
+  induction s with
+  | zero => simp [cleared]
+  | succ s ih =>
+    have hpr : t^(r-(s+1)) ∣ t^(r-1) := pow_dvd_pow _ (by omega)
+    have hD := pow_sub_one_dvd_derivative_of_pow_dvd ih
+    rw [show r-s-1 = r-(s+1) by omega] at hD
+    have hm : t^(r-1) ∣ graphHom v (B F) * (M v a b).derivative -
+        M v a b * graphHom v (Q F a b) := by
+      rw [monomial_error]
+      exact dvd_mul_of_dvd_left (pow_sub_one_dvd_derivative_of_pow_dvd ho) _
+    rw [Function.iterate_succ_apply', Nat.mul_succ, cleared]
+    simp only [map_add, map_sub, map_mul, map_natCast, map_ofNat]
+    have he := product_step (graphHom v (B F)) (derivative^[s] (M v a b * graphHom v L))
+      (M v a b) (graphHom v (cleared F L a b s)) (graphHom v (Q F a b))
+      (graphHom v (delta F (cleared F L a b s))) (graphHom v (delta F (B F))) (2*s)
+    rw [Nat.cast_mul, Nat.cast_ofNat] at he
+    rw [he]
+    apply dvd_sub
+    · apply dvd_add
+      · apply dvd_add
+        · apply dvd_sub
+          · exact dvd_mul_of_dvd_right hD _
+          · exact dvd_mul_of_dvd_right ((pow_dvd_pow _ (by omega : r-(s+1) ≤ r-s)).trans ih) _
+        · exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (hpr.trans hm) _) _
+      · exact dvd_mul_of_dvd_right (hpr.trans (delta_div ho _)) _
+    · exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (hpr.trans (delta_div ho _)) _) _
+
+open Finset
+variable {N : ℕ}
+
+/-- The arithmetic Wronskian polynomial W₁ uses the original columns. -/
+def W (F : R₂) (L : Fin N → R₂) (a b : Fin N → ℕ) :
+    Matrix (Fin N) (Fin N) R₂ :=
+  Matrix.of fun i j => cleared F (L j) (a j) (b j) i.val
+
+def combination (v : ℂ[X]) (L : Fin N → R₂) (a b : Fin N → ℕ)
+    (e : Fin N → ℂ) : ℂ[X] :=
+  ∑ j, C (e j) * (M v (a j) (b j) * graphHom v (L j))
+
+private theorem iter_deriv_combination (v : ℂ[X]) (L : Fin N → R₂)
+    (a b : Fin N → ℕ) (e : Fin N → ℂ) (s : ℕ) :
+    derivative^[s] (combination v L a b e) =
+      ∑ j, C (e j) * derivative^[s] (M v (a j) (b j) * graphHom v (L j)) := by
+  induction s with
+  | zero => rfl
+  | succ s ih =>
+    rw [Function.iterate_succ_apply', ih, Polynomial.derivative_sum]
+    simp only [derivative_C_mul, Function.iterate_succ_apply']
+
+theorem row_vanishing {F : R₂} {v t : ℂ[X]} {q r : ℕ}
+    (ho : t^q ∣ graphHom v F) {L : Fin N → R₂} {a b : Fin N → ℕ} {e : Fin N → ℂ}
+    (hcomb : t^q ∣ combination v L a b e) (i : Fin N) (hr : r+i.val ≤ q) :
+    t^r ∣ ∑ j, graphHom v (W F L a b i j) * (C (e j) * M v (a j) (b j)) := by
+  have ht := pow_sub_dvd_iterate_derivative_of_pow_dvd i.val hcomb
+  have hpow : t^r ∣ t^(q-i.val) := pow_dvd_pow _ (by omega)
+  have hc := dvd_mul_of_dvd_right (hpow.trans ht) (graphHom v (B F)^(2*i.val))
+  rw [iter_deriv_combination, Finset.mul_sum] at hc
+  suffices hh : t^r ∣
+      (∑ j, graphHom v (B F)^(2*i.val) *
+        (C (e j) * derivative^[i.val] (M v (a j) (b j) * graphHom v (L j)))) -
+      ∑ j, graphHom v (W F L a b i j) * (C (e j) * M v (a j) (b j)) by
+    simpa only [sub_sub_cancel] using dvd_sub hc hh
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.dvd_sum
+  intro j _
+  have hh := dvd_mul_of_dvd_left
+    (hpow.trans (derivative_cleared ho (L j) (a j) (b j) i.val)) (C (e j))
+  simp only [W, Matrix.of_apply]
+  convert hh using 1
+  ring
+
+/-- Finite graph version of the last Wronskian bound. Multipliers e can
+be arbitrary reals. The right side uses only the original integer rows.
+The condition F ∤ W₁ corresponds to nonzero restriction to the graph. -/
+theorem wronskian_height {F : R₂} {v : ℂ[X]} {x : ℂ} {q r : ℕ}
+    (hp : Irreducible F) (hd : 0 < F.natDegree) (hx : 1 < ‖x‖) (hy : v.eval x ≠ 0)
+    (ho : (X-C x)^q ∣ graphHom v F) {L : Fin N → R₂} {a b : Fin N → ℕ} {e : Fin N → ℂ}
+    (hcomb : (X-C x)^q ∣ combination v L a b e) (j : Fin N) (hj : e j ≠ 0)
+    (hr : r+N ≤ q+1) (hne : ¬ F ∣ (W F L a b).det) :
+    (‖x‖-1)^r ≤ (Size.int.poly.l1 F : ℝ)^(W F L a b).det.natDegree *
+      (Size.int.poly.l1 (W F L a b).det : ℝ)^F.natDegree := by
+  have hx' : x ≠ 0 := by intro hz; norm_num [hz] at hx
+  have hjn := j.isLt
+  refine graph_height F (W F L a b) v (fun k => C (e k) * M v (a k) (b k)) j hx
+    le_rfl le_rfl (by omega) (resultant_ne_zero hp le_rfl hne) ?_ ?_ ?_
+  · simp only [M, eval_mul, eval_C, eval_pow, eval_X]
+    exact mul_ne_zero hj (mul_ne_zero (pow_ne_zero _ hx') (pow_ne_zero _ hy))
+  · exact (pow_dvd_pow _ (by omega : r ≤ q)).trans ho
+  · intro i
+    exact row_vanishing ho hcomb i (by omega)
+
+end Jet
+end Dn
+
+namespace Dn.Jet
+open Polynomial Sylvester Finset
+local notation "R₂" => (ℤ[X])[X]
+variable {N : ℕ}
+
+/-- The Laurent expansion after multiplication by a common monomial and
+translation of the center to the origin. -/
+def translatedSum (x y : ℂ) (L : Fin N → R₂) (a b : Fin N → ℕ)
+    (e : Fin N → ℂ) : (ℂ[X])[X] :=
+  ∑ j, C (C (e j)) * ((C (X+C x))^(a j) * (X+C (C y))^(b j) *
+    translate (Int.castRingHom ℂ) x y (L j))
+
+theorem combination_subst (v : ℂ[X]) (x y : ℂ) (L : Fin N → R₂)
+    (a b : Fin N → ℕ) (e : Fin N → ℂ) :
+    (combination v L a b e).comp (X+C x) =
+    (translatedSum x y L a b e).eval (v.comp (X+C x)-C y) := by
+  simp only [combination, M, translatedSum, Polynomial.sum_comp, (dnCompat% eval_finset_sum eval_finsetSum),
+    mul_comp, pow_comp, C_comp, X_comp, graph_subst_translation _ x y,
+    eval_mul, eval_C, eval_pow, eval_add, eval_X, sub_add_cancel]
+
+theorem combination_order {x y : ℂ} {v : ℂ[X]} {r : ℕ} {L : Fin N → R₂}
+    {a b : Fin N → ℕ} {e : Fin N → ℂ}
+    (ho : HasOrder X r (translatedSum x y L a b e)) (hv : v.eval x = y) :
+    (X-C x)^r ∣ combination v L a b e := by
+  have hh : X ∣ v.comp (X+C x) - C y := by
+    simpa [C_0] using
+      (dvd_iff_isRoot.mpr (show IsRoot (v.comp (X+C x) - C y) (0:ℂ) by
+        simp [IsRoot.def, eval_comp, hv]))
+  have he := ho.eval_dvd hh
+  rw [← combination_subst] at he
+  have h' := _root_.map_dvd (compRingHom (X-C x)) he
+  simpa only [coe_compRingHom_apply, pow_comp, X_comp, comp_assoc, add_comp,
+    C_comp, sub_add_cancel, comp_X] using h'
+
+/-- Full finite graph calculation from a smooth center and the total order
+of the original sum. No graph, derivative identities, integrality, resultant
+nonvanishing or resultant norm estimate have to be supplied by the caller. -/
+theorem multiplicity_height {F : R₂} {x y : ℂ} {q r : ℕ}
+    (hp : Irreducible F) (hd : 0 < F.natDegree) (hx : 1 < ‖x‖) (hy : y ≠ 0)
+    (hz : (graphHom (C y) F).eval x = 0)
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    {L : Fin N → R₂} {a b : Fin N → ℕ} {e : Fin N → ℂ}
+    (hcomb : HasOrder X q (translatedSum x y L a b e)) (j : Fin N) (hj : e j ≠ 0)
+    (hr : r+N ≤ q+1) (hne : ¬ F ∣ (W F L a b).det) :
+    (‖x‖-1)^r ≤ (Size.int.poly.l1 F : ℝ)^(W F L a b).det.natDegree *
+      (Size.int.poly.l1 (W F L a b).det : ℝ)^F.natDegree := by
+  obtain ⟨v,hv,ho⟩ := graph_lift F hz hs q
+  exact wronskian_height hp hd hx (hv ▸ hy) ho (combination_order hcomb hv) j hj hr hne
+
+end Dn.Jet
+
+namespace Dn.Jet
+open Polynomial Sylvester Finset
+local notation "R₂" => (ℤ[X])[X]
+
+/-- Simultaneous bounds on both partial degrees and the coefficient sum. -/
+structure Bound (P : R₂) (d h : ℕ) : Prop where
+  outer : P.natDegree ≤ d
+  inner : ∀ i, (P.coeff i).natDegree ≤ d
+  size : Size.int.poly.l1 P ≤ h
+
+namespace Bound
+variable {P F : R₂} {d h k l : ℕ}
+
+theorem mono (hp : Bound P d h) {d' h' : ℕ} (hd : d ≤ d') (hh : h ≤ h') :
+    Bound P d' h' :=
+  ⟨hp.outer.trans hd, fun i => (hp.inner i).trans hd, hp.size.trans hh⟩
+
+theorem mul (hp : Bound P d h) (hf : Bound F k l) : Bound (P*F) (d+k) (h*l) := by
+  refine ⟨natDegree_mul_le.trans (Nat.add_le_add hp.outer hf.outer), ?_,
+    (Size.int.poly.l1_mul _ _).trans (Nat.mul_le_mul hp.size hf.size)⟩
+  intro i
+  rw [coeff_mul]
+  exact natDegree_sum_le_of_forall_le _ _
+    (fun p _ => natDegree_mul_le.trans (Nat.add_le_add (hp.inner _) (hf.inner _)))
+
+theorem sub (hp : Bound P d h) (hf : Bound F k l) :
+    Bound (P-F) (max d k) (h+l) := by
+  refine ⟨(natDegree_sub_le _ _).trans (max_le_max hp.outer hf.outer), ?_, ?_⟩
+  · intro i
+    rw [coeff_sub]
+    exact (natDegree_sub_le _ _).trans (max_le_max (hp.inner _) (hf.inner _))
+  · rw [sub_eq_add_neg]
+    apply (Size.int.poly.l1_add _ _).trans
+    rw [show Size.int.poly.l1 (-F) = Size.int.poly.l1 F from Size.int.poly.poly.neg _]
+    exact Nat.add_le_add hp.size hf.size
+
+theorem add (hp : Bound P d h) (hf : Bound F k l) :
+    Bound (P+F) (max d k) (h+l) := by
+  refine ⟨(natDegree_add_le _ _).trans (max_le_max hp.outer hf.outer), ?_,
+    (Size.int.poly.l1_add _ _).trans (Nat.add_le_add hp.size hf.size)⟩
+  intro i
+  rw [coeff_add]
+  exact (natDegree_add_le _ _).trans (max_le_max (hp.inner _) (hf.inner _))
+
+theorem nat (a : ℕ) : Bound (a : R₂) 0 a := by
+  refine ⟨by simp, ?_, Size.int.poly.poly.val_natCast_le a⟩
+  intro i
+  rw [← C_eq_natCast, coeff_C]
+  split <;> simp
+
+theorem x : Bound (C X) 1 1 := by
+  refine ⟨by simp, ?_, ?_⟩
+  · intro i
+    rw [coeff_C]
+    split <;> simp
+  · rw [Size.l1, sum_C_index (f := fun _ a => Size.int.poly.val a) Size.int.poly.zero]
+    change Size.int.l1 X ≤ 1
+    rw [Size.l1, sum_X_index (f := fun _ a => Size.int.val a) Size.int.zero, Size.int.one]
+
+theorem y : Bound X 1 1 := by
+  refine ⟨by simp, ?_, ?_⟩
+  · intro i
+    rw [coeff_X]
+    split <;> simp
+  · rw [Size.l1, sum_X_index (f := fun _ a => Size.int.poly.val a) Size.int.poly.zero,
+      Size.int.poly.one]
+
+theorem dy (hp : Bound P d h) : Bound P.derivative d (d*h) := by
+  refine ⟨(natDegree_derivative_le _).trans ((Nat.sub_le _ _).trans hp.outer), ?_,
+    (Size.int.poly.l1_derivative_le _ hp.outer).trans (Nat.mul_le_mul_left _ hp.size)⟩
+  intro i
+  rw [coeff_derivative]
+  apply natDegree_mul_le.trans
+  rw [← Nat.cast_succ, natDegree_natCast, add_zero]
+  exact hp.inner _
+
+theorem coeff_dx (P : R₂) (i : ℕ) : (dx P).coeff i = (P.coeff i).derivative := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => rw [dx_add, coeff_add, coeff_add, hp, hq, derivative_add]
+  | monomial n a =>
+    rw [dx_monomial, (dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% coeff_monomial coeff_monomial_apply)]
+    split <;> simp
+
+theorem pdx (hp : Bound P d h) : Bound (dx P) d (d*h) := by
+  refine ⟨?_, ?_, ?_⟩
+  · apply natDegree_le_iff_coeff_eq_zero.mpr
+    intro i hi
+    rw [coeff_dx, coeff_eq_zero_of_natDegree_lt (hp.outer.trans_lt hi), derivative_zero]
+  · intro i
+    rw [coeff_dx]
+    exact (natDegree_derivative_le _).trans ((Nat.sub_le _ _).trans (hp.inner _))
+  · rw [dx, Polynomial.sum_def]
+    apply (Size.int.poly.l1_sum _ _).trans
+    apply le_trans _ (Nat.mul_le_mul_left d hp.size)
+    rw [Size.l1, Polynomial.sum_def, Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i _
+    rw [Size.l1_monomial]
+    exact Size.int.l1_derivative_le _ (hp.inner i)
+
+theorem base (hf : Bound F d h) : Bound (B F) (d+2) (d*h) :=
+  ((x.mul y).mul hf.dy).mono (by omega) (by simp)
+
+theorem weight (hf : Bound F d h) (a b : ℕ) :
+    Bound (Q F a b) (d+1) ((a+b)*(d*h)) :=
+  ((((nat a).mul y).mul hf.dy).sub (((nat b).mul x).mul hf.pdx)).mono
+    (by omega) (by apply le_of_eq; ring)
+
+theorem directional (hf : Bound F d h) (hp : Bound P k l) :
+    Bound (delta F P) (k+d+2) (2*(d*h)*k*l) :=
+  ((x.mul y).mul ((hf.dy.mul hp.pdx).sub (hf.pdx.mul hp.dy))).mono
+    (by omega) (by apply le_of_eq; ring)
+
+theorem step (hf : Bound F d h) (hp : Bound P k l) (a b s : ℕ) :
+    Bound (B F * delta F P + (B F * Q F a b - (2*s) * delta F (B F)) * P)
+      (k+(2*d+4)) ((d*h)^2*(2*k+(a+b)+4*s*(d+2))*l) := by
+  have hn : Bound ((2*s) : R₂) 0 (2*s) := by
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using nat (2*s)
+  exact ((hf.base.mul (hf.directional hp)).add
+    (((hf.base.mul (hf.weight a b)).sub
+      (hn.mul (hf.directional hf.base))).mul hp)).mono
+    (by omega) (by apply le_of_eq; ring)
+
+end Bound
+/-- Uniform per-row cost for N rows, degree d and size h for the
+curve, degree k for the coefficients and exponent sum bounded by A. -/
+def cost (N d h k A : ℕ) :=
+  (d*h)^2*(2*(k+N*(2*d+4))+A+4*N*(d+2))+1
+
+namespace Bound
+
+variable {F L : R₂} {d h k l A N : ℕ}
+
+theorem numerator (hf : Bound F d h) (hl : Bound L k l) {a b : ℕ}
+    (hab : a+b ≤ A) {s : ℕ} (hs : s ≤ N) :
+    Bound (cleared F L a b s) (k+s*(2*d+4)) (cost N d h k A ^ s * l) := by
+  induction s with
+  | zero => simpa [cleared] using hl
+  | succ s ih =>
+    rw [cleared, Nat.succ_mul, ← Nat.add_assoc, pow_succ', Nat.mul_assoc]
+    apply (hf.step (ih (by omega)) a b s).mono le_rfl
+    apply Nat.mul_le_mul_right
+    unfold cost
+    apply le_add_right
+    have hsn := Nat.le_of_succ_le hs
+    exact Nat.mul_le_mul_left _ (Nat.add_le_add (Nat.add_le_add
+      (Nat.mul_le_mul_left _ (Nat.add_le_add_left (Nat.mul_le_mul_right _ hsn) _)) hab)
+      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hsn)))
+
+private theorem sum_bound {ι : Type*} (p : ι → R₂) (s : Finset ι)
+    (hp : ∀ i, Bound (p i) d h) :
+    Bound (∑ i ∈ s, p i) d (s.card*h) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨by simp, by simp, by simp [Size.l1]⟩
+  | @insert i s hi ih =>
+    rw [sum_insert hi, (dnCompat% card_insert_of_not_mem card_insert_of_notMem) hi, Nat.succ_mul, add_comm (s.card*h)]
+    exact ((hp i).add ih).mono (by simp) le_rfl
+
+private theorem product_bound {ι : Type*} (p : ι → R₂) (s : Finset ι)
+    (hp : ∀ i, Bound (p i) d h) :
+    Bound (∏ i ∈ s, p i) (s.card*d) (h^s.card) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using nat 1
+  | @insert i s hi ih =>
+    rw [prod_insert hi, (dnCompat% card_insert_of_not_mem card_insert_of_notMem) hi, Nat.succ_mul, add_comm (s.card*d), pow_succ']
+    exact (hp i).mul ih
+
+theorem determinant {M : Matrix (Fin N) (Fin N) R₂}
+    (hm : ∀ i j, Bound (M i j) d h) :
+    Bound M.det (N*d) ((N*h)^N) := by
+  have hh : Size.int.poly.l1 M.det ≤ (N*h)^N := by
+    apply (Size.int.poly.poly.det_le _).trans
+    rw [show (N*h)^N = ∏ _i : Fin N, N*h by simp]
+    apply (dnCompat% Finset.prod_le_prod Finset.prod_le_prod₀) (fun _ _ => Nat.zero_le _)
+    intro i _
+    have hl := Finset.sum_le_sum (s := univ) (fun j _ => (hm i j).size)
+    change (∑ j, Size.int.poly.l1 (M i j)) ≤ N*h
+    simpa using hl
+  rw [Matrix.det_apply'] at *
+  have ht : ∀ σ : Equiv.Perm (Fin N),
+      Bound (((Equiv.Perm.sign σ : ℤ) : R₂) * ∏ j, M (σ j) j) (N*d) (h^N) := by
+    intro σ
+    have hp : Bound (∏ j, M (σ j) j) (N*d) (h^N) := by
+      simpa using product_bound (fun j => M (σ j) j) univ (fun j => hm _ _)
+    have hsgn : Bound (((Equiv.Perm.sign σ : ℤ) : R₂)) 0 1 := by
+      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with he|he
+      · simpa [he] using nat 1
+      · simp only [he, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
+        exact ⟨by simp, fun i => by simpa using (nat 1).inner i, by
+          exact (Size.int.poly.poly.neg _).trans_le Size.int.poly.poly.one.le⟩
+    exact (hsgn.mul hp).mono (by simp) (by simp)
+  have bd := sum_bound _ univ ht
+  exact ⟨bd.outer, bd.inner, hh⟩
+
+/-- Uniform bounds for both degrees and the full coefficient sum of W₁.
+Only polynomial dependence on A is incurred for fixed N. -/
+theorem wronskian (hf : Bound F d h) {p : Fin N → R₂} {a b : Fin N → ℕ}
+    (hp : ∀ j, Bound (p j) k l) (hab : ∀ j, a j + b j ≤ A) :
+    Bound (W F p a b).det (N*(k+N*(2*d+4))) ((N*(cost N d h k A ^ N * l))^N) := by
+  apply determinant
+  intro i j
+  have hs : i.val ≤ N := i.isLt.le
+  exact (hf.numerator (hp j) (hab j) hs).mono
+    (Nat.add_le_add_left (Nat.mul_le_mul_right _ hs) _)
+    (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by unfold cost; omega) hs))
+
+end Bound
+end Dn.Jet
+end
+end
+
+/-! Dn.Multiplicity -/
+section
+/-!
+Finite algebraic core of the multiplicity proof. The columns that vanish
+modulo the selected curve are removed only *after* restricting to its jet.
+The height and nondivisibility conditions on the surviving matrix are
+explicit hypotheses. This module does not construct the Laurent family.
+-/
+noncomputable section
+namespace Dn
+open Polynomial Sylvester Jet Finset
+
+/-- A translated monomial sum. Natural exponents suffice after clearing
+negative exponents by a common monomial, a unit at the actual center. -/
+structure Columns where
+  N : ℕ
+  L : Fin N → (ℤ[X])[X]
+  a : Fin N → ℕ
+  b : Fin N → ℕ
+  e : Fin N → ℂ
+
+namespace Columns
+def value (s : Columns) (x y : ℂ) := translatedSum x y s.L s.a s.b s.e
+def onGraph (s : Columns) (v : ℂ[X]) := combination v s.L s.a s.b s.e
+def det (s : Columns) (F : (ℤ[X])[X]) := (W F s.L s.a s.b).det
+
+theorem discarded (s : Columns) (v t : ℂ[X]) (F : (ℤ[X])[X])
+    (hf : t ∣ graphHom v F) (hl : ∀ i, F ∣ s.L i) :
+    t ∣ s.onGraph v := by
+  unfold onGraph combination
+  apply Finset.dvd_sum
+  intro i _
+  exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_right
+    (hf.trans (_root_.map_dvd (graphHom v) (hl i))) _) _
+
+theorem restrict_sum (s z : Columns) {x y : ℂ} {q : ℕ} (v : ℂ[X]) (hv : v.eval x = y)
+    (h : HasOrder X q (s.value x y + z.value x y)) :
+    (X-C x)^q ∣ s.onGraph v + z.onGraph v := by
+  have hh : X ∣ v.comp (X+C x)-C y := by
+    simpa [C_0] using
+      (dvd_iff_isRoot.mpr (show IsRoot (v.comp (X+C x)-C y) (0:ℂ) by
+        simp [IsRoot.def,eval_comp,hv]))
+  have he := h.eval_dvd hh
+  rw [eval_add,value,value,← combination_subst,← combination_subst,← add_comp] at he
+  have hh' := _root_.map_dvd (compRingHom (X-C x)) he
+  simpa only [onGraph,coe_compRingHom_apply,pow_comp,X_comp,comp_assoc,
+    add_comp,C_comp,sub_add_cancel,comp_X] using hh'
+
+theorem surviving_height (s z : Columns) {F : (ℤ[X])[X]} {x y : ℂ} {q r : ℕ}
+    (hp : Irreducible F) (hd : 0 < F.natDegree) (hx : 1 < ‖x‖) (hy : y ≠ 0)
+    (hz : (graphHom (C y) F).eval x = 0)
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (h : HasOrder X q (s.value x y + z.value x y)) (hc : ∀ i, F ∣ z.L i)
+    (j : Fin s.N) (hj : s.e j ≠ 0)
+    (hr : r+s.N ≤ q+1) (hne : ¬ F ∣ s.det F) :
+    (‖x‖-1)^r ≤ (bheight F : ℝ)^(s.det F).natDegree *
+      (bheight (s.det F) : ℝ)^F.natDegree := by
+  obtain ⟨v,hv,ho⟩ := graph_lift F hz hs q
+  have hsum := restrict_sum s z v hv h
+  have hzero := discarded z v _ F ho hc
+  have hgood : (X-C x)^q ∣ s.onGraph v := by
+    simpa only [add_sub_cancel_right] using dvd_sub hsum hzero
+  exact wronskian_height (L := s.L) (a := s.a) (b := s.b) (e := s.e)
+    hp hd hx (hv ▸ hy) ho hgood j hj hr hne
+end Columns
+
+end Dn
+end
+end
+namespace Dn.Box
+abbrev Idx (Q : ℕ) := Fin (Q+1) × Fin (Q+1)
+abbrev Row (Q : ℕ) := Fin 4 × Fin (2*Q+1)
+end Dn.Box
+/-! Dn.EulerBase -/
+section
+/-! The Euler derivative with the monomial weight of a column. -/
+noncomputable section
+namespace Dn.Euler
+open Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+
+def step (H a b : ℕ) (P : R₂) : R₂ :=
+  C X * dx P + (H:R₂)*X*P.derivative + ((a+H*b:ℕ):R₂)*P
+
+def matrix (s : Columns) (H : ℕ) : Matrix (Fin s.N) (Fin s.N) R₂ :=
+  Matrix.of fun i j => (step H (s.a j) (s.b j))^[i.val] (s.L j)
+
+end Dn.Euler
+end
+end
+
+/-! Dn.Change -/
+section
+/-! Composition in the truncated local ring. In the new coordinates the
+two increments have no constant term. The order of the polynomial part
+therefore cannot decrease under the change of parameters. -/
+noncomputable section
+namespace Dn.Sylvester
+open Polynomial Finset
+variable {R : Type*} [CommRing R] {k l : ℕ} {P Q : (R[X])[X]}
+
+theorem HasOrder.add (h : HasOrder X k P) (h' : HasOrder X k Q) :
+    HasOrder X k (P+Q) := by
+  intro i
+  rw [coeff_add]
+  exact dvd_add (h i) (h' i)
+
+theorem HasOrder.weaken (h : HasOrder X k P) (hl : l ≤ k) : HasOrder X l P :=
+  fun i => (pow_dvd_pow _ (Nat.sub_le_sub_right hl i)).trans (h i)
+
+theorem HasOrder.mul (h : HasOrder X k P) (h' : HasOrder X l Q) :
+    HasOrder X (k+l) (P*Q) := by
+  intro i
+  rw [coeff_mul]
+  apply Finset.dvd_sum
+  intro p hp
+  have hh := Finset.mem_antidiagonal.mp hp
+  apply dvd_trans (pow_dvd_pow X (show k+l-i ≤ k-p.1+(l-p.2) by omega))
+  rw [pow_add]
+  exact mul_dvd_mul (h _) (h' _)
+
+theorem order_zero (P : (R[X])[X]) : HasOrder X 0 P := by
+  intro i
+  simp
+
+theorem HasOrder.pow (h : HasOrder X 1 P) (k : ℕ) : HasOrder X k (P^k) := by
+  induction k with
+  | zero => exact order_zero _
+  | succ k ih => rw [pow_succ]; exact ih.mul h
+
+theorem HasOrder.mul_left (h : HasOrder X k P) (Q : (R[X])[X]) :
+    HasOrder X k (Q*P) := by simpa only [zero_add] using (order_zero Q).mul h
+
+theorem HasOrder.mul_right (h : HasOrder X k P) (Q : (R[X])[X]) :
+    HasOrder X k (P*Q) := by simpa only [add_zero] using h.mul (order_zero Q)
+
+theorem HasOrder.substitute (h : HasOrder X k P) (φ : (R[X])[X] →+* (R[X])[X])
+    (hx : HasOrder X 1 (φ (C X))) (hy : HasOrder X 1 (φ X)) :
+    HasOrder X k (φ P) := by
+  rw [← sum_C_mul_X_pow_eq P,Polynomial.sum_def,map_sum]
+  intro j
+  rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
+  apply Finset.dvd_sum
+  intro i _
+  obtain ⟨g,hg⟩ := h i
+  rw [hg,C_mul,C_pow,map_mul,map_mul,map_pow,map_pow]
+  exact (((hx.pow (k-i)).mul_right _).mul (hy.pow i)).weaken (by omega : k ≤ k-i+i) j
+
+end Dn.Sylvester
+end
+end
+
+section
+
+/-! Dn.DirectBox -/
+section
+/-! Simultaneous high order vanishing after translating to (1,1).
+Each unknown is one coefficient of one bivariate polynomial.
+The integer kernel lemma applies to the square of Taylor indices, which contains
+the required triangle of total degrees. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Jet Finset Matrix
+local notation "R₂" => (ℤ[X])[X]
+
+private abbrev Equations (Q k : ℕ) := (Bool × Row Q) × Fin (100*k) × Fin (100*k)
+private abbrev Unknowns (Q k : ℕ) := Idx Q × Idx k
+
+private theorem dimensions {Q k : ℕ} (hQ : 10^8 ≤ Q) (hk : 0 < k) :
+    0 < Fintype.card (Equations Q k) ∧
+    2 * Fintype.card (Equations Q k) < Fintype.card (Unknowns Q k) := by
+  simp only [Equations, Unknowns, Idx, Row, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
+  refine ⟨by positivity,?_⟩
+  have ha : 160000*(2*Q+1) < (Q+1)*(Q+1) := by
+    calc
+      _ ≤ 320000*(Q+1) := by omega
+      _ < (Q+1)*(Q+1) := Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+  calc
+    _ = 160000*(2*Q+1)*(k*k) := by ring
+    _ < (Q+1)*(Q+1)*(k*k) := Nat.mul_lt_mul_of_pos_right ha (by positivity)
+    _ ≤ _ := by gcongr <;> omega
+
+private theorem siegel {α β : Type} [Fintype α] [Fintype β] {H : ℕ}
+    (T : Matrix α β ℤ) (hH : 1 ≤ H) (hT : ∀ i j, (T i j).natAbs ≤ H)
+    (hm : 0 < Fintype.card α) (hn : 2*Fintype.card α < Fintype.card β) :
+    ∃ u : β → ℤ, u ≠ 0 ∧ T *ᵥ u = 0 ∧ ∀ j, (u j).natAbs ≤ 4 * Fintype.card β * H := by
+
+  have hw : 0 < Fintype.card β := by omega
+  have hh : 0 < H := hH
+  obtain ⟨u,hu,hz,hb⟩ := D18.AuxLinear.small_kernel (fun i j => T i j) (B := H)
+    (T := 4 * Fintype.card β * H) (by positivity)
+    (by gcongr; norm_num) hn (fun i j => by
+      have h := hT i j
+      rw [← Int.ofNat_le, Int.natCast_natAbs] at h
+      exact h)
+  refine ⟨u,hu,funext hz,fun j => ?_⟩
+  rw [← Int.ofNat_le, Int.natCast_natAbs]
+  exact hb j
+
+private def term (m : ℤ) (a b : ℕ) : R₂ := C (C m) * ((C X)^a * X^b)
+
+private theorem term_eq (m : ℤ) (a b : ℕ) :
+    term m a b = monomial b (monomial a m) := by
+  rw [term,← mul_assoc,← map_pow,← map_mul,C_mul_X_pow_eq_monomial,C_mul_X_pow_eq_monomial]
+
+private def poly {k : ℕ} (u : Idx k → ℤ) : R₂ := ∑ p, term (u p) p.1 p.2
+
+private theorem poly_coeff {k : ℕ} (u : Idx k → ℤ) (p : Idx k) :
+    ((poly u).coeff p.2.val).coeff p.1.val = u p := by
+  rw [poly, (dnCompat% finset_sum_coeff finsetSum_coeff), (dnCompat% finset_sum_coeff finsetSum_coeff), sum_eq_single p]
+  · simp only [term_eq, (dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% if_true ite_true)]
+  · intro j _ hj
+    rw [term_eq,(dnCompat% coeff_monomial coeff_monomial_apply)]
+    split_ifs with h
+    · rw [(dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% if_neg ite_eq_right) (fun e => hj (Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))))]
+    · exact coeff_zero _
+  · simp
+
+private theorem poly_bound {k H : ℕ} (u : Idx k → ℤ) (hu : ∀ p, (u p).natAbs ≤ H) :
+    Bound (poly u) k ((k+1)^2*H) := by
+  unfold poly
+  refine ⟨?_,?_,?_⟩
+  · apply natDegree_sum_le_of_forall_le
+    intro p _
+    rw [term_eq]
+    exact (natDegree_monomial_le _).trans (Nat.le_of_lt_succ p.2.isLt)
+  · intro i
+    rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
+    apply natDegree_sum_le_of_forall_le
+    intro p _
+    rw [term_eq,(dnCompat% coeff_monomial coeff_monomial_apply)]
+    split
+    · exact (natDegree_monomial_le _).trans (Nat.le_of_lt_succ p.1.isLt)
+    · simp
+  · apply (Size.int.poly.l1_sum _ _).trans
+    rw [show (k+1)^2*H = ∑ _p : Idx k, H by simp [Idx,sq]]
+    apply Finset.sum_le_sum
+    intro p _
+    rw [term_eq,Size.l1_monomial]
+    change Size.int.l1 _ ≤ H
+    rw [Size.l1_monomial]
+    exact hu p
+
+private def shift : R₂ →+* R₂ :=
+  (compRingHom (X+C (C 1))).comp
+    (mapRingHom ((compRingHom (X+C 1)).comp (mapRingHom (RingHom.id ℤ))))
+
+private theorem shift_C (z : ℤ) : shift (C (C z)) = C (C z) := by simp [shift]
+
+private theorem pow_bound (G : R₂) (n : ℕ) (hg : Size.int.poly.l1 G ≤ 2) :
+    Size.int.poly.l1 (G^n) ≤ 2^n := by
+  induction n with
+  | zero =>
+    rw [pow_zero,pow_zero]
+    exact Size.int.poly.poly.one.le
+  | succ n ih =>
+    rw [pow_succ,pow_succ]
+    exact (Size.int.poly.l1_mul _ _).trans (Nat.mul_le_mul ih hg)
+
+private theorem shift_bound (m : ℤ) (a b : ℕ) :
+    Size.int.poly.l1 (shift (term m a b)) ≤ m.natAbs * 2^(a+b) := by
+  have hx : shift (C X) = C X + 1 := by simp [shift]
+  have hy : shift X = X + 1 := by simp [shift]
+  rw [term,map_mul,shift_C,map_mul,map_pow,map_pow,hx,hy,pow_add]
+  apply (Size.int.poly.l1_mul _ _).trans
+  apply Nat.mul_le_mul
+  · rw [show C (C m) = term m 0 0 by simp [term], term_eq, Size.l1_monomial]
+    change Size.int.l1 _ ≤ _
+    rw [Size.l1_monomial]
+    exact le_rfl
+  · have ho : Bound 1 0 1 := by simpa using Bound.nat 1
+    exact (Size.int.poly.l1_mul _ _).trans (Nat.mul_le_mul
+      (pow_bound _ _ (Bound.x.add ho).size) (pow_bound _ _ (Bound.y.add ho).size))
+
+private theorem coeff_bound {R : Type*} [CommRing R] (N : Size R) (P : R[X]) (i : ℕ) :
+    N.val (P.coeff i) ≤ N.l1 P :=
+  le_trans (Finset.single_le_sum (f := fun j : Fin (i+1) => N.val (P.coeff j))
+    (fun _ _ => Nat.zero_le _) (mem_univ (⟨i,by omega⟩ : Fin (i+1)))) (N.partial_l1_le _ _)
+
+variable {Q k A H : ℕ}
+
+private def entry (a b : Idx Q → ℕ) (M : Idx Q → (Bool × Row Q) → ℤ)
+    (j : (Bool × Row Q)) (w : Unknowns Q k) : R₂ :=
+  shift (term (M w.1 j) (a w.1 + w.2.1.val) (b w.1 + w.2.2.val))
+
+private def system (k : ℕ) (a b : Idx Q → ℕ) (M : Idx Q → (Bool × Row Q) → ℤ) :
+    Matrix (Equations Q k) (Unknowns Q k) ℤ :=
+  Matrix.of fun r w => ((entry a b M r.1 w).coeff r.2.2.val).coeff r.2.1.val
+
+private theorem system_bound (a b : Idx Q → ℕ) (ha : ∀ i, a i + b i ≤ A)
+    (M : Idx Q → (Bool × Row Q) → ℤ) (hm : ∀ i j, |M i j| ≤ (H:ℤ))
+    (r : Equations Q k) (w : Unknowns Q k) :
+    (system k a b M r w).natAbs ≤ H * 2^(A+2*k) := by
+  apply (coeff_bound Size.int ((entry a b M r.1 w).coeff r.2.2.val) r.2.1.val).trans
+  apply (coeff_bound Size.int.poly (entry a b M r.1 w) r.2.2.val).trans
+  unfold entry
+  apply (shift_bound _ _ _).trans
+  apply Nat.mul_le_mul
+  · rw [← Int.ofNat_le, Int.natCast_natAbs]
+    exact hm _ _
+  · apply Nat.pow_le_pow_right (by decide)
+    have := ha w.1
+    have := w.2.1.isLt
+    have := w.2.2.isLt
+    omega
+
+private theorem shift_sum (a b : Idx Q → ℕ) (M : Idx Q → (Bool × Row Q) → ℤ)
+    (j : (Bool × Row Q)) (u : Unknowns Q k → ℤ) :
+    translate (RingHom.id ℤ) 1 1 (∑ i, C (C (M i j)) *
+      ((C X)^(a i)*X^(b i)*poly (fun p : Idx k => u (i,p)))) =
+    ∑ w, C (C (u w)) * entry a b M j w := by
+  change shift (∑ i, _) = _
+  rw [map_sum, Fintype.sum_prod_type (fun w : Unknowns Q k => C (C (u w)) * entry a b M j w)]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [poly,Finset.mul_sum,Finset.mul_sum,map_sum]
+  apply Finset.sum_congr rfl
+  intro p _
+  rw [entry,← shift_C (u _),← map_mul]
+  apply congrArg shift
+  simp only [term,pow_add]
+  ac_rfl
+
+private theorem order (a b : Idx Q → ℕ) (M : Idx Q → (Bool × Row Q) → ℤ)
+    (u : Unknowns Q k → ℤ) (hz : system k a b M *ᵥ u = 0) (j : (Bool × Row Q)) :
+    HasOrder X (100*k) (translate (RingHom.id ℤ) 1 1 (∑ i, C (C (M i j)) *
+      ((C X)^(a i)*X^(b i)*poly (fun p : Idx k => u (i,p))))) := by
+  rw [shift_sum]
+  apply hasOrder_iff_coeff.mpr
+  intro p q hpq
+  have hh := congrFun hz (j,⟨p,by omega⟩,⟨q,by omega⟩)
+  change ∑ w, ((entry a b M j w).coeff q).coeff p * u w = 0 at hh
+  simp only [(dnCompat% finset_sum_coeff finsetSum_coeff),coeff_C_mul]
+  simpa only [mul_comm] using hh
+
+theorem select (hQ : 10^8 ≤ Q) (hk : 0 < k) (hH : 1 ≤ H)
+    (a b : Idx Q → ℕ) (ha : ∀ i, a i + b i ≤ A)
+    (M : Idx Q → (Bool × Row Q) → ℤ) (hm : ∀ i j, |M i j| ≤ (H:ℤ)) :
+    ∃ L : Idx Q → R₂, (∃ i, L i ≠ 0) ∧
+      (∀ i, Bound (L i) k (4 * Fintype.card (Idx Q) * (k+1)^4 * H * 2^(A+2*k))) ∧
+      ∀ j, HasOrder X (100*k) (translate (RingHom.id ℤ) 1 1
+        (∑ i, C (C (M i j)) * ((C X)^(a i)*X^(b i)*L i))) := by
+  obtain ⟨hr,hc⟩ := dimensions hQ hk
+  obtain ⟨u,hu,hz,hb⟩ := siegel (system k a b M)
+    (show 1 ≤ H * 2^(A+2*k) by exact hH.trans (Nat.le_mul_of_pos_right _ (by positivity))) (system_bound a b ha M hm) hr hc
+  refine ⟨fun i => poly (fun p : Idx k => u (i,p)),?_,?_,order a b M u hz⟩
+  · obtain ⟨w,hw⟩ := not_forall.mp (show ¬ ∀ w, u w = 0 from fun e => hu (funext e))
+    refine ⟨w.1,fun h => hw ?_⟩
+    have he := poly_coeff (fun p : Idx k => u (w.1,p)) w.2
+    dsimp only at h
+    rw [h,coeff_zero,coeff_zero] at he
+    exact he.symm
+  · intro i
+    apply (poly_bound (fun p : Idx k => u (i,p)) (fun p => hb (i,p))).mono le_rfl
+    rw [show Fintype.card (Unknowns Q k) = Fintype.card (Idx Q) * (k+1)^2 by
+      simp [Unknowns,Idx,sq]]
+    apply le_of_eq
+    ring
+
+end Dn.Box
+end
+end
+
+end
+
+section
+
+/-! Estimates at the two conjugate centers over the complex embedding.
+For each fixed square root of cd+n, the sign of the square root of ad+n
+can be chosen independently. The larger factor then dominates az. -/
+noncomputable section
+namespace Dn.Anchor
+open D18 D18.Translate D18.Uniform
+
+theorem growth {n : R} (p : Regime n) :
+    (3+‖inc n‖)^8 < ‖inc p.c‖ ∧ 16 ≤ ‖inc p.c‖ ∧ ‖inc n‖ ≤ ‖inc p.c‖ := by
+  have hc : 16 ≤ ‖inc p.c‖ := by
+    rw [p.H_eq]
+    linarith only [Real.add_one_le_exp p.H, p.H_big]
+  have h : (3+‖inc n‖)^8 < ‖inc p.c‖ := by
+    apply (Real.log_lt_log_iff (by positivity) (by linarith)).mp
+    rw [Real.log_pow, ← p.level, ← p.height]
+    norm_num
+    linarith only [p.one,p.large]
+  exact ⟨h,hc,le_trans (by linarith : ‖inc n‖ ≤ 3+‖inc n‖)
+    ((le_self_pow₀ (by linarith [norm_nonneg (inc n)]) (by decide : 8 ≠ 0)).trans h.le)⟩
+
+private lemma choose_sign {n a d : R} (v T : ℂ) (had : Square (a*d+n)) :
+    ∃ x : R, x^2 = a*d+n ∧ ‖v-inc x*T‖ ≤ ‖v+inc x*T‖ := by
+  obtain ⟨x,hx⟩ := had
+  rcases le_total ‖v-inc x*T‖ ‖v+inc x*T‖ with h|h
+  · exact ⟨x,by rw [sq,hx],h⟩
+  · exact ⟨-x,by rw [neg_sq,sq,hx],by rw [map_neg,neg_mul,sub_neg_eq_add,← sub_eq_add_neg]; exact h⟩
+
+private lemma balance {a c d n x z T : ℂ} (ha : 1 ≤ ‖a‖) (hac : ‖a‖ ≤ ‖c‖)
+    (hneq : a ≠ c) (hcd : ‖c‖ ≤ ‖d‖) (hn : n ≠ 0) (hnc : ‖n‖ ≤ ‖c‖) (hc : 16 ≤ ‖c‖)
+    (hx : x^2=a*d+n) (hz : z^2=c*d+n) (ht : T^2=a*c)
+    (hs : ‖a*z-x*T‖ ≤ ‖a*z+x*T‖) :
+    a*z-x*T ≠ 0 ∧ a*z+x*T ≠ 0 ∧ ‖a*z-x*T‖ * ‖a*z+x*T‖ ≤ ‖c‖^4 ∧
+    ‖d‖ ≤ ‖a*z+x*T‖^2 ∧ ‖a*z+x*T‖^2 ≤ ‖c‖^5*‖d‖ := by
+  have ha0 := norm_pos_iff.mp (zero_lt_one.trans_le ha)
+  have he : (a*z-x*T)*(a*z+x*T)=a*(a-c)*n := by
+    rw [mul_comm,←sq_sub_sq, mul_pow, mul_pow,hx,hz,ht]
+    ring
+  have hne : (a*z-x*T)*(a*z+x*T) ≠ 0 :=
+    he ▸ mul_ne_zero (mul_ne_zero ha0 (sub_ne_zero.mpr hneq)) hn
+  have hprod : ‖a*z-x*T‖ * ‖a*z+x*T‖ ≤ ‖c‖^4 := by
+    rw [←_root_.norm_mul,he,_root_.norm_mul,_root_.norm_mul]
+    have h : ‖a-c‖ ≤ ‖c‖^2 := by nlinarith [norm_sub_le a c]
+    calc
+      _ ≤ ‖c‖ * ‖c‖^2 * ‖c‖ := by gcongr
+      _ = _ := by ring
+  refine ⟨left_ne_zero_of_mul hne,right_ne_zero_of_mul hne,hprod,?_,?_⟩
+  · have h := norm_add_le (a*z-x*T) (a*z+x*T)
+    rw [show a*z-x*T+(a*z+x*T) = 2*(a*z) by ring,_root_.norm_mul] at h
+    norm_num at h
+    rw [← _root_.norm_mul a z] at h
+    have h' : ‖z‖ ≤ ‖a*z+x*T‖ := by
+      apply le_trans (b := ‖a*z‖) _ (by linarith only [h,hs])
+      rw [_root_.norm_mul]
+      exact le_mul_of_one_le_left (norm_nonneg _) ha
+    apply le_trans _ (pow_le_pow_left₀ (norm_nonneg _) h' 2)
+    rw [← norm_pow,hz]
+    have hb := norm_sub_norm_le (c*d) (-n)
+    rw [norm_neg,sub_neg_eq_add,_root_.norm_mul] at hb
+    nlinarith only [hb,hcd,hnc,mul_le_mul_of_nonneg_right hc (norm_nonneg d),norm_nonneg d]
+  · have hz' : ‖z‖^2 ≤ 2*‖c‖*‖d‖ := by
+      rw [← norm_pow,hz]
+      apply (norm_add_le _ _).trans
+      rw [_root_.norm_mul]
+      nlinarith only [hnc,hcd,mul_le_mul_of_nonneg_right hc (norm_nonneg d),norm_nonneg d]
+    have hz'' : ‖a*z‖^2 ≤ 2*‖c‖^3*‖d‖ := by
+      rw [_root_.norm_mul,mul_pow]
+      calc
+        _ ≤ ‖c‖^2*(2*‖c‖*‖d‖) := by gcongr
+        _ = _ := by ring
+    have h := norm_sub_le (2*(a*z)) (a*z-x*T)
+    rw [show 2*(a*z)-(a*z-x*T) = a*z+x*T by ring,_root_.norm_mul] at h
+    norm_num at h
+    rw [← _root_.norm_mul a z] at h
+    have hb : ‖a*z+x*T‖^2 ≤ 2*‖a*z‖*‖a*z+x*T‖ + ‖c‖^4 := by
+      linarith only [mul_le_mul_of_nonneg_right h (norm_nonneg (a*z+x*T)),hprod]
+    have hh : ‖c‖^4 ≤ ‖c‖^3*‖d‖ := by rw [pow_succ]; gcongr
+    have hp : 10 * (‖c‖^3*‖d‖) ≤ ‖c‖^2 * (‖c‖^3*‖d‖) :=
+      mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
+    linarith only [hp,hh,hz'',hb,sq_nonneg (‖a*z+x*T‖-2*‖a*z‖)]
+
+private lemma scaled {c d  : ℝ} {t A B : ℂ} {i : ℕ} (hc : 16 ≤ c)
+    (ht₁ : c ≤ ‖t‖^2) (ht₂ : ‖t‖^2 ≤ c^6)
+    (hi₁ : (‖t‖^2)^i ≤ d) (hi₂ : d < (‖t‖^2)^(i+1))
+    (hprod : ‖A‖ * ‖B‖ ≤ c^4) (hl : d ≤ ‖B‖^2) (hu : ‖B‖^2 ≤ c^6*d) :
+    t ≠ 0 ∧ ‖t‖ ≤ c^3 ∧ ‖t⁻¹‖ ≤ c^3 ∧ ‖A*t^i‖ ≤ c^8 ∧ ‖B*(t⁻¹)^i‖ ≤ c^8 := by
+  have hc' : 1 ≤ c := by linarith
+  have hc₀ : 0 < c := by linarith
+  have ht : 1 ≤ ‖t‖ := le_of_sq_le_sq (by linarith only [ht₁,hc]) (norm_nonneg _)
+  have ht' : 0 < ‖t‖ := by linarith
+  have he : ‖t‖^i ≤ ‖B‖ := by
+    refine le_of_sq_le_sq ?_ (norm_nonneg _)
+    rw [←pow_mul,Nat.mul_comm,pow_mul]
+    exact hi₁.trans hl
+  refine ⟨norm_pos_iff.mp ht',le_of_sq_le_sq (by rw [←pow_mul];exact ht₂) (by positivity),
+    ?_,?_,?_⟩
+  · rw [norm_inv]
+    exact (inv_le_one_of_one_le₀ ht).trans (one_le_pow₀ hc')
+  · rw [_root_.norm_mul,norm_pow]
+    exact ((mul_le_mul_of_nonneg_left he (norm_nonneg _)).trans hprod).trans
+      (pow_le_pow_right₀ hc' (by decide))
+  · rw [_root_.norm_mul,norm_pow,norm_inv,inv_pow,←div_eq_mul_inv,div_le_iff₀ (by positivity)]
+    apply le_of_sq_le_sq _ (by positivity)
+    rw [pow_succ] at hi₂
+    calc
+      _ ≤ c^6*(‖t‖^2)^i*‖t‖^2 := by rw [mul_assoc]; exact hu.trans (by gcongr)
+      _ ≤ c^6*(‖t‖^2)^i*c^6 := by gcongr
+      _ = (c^6*‖t‖^i)^2 := by ring
+      _ ≤ (c^8*‖t‖^i)^2 := pow_le_pow_left₀ (by positivity)
+        (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hc' (by decide)) (by positivity)) 2
+
+private lemma ne_inc {x : R} (h : x ≠ 0) : inc x ≠ 0 :=
+  norm_pos_iff.mp (zero_lt_one.trans_le (discrete h))
+
+theorem arch {n : R} (p : Regime n) {a z : R} (ha : a ≠ 0)
+    (hac : ‖inc a‖ ≤ ‖inc p.c‖) (hneq : a ≠ p.c)
+    (had : Square (a*p.d+n)) (hz : z^2=p.c*p.d+n) (w : Center n a p.c p.H p.m) :
+    ∃ x : R, x^2=a*p.d+n ∧ ∀ U : ℂ, U^2=inc (a*p.c) →
+      let u := (inc w.t+U)^2 / inc n
+      u ≠ 0 ∧ ‖u‖ ≤ ‖inc p.c‖^3 ∧ ‖u⁻¹‖ ≤ ‖inc p.c‖^3 ∧ inc a*inc z-inc x*U ≠ 0 ∧
+        ‖(inc a*inc z-inc x*U)*u^w.i‖ ≤ ‖inc p.c‖^8 := by
+  obtain ⟨x,hx,hs⟩ := choose_sign (inc a*inc z) w.r had
+  refine ⟨x,hx,?_⟩
+  have hn := ne_inc p.nonzero
+  have hne := ne_inc (sub_ne_zero.mpr hneq)
+  rw [map_sub] at hne
+  obtain ⟨_,hc,hnc⟩ := growth p
+  have hcd : ‖inc p.c‖ ≤ ‖inc p.d‖ := by
+    apply le_of_sq_le_sq _ (norm_nonneg _)
+    rw [inc_norm, inc_norm]
+    exact_mod_cast p.sorted.2.2
+  have ht : w.r^2 = inc (a*p.c) := by rw [sq,w.radical]
+  obtain ⟨hA,hB,hprod,hlo,hhi⟩ := balance (discrete ha) hac (sub_ne_zero.mp hne)
+    hcd hn hnc hc (by rw [← map_pow,hx,map_add,map_mul]) (by rw [← map_pow,hz,map_add,map_mul])
+    (by rw [ht,map_mul]) hs
+  have hh : 0 < p.H := by linarith only [p.H_big]
+  have hcp : 0 < ‖inc p.c‖ := by linarith
+  have hdp : 0 < ‖inc p.d‖ := hcp.trans_le hcd
+  have hu : 0 < ‖w.u‖ := zero_lt_one.trans
+    ((Real.log_pos_iff (norm_nonneg _)).mp (by linarith only [w.lo,hh]))
+  have hl : ‖inc p.c‖ ≤ ‖w.u‖^2 := by
+    apply (Real.log_le_log_iff hcp (by positivity)).mp
+    rw [Real.log_pow,← p.height]
+    norm_num
+    linarith only [w.lo]
+  have hh' : ‖w.u‖^2 ≤ ‖inc p.c‖^6 := by
+    apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
+    rw [Real.log_pow,Real.log_pow,← p.height]
+    norm_num
+    linarith only [w.hi]
+  have he : p.m*p.H = Real.log ‖inc p.d‖ := by rw [p.ratio,div_mul_cancel₀ _ hh.ne']
+  have hi : (‖w.u‖^2)^w.i ≤ ‖inc p.d‖ := by
+    apply (Real.log_le_log_iff (by positivity) hdp).mp
+    rw [Real.log_pow,Real.log_pow,←he]
+    push_cast
+    linarith only [w.balance.1]
+  have hj : ‖inc p.d‖ < (‖w.u‖^2)^(w.i+1) := by
+    apply (Real.log_lt_log_iff hdp (by positivity)).mp
+    rw [Real.log_pow,Real.log_pow,←he]
+    push_cast
+    linarith only [w.balance.2]
+  obtain ⟨h₀,hm,hmi,hp,hq⟩ := scaled hc hl hh' hi hj hprod hlo
+    (hhi.trans (mul_le_mul_of_nonneg_right
+      (pow_le_pow_right₀ (by linarith) (by decide : 5 ≤ 6)) hdp.le))
+  have hs' : (inc w.t)^2 = inc (a*p.c)+inc n := by
+    rw [sq,← map_mul,w.root,map_add]
+  have hinv : (inc w.t+ -w.r)^2 / inc n = w.u⁻¹ := by
+    symm
+    apply inv_eq_of_mul_eq_one_right
+    rw [w.coord,div_mul_div_comm,←mul_pow,←sub_eq_add_neg,←sq_sub_sq,hs',ht,
+      add_sub_cancel_left,sq,div_self (mul_ne_zero hn hn)]
+  intro U hU
+  dsimp only
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hU.trans ht.symm) with h|h
+  · rw [h,←w.coord]
+    exact ⟨h₀,hm,hmi,hA,hp⟩
+  · rw [h,hinv,inv_inv,mul_neg,sub_neg_eq_add]
+    exact ⟨inv_ne_zero h₀,hmi,hm,hB,hq⟩
+
+end Dn.Anchor
+end
+
+end
+
+section
+
+namespace Dn
+open Jet
+
+/-- Joint finite bound used in the last resultant. -/
+def expense (N D h k l A : ℕ) : ℕ :=
+  h^(N*(k+N*(2*D+4))) * ((N*(cost N D h k A ^ N * l))^N)^D
+
+namespace Euler
+def eulerCost (H A k N : ℕ) := (H+1)*(A+k+N)+1
+
+end Euler
+
+namespace Curve
+def degCost (N D k : ℕ) := N*(k+N*(2*D+4))
+
+def spread (d h : ℕ) : ℕ := 2 * ((8*(d+1))*(8*(d+1))*(h+1))
+
+structure Budget (N k A l L B D : ℕ) : Prop where
+  positive : 2 ≤ B
+  degree : 16*(N+1) < D
+  size : N*N ≤ k
+  scale : 0 < k
+  coeff : 1 ≤ l
+  wide : 2 < L
+  gap : ∀ m ≤ N, spread D (degCost m D k) ≤ L*k
+  height : ∀ m ≤ N, (m*(Euler.eulerCost (A+k+1) A k m ^ m * l))^m ≤ B^((N+1)*k)
+  small : ∀ m ≤ N, expense m D (B^D) k (2^(8*k)*l) A < (B^(32*D^2))^k
+
+end Curve
+end Dn
+
+end
+
+section
+
+/-! Dn.Independence -/
+section
+/-!
+The omitted-column argument in a differential field. Induct on the
+size of a family. A dependence at the next size can be normalized by a
+nonzero coordinate. Differentiating gives a homogeneous system one size
+smaller, so the normalized coefficients are constants. Cramer's rule
+then reduces the question to separation of minor ratios.
+-/
+noncomputable section
+namespace Dn.Curve
+open Matrix Finset
+variable {K ι : Type*} [Field K]
+
+def firstRows (A : ℕ → ι → K) {n : ℕ} (p : Fin n → ι) :
+    Matrix (Fin n) (Fin n) K := Matrix.of fun i j => A i.val (p j)
+
+def derivRows (δ : K → K) (f : ι → K) (k : ℕ) (j : ι) := δ^[k] (f j)
+
+private theorem deriv_sum (δ : K → K) (h0 : δ 0 = 0)
+    (ha : ∀ a b, δ (a+b) = δ a + δ b) {n : ℕ} (g : Fin n → K) :
+    δ (∑ i, g i) = ∑ i, δ (g i) := by
+  induction n with
+  | zero => simp [h0]
+  | succ n ih =>
+    rw [Fin.sum_univ_succ, Fin.sum_univ_succ (fun i => δ (g i)), ha, ih]
+
+/-- At the first singular subfamily, normalize the one discarded column.
+All n+1 rows contribute to proving the coefficients are constants. -/
+theorem constant_relation (δ : K → K) (h0 : δ 0 = 0)
+    (ha : ∀ a b, δ (a+b) = δ a + δ b)
+    (hm : ∀ a b, δ (a*b) = δ a*b + a*δ b)
+    (f : ι → K) {n : ℕ} (p : Fin (n+1) → ι)
+    (hs : (firstRows (derivRows δ f) p).det = 0)
+    (hind : ∀ j : Fin (n+1), (firstRows (derivRows δ f) (p ∘ j.succAbove)).det ≠ 0) :
+    ∃ (j : Fin (n+1)) (v : Fin n → K), (∀ i, δ (v i) = 0) ∧
+      ∀ k : ℕ, k ≤ n → ∑ i, v i * δ^[k] (f (p (j.succAbove i))) = δ^[k] (f (p j)) := by
+  obtain ⟨w, hw, he⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hs
+  obtain ⟨j,hj⟩ : ∃ j, w j ≠ 0 := by
+    by_contra! h
+    exact hw (funext h)
+  let v (i : Fin n) := w (j.succAbove i) * (-(w j)⁻¹)
+  have heq : ∀ k : ℕ, k ≤ n →
+      ∑ i, v i * δ^[k] (f (p (j.succAbove i))) = δ^[k] (f (p j)) := by
+    intro k hk
+    have hh := congrFun he ⟨k,by omega⟩
+    change ∑ i, δ^[k] (f (p i)) * w i = 0 at hh
+    rw [Fin.sum_univ_succAbove _ j] at hh
+    calc
+      _ = (∑ i, δ^[k] (f (p (j.succAbove i))) * w (j.succAbove i)) * (-(w j)⁻¹) := by
+        rw [sum_mul]
+        apply sum_congr rfl
+        intro i _
+        unfold v
+        ring
+      _ = _ := by rw [eq_neg_of_add_eq_zero_right hh]; field_simp
+  refine ⟨j,v,?_,heq⟩
+  have hh : firstRows (derivRows δ f) (p ∘ j.succAbove) *ᵥ (fun i => δ (v i)) = 0 := by
+    funext k
+    have ht := congrArg δ (heq k.val k.isLt.le)
+    rw [deriv_sum δ h0 ha] at ht
+    simp only [hm,← Function.iterate_succ_apply',sum_add_distrib] at ht
+    rw [heq (k.val+1) k.isLt] at ht
+    have hz := add_right_cancel (ht.trans (zero_add _).symm)
+    change ∑ i, δ^[k.val] (f (p (j.succAbove i))) * δ (v i) = 0
+    simpa only [mul_comm] using hz
+  exact fun i => congrFun (Matrix.eq_zero_of_mulVec_eq_zero (hind j) hh) i
+
+theorem row_identity {A : ℕ → ι → K} {M f : ι → K} {δ : K → K}
+    {b : ℕ → K} (scale : ∀ i j, b i * δ^[i] (f j) = M j * A i j)
+    {n : ℕ} (p : Fin n → ι) :
+    (∏ i : Fin n, b i.val) * (firstRows (derivRows δ f) p).det =
+      (∏ j, M (p j)) * (firstRows A p).det := by
+  rw [← det_mul_column (fun i : Fin n => b i.val), ← det_mul_row (fun j => M (p j))]
+  congr 1
+  ext i j
+  exact scale _ _
+
+theorem ratio_minor {A : ℕ → ι → K} {M f : ι → K} {δ : K → K}
+    {b : ℕ → K} (scale : ∀ i j, b i * δ^[i] (f j) = M j * A i j)
+    {n : ℕ} (p : Fin n → ι) (j : ι) (hm : M j ≠ 0)
+    (v : Fin n → K)
+    (hrel : ∀ k : ℕ, k ≤ n → ∑ i, v i * δ^[k] (f (p i)) = δ^[k] (f j))
+    (i : Fin n) :
+    M j * (firstRows A (Function.update p i j)).det =
+      v i * M (p i) * (firstRows A p).det := by
+  let c (a : Fin n) := v a * M (p a) / M j
+  have he : firstRows A (Function.update p i j) =
+      (firstRows A p).updateCol i (fun k => ∑ a, c a • firstRows A p k a) := by
+    ext k l
+    by_cases hli : l = i
+    · subst l
+      rw [updateCol_self]
+      change A k.val (Function.update p i j i) = ∑ a, c a * A k.val (p a)
+      rw [Function.update_self]
+      apply mul_left_cancel₀ hm
+      rw [← scale, ← hrel _ k.isLt.le, mul_sum, mul_sum]
+      apply sum_congr rfl
+      intro a _
+      rw [mul_left_comm,scale]
+      unfold c
+      dnFieldRing
+    · simp [firstRows,Function.update_apply,hli]
+  rw [he,det_updateCol_sum,smul_eq_mul]
+  unfold c
+  field_simp
+
+end Dn.Curve
+end
+end
+
+/-! Dn.IndependentDirect -/
+section
+/-! Minor separation suffices for Wronskian nonvanishing. -/
+noncomputable section
+namespace Dn.Curve
+open Matrix Finset
+variable {K ι : Type*} [Field K]
+
+def MinorGap (A : ℕ → ι → K) (M : ι → K) (δ : K → K) (N : ℕ) : Prop :=
+  ∀ i j, i ≠ j → ∀ n : ℕ, n < N → ∀ p q : Fin n → ι,
+    (firstRows A p).det ≠ 0 → ∀ c : K, c ≠ 0 → δ c = 0 →
+    M i * (firstRows A p).det ≠ c * M j * (firstRows A q).det
+
+theorem independent_direct (A : ℕ → ι → K) (M f : ι → K) (δ : K → K) (b : ℕ → K)
+    (h0 : δ 0 = 0) (ha : ∀ a b, δ (a+b) = δ a + δ b)
+    (hm : ∀ a b, δ (a*b) = δ a*b + a*δ b)
+    (hf : ∀ j, f j ≠ 0) (hM : ∀ j, M j ≠ 0) (hb : ∀ i, b i ≠ 0)
+    (scale : ∀ i j, b i * δ^[i] (f j) = M j * A i j)
+    {N : ℕ} (sep : MinorGap A M δ N) {n : ℕ} (hn : n ≤ N)
+    (p : Fin n → ι) (hp : Function.Injective p) :
+    (firstRows (derivRows δ f) p).det ≠ 0 := by
+  induction n with
+  | zero => rw [Matrix.det_fin_zero]; exact one_ne_zero
+  | succ n ih =>
+    intro hsing
+    have hind : ∀ j : Fin (n+1), (firstRows (derivRows δ f) (p ∘ j.succAbove)).det ≠ 0 :=
+      fun j => ih (by omega) _ (hp.comp Fin.succAbove_right_injective)
+    obtain ⟨j,v,hconst,hrel⟩ := constant_relation δ h0 ha hm f p hsing hind
+    obtain ⟨i,hi⟩ : ∃ i, v i ≠ 0 := by
+      by_contra! h
+      have hh := hrel 0 (Nat.zero_le n)
+      simp [h] at hh
+      exact hf _ hh.symm
+    let u := p ∘ j.succAbove
+    have hdet : (firstRows A u).det ≠ 0 := by
+      intro he
+      have heq := row_identity scale u
+      rw [he,mul_zero] at heq
+      exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun k _ => hb k.val)) (hind j) heq
+    have he := ratio_minor scale u (p j) (hM _) v hrel i
+    exact sep (p j) (u i) (hp.ne (j.succAbove_ne i).symm) n hn (Function.update u i (p j)) u
+      (by intro ht
+          rw [ht,mul_zero] at he
+          exact mul_ne_zero (mul_ne_zero hi (hM (u i))) hdet he.symm)
+      (v i) hi (hconst i) he
+
+end Dn.Curve
+end
+end
+
+/-! Dn.Dirichlet -/
+section
+/-! Simultaneous approximation of two signed integers modulo T E. -/
+namespace Dn.Curve
+
+theorem simultaneous (r s : ℤ) (T E : ℕ) (ht : 0 < T) (he : 0 < E) :
+    ∃ (w : ℕ) (a b u v : ℤ), 0 < w ∧ w ≤ T*T ∧
+      w*r = ↑(T*E:ℕ)*a + u ∧ w*s = ↑(T*E:ℕ)*b + v ∧
+      |u| ≤ (E:ℤ) ∧ |v| ≤ (E:ℤ) := by
+  let M : ℤ := (T*E:ℕ)
+  have he' : (0:ℤ) < E := by omega
+  have hm : 0 < M := by unfold M; exact_mod_cast Nat.mul_pos ht he
+  have nn (x : ℤ) : 0 ≤ x%M / E := Int.ediv_nonneg (Int.emod_nonneg _ hm.ne') he'.le
+  let bin : ℤ → Fin T := fun x =>
+    ⟨(x%M / E).toNat,(Int.toNat_lt (nn x)).mpr
+      (Int.ediv_lt_of_lt_mul he' (by simpa only [M,Nat.cast_mul] using Int.emod_lt_of_pos x hm))⟩
+  have same {x y : ℤ} (h : bin x = bin y) :
+      ∃ a u : ℤ, x-y=M*a+u ∧ |u| ≤ (E:ℤ) := by
+    have hh := congrArg (fun i : Fin T => (i.val:ℤ)) h
+    change ((x%M/E).toNat:ℤ) = ((y%M/E).toNat:ℤ) at hh
+    rw [Int.toNat_of_nonneg (nn x),Int.toNat_of_nonneg (nn y)] at hh
+    refine ⟨x/M-y/M,x%M-y%M,?_,?_⟩
+    · linear_combination (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) y M - (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) x M
+    · have h₁ := (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) (x%M) E
+      have h₂ := (dnCompat% Int.ediv_add_emod Int.mul_ediv_add_emod) (y%M) E
+      rw [hh] at h₁
+      have hx := Int.emod_nonneg (x%M) he'.ne'
+      have hy := Int.emod_nonneg (y%M) he'.ne'
+      have hx' := Int.emod_lt_of_pos (x%M) he'
+      have hy' := Int.emod_lt_of_pos (y%M) he'
+      rw [abs_le]
+      omega
+  let f : Fin (T*T+1) → Fin T × Fin T := fun i => (bin (i.val*r),bin (i.val*s))
+  obtain ⟨i,j,hij,heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simp)
+  have h : ∃ i j : Fin (T*T+1), i.val < j.val ∧ f i = f j := by
+    rcases lt_or_gt_of_ne (show i.val ≠ j.val from fun h => hij (Fin.ext h)) with h|h
+    · exact ⟨i,j,h,heq⟩
+    · exact ⟨j,i,h,heq.symm⟩
+  obtain ⟨i,j,hij,heq⟩ := h
+  obtain ⟨a,u,hu,hu'⟩ := same (congrArg Prod.fst heq.symm)
+  obtain ⟨b,v,hv,hv'⟩ := same (congrArg Prod.snd heq.symm)
+  refine ⟨j.val-i.val,a,b,u,v,by omega,by omega,?_,?_,hu',hv'⟩
+  · rw [Nat.cast_sub hij.le,sub_mul]; exact hu
+  · rw [Nat.cast_sub hij.le,sub_mul]; exact hv
+
+end Dn.Curve
+end
+
+/-! Dn.ConstantPowers -/
+section
+/-!
+The constants of a derivation on a field form a subfield. A relation
+over the constants between successive powers of a nonconstant element
+differentiates to a relation of lower degree. Characteristic zero makes
+each positive exponent invertible in this argument.
+-/
+noncomputable section
+namespace Dn.Curve
+open Finset
+variable {K : Type*} [Field K] (D : K →+ K)
+  (hm : ∀ a b, D (a*b) = D a*b+a*D b)
+
+include hm in
+private theorem d_one : D 1 = 0 := by simpa using (hm 1 1).symm
+
+def constantSubfield (D : K →+ K) (hm : ∀ a b, D (a*b) = D a*b+a*D b) : Subfield K where
+  carrier := {x | D x = 0}
+  zero_mem' := map_zero D
+  one_mem' := d_one D hm
+  add_mem' := by
+    intro x y hx hy
+    change D x = 0 at hx
+    change D y = 0 at hy
+    change D (x+y)=0
+    rw [map_add,hx,hy,zero_add]
+  neg_mem' := by
+    intro x hx
+    change D x = 0 at hx
+    change D (-x)=0
+    rw [map_neg,hx,neg_zero]
+  mul_mem' := by
+    intro x y hx hy
+    change D x = 0 at hx
+    change D y = 0 at hy
+    change D (x*y)=0
+    rw [hm,hx,hy,mul_zero,zero_mul,zero_add]
+  inv_mem' := by
+    intro x hx
+    change D x = 0 at hx
+    change D x⁻¹=0
+    by_cases h : x=0
+    · rw [h,inv_zero,map_zero]
+    have he := hm x x⁻¹
+    rw [mul_inv_cancel₀ h,d_one D hm,hx,zero_mul,zero_add] at he
+    exact (mul_eq_zero.mp he.symm).resolve_left h
+
+include hm in
+theorem d_pow_succ (t : K) (i : ℕ) :
+    D (t^(i+1)) = (i+1:K)*t^i*D t := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [pow_succ t (i+1),hm,ih,Nat.cast_succ,pow_succ]
+    ring
+
+variable [CharZero K]
+
+include hm in
+theorem powers_over_constants {L : Subfield K} (hL : ∀ x : L, D (x:K)=0)
+    {t : K} (ht : D t ≠ 0) (n : ℕ) : LinearIndependent L (fun i : Fin n => t^i.val) := by
+  induction n with
+  | zero =>
+    rw [Fintype.linearIndependent_iff]
+    intro g _ i
+    exact Fin.elim0 i
+  | succ n ih =>
+    rw [Fintype.linearIndependent_iff] at ih ⊢
+    intro f he
+    rw [Fin.sum_univ_succ] at he
+    simp only [Fin.val_zero,pow_zero,Subfield.smul_def,smul_eq_mul,mul_one,Fin.val_succ] at he
+    let g : Fin n → L := fun i => f i.succ * ((i.val:L)+1)
+    have hdiff := congrArg D he
+    rw [map_add,hL,zero_add,map_sum,map_zero] at hdiff
+    have hg : ∑ i : Fin n, g i • t^i.val = 0 := by
+      apply mul_right_cancel₀ ht
+      rw [zero_mul,Finset.sum_mul,←hdiff]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [hm,hL,zero_mul,zero_add,d_pow_succ D hm,Subfield.smul_def,smul_eq_mul]
+      unfold g
+      push_cast
+      ring
+    have hf (i : Fin n) : f i.succ = 0 := by
+      have hi := ih g hg i
+      exact (mul_eq_zero.mp hi).resolve_right (by
+        rw [←Nat.cast_succ]; exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _))
+    intro i
+    refine Fin.cases (motive:=fun j => f j=0) ?_ hf i
+    apply Subtype.ext
+    simpa [hf] using he
+
+include hm in
+theorem independent_powers {t : K} (ht : D t ≠ 0) :
+    ∃ L : Subfield K, (∀ a, D a = 0 → a ∈ L) ∧
+      ∀ n : ℕ, LinearIndependent L (fun i : Fin n => t^i.val) := by
+  exact ⟨constantSubfield D hm, fun _ h => h, powers_over_constants D hm (fun x => x.property) ht⟩
+
+end Dn.Curve
+end
+end
+
+/-! Dn.CurveDim -/
+section
+/-!
+For a polynomial vanishing on a curve, its monomial multiples in the degree
+box are independent kernel elements. Adjoining these to any family with
+independent restrictions bounds its size by the difference of two squares.
+-/
+
+noncomputable section
+namespace Dn.Curve
+open Finset Polynomial Module
+local notation "R₂" => (ℤ[X])[X]
+
+variable {L K : Type} [Field L] [Field K] [Algebra L K]
+variable {m h d n : ℕ}
+
+private def boxMono (L : Type) [Field L] (m : ℕ) (u : Fin m × Fin m) : L[X][X] :=
+  C (X^u.1.val) * X^u.2.val
+
+private lemma double_smul (x : L) (Q : L[X][X]) :
+    x • Q = C (C x)*Q := by
+  ext i
+  rw [(dnCompat% coeff_smul AddMonoidAlgebra.coeff_smul_apply),coeff_C_mul,Polynomial.smul_eq_C_mul]
+
+private lemma box_free (L : Type) [Field L] (m : ℕ) :
+    LinearIndependent L (boxMono L m) := by
+  rw [Fintype.linearIndependent_iff]
+  intro f hf u
+  obtain ⟨i,j⟩ := u
+  rw [Fintype.sum_prod_type] at hf
+  have hh := congrArg (fun Q : L[X][X] => (Q.coeff j.val).coeff i.val) hf
+  simp only [(dnCompat% finset_sum_coeff finsetSum_coeff),(dnCompat% coeff_smul AddMonoidAlgebra.coeff_smul_apply),boxMono,coeff_C_mul_X_pow,←Fin.ext_iff,
+    coeff_zero] at hh
+  simpa [ite_apply,apply_ite,coeff_X_pow,←Fin.ext_iff] using hh
+
+private lemma mem_box (Q : L[X][X]) (hq : Q.natDegree < m)
+    (hq' : ∀ i, (Q.coeff i).natDegree < m) :
+    Q ∈ Submodule.span L (Set.range (boxMono L m)) := by
+  rw [as_sum_range_C_mul_X_pow Q]
+  apply Submodule.sum_mem
+  intro j hj
+  rw [as_sum_range_C_mul_X_pow (Q.coeff j),map_sum,sum_mul]
+  apply Submodule.sum_mem
+  intro i hi
+  rw [map_mul,mul_assoc,←double_smul]
+  apply Submodule.smul_mem
+  apply Submodule.subset_span
+  exact ⟨(⟨i,lt_of_le_of_lt (Nat.lt_succ_iff.mp (mem_range.mp hi)) (hq' j)⟩,
+    ⟨j,lt_of_le_of_lt (Nat.lt_succ_iff.mp (mem_range.mp hj)) hq⟩),rfl⟩
+
+private lemma mem_shift (Q : L[X][X]) (hq : Q.natDegree ≤ d)
+    (hq' : ∀ i, (Q.coeff i).natDegree ≤ d) (u : Fin (m-d) × Fin (m-d)) :
+    boxMono L (m-d) u * Q ∈ Submodule.span L (Set.range (boxMono L m)) := by
+  obtain ⟨⟨i,hi⟩,⟨j,hj⟩⟩ := u
+  change C (X^i)*X^j*Q ∈ _
+  rw [mul_right_comm]
+  apply mem_box
+  · apply lt_of_le_of_lt natDegree_mul_le
+    rw [natDegree_X_pow]
+    have hn : (C (X^i)*Q).natDegree ≤ d := by
+      exact natDegree_mul_le.trans (by rw [natDegree_C,zero_add]; exact hq)
+    omega
+  · intro l
+    rw [coeff_mul_X_pow']
+    split
+    · rw [coeff_C_mul]
+      apply lt_of_le_of_lt natDegree_mul_le
+      rw [natDegree_X_pow]
+      have := hq' (l-j)
+      omega
+    · rw [natDegree_zero]
+      omega
+
+private def liftZ (L : Type) [Field L] : R₂ →+* L[X][X] :=
+  mapRingHom (mapRingHom (Int.castRingHom L))
+
+private def evaluate (L : Type) [Field L] [Algebra L K] (φ : R₂ →+* K) :
+    L[X][X] →+* K :=
+  eval₂RingHom (eval₂RingHom (algebraMap L K) (φ (C X))) (φ X)
+
+private lemma eval_liftZ (L : Type) [Field L] [Algebra L K] (φ : R₂ →+* K) (P : R₂) :
+    evaluate L φ (liftZ L P) = φ P := by
+  have he : (evaluate L φ).comp (liftZ L) = φ := by
+    apply Polynomial.ringHom_ext'
+    · apply Polynomial.ringHom_ext'
+      · exact Subsingleton.elim _ _
+      · simp only [RingHom.comp_apply,evaluate,liftZ,coe_eval₂RingHom]
+        change eval₂ _ _ (Polynomial.map _ (C X)) = _
+        rw [map_C,eval₂_C]
+        change eval₂ _ _ (Polynomial.map _ X) = _
+        rw [map_X,eval₂_X]
+    · change eval₂ _ _ (Polynomial.map _ X) = _
+      rw [map_X,eval₂_X]
+  exact DFunLike.congr_fun he P
+
+private lemma eval_smul (φ : R₂ →+* K) (x : L) (Q : L[X][X]) :
+    evaluate L φ (x • Q) = x • evaluate L φ Q := by
+  rw [double_smul,map_mul,Algebra.smul_def]
+  simp only [evaluate,coe_eval₂RingHom,eval₂_C]
+
+private lemma liftZ_degree (L : Type) [Field L] (P : R₂) (hp : P.natDegree ≤ d)
+    (hp' : ∀ i, (P.coeff i).natDegree ≤ d) :
+    (liftZ L P).natDegree ≤ d ∧ ∀ i, ((liftZ L P).coeff i).natDegree ≤ d := by
+  refine ⟨natDegree_map_le.trans hp,?_⟩
+  intro i
+  change ((Polynomial.map (mapRingHom (Int.castRingHom L)) P).coeff i).natDegree ≤ d
+  rw [coeff_map]
+  exact natDegree_map_le.trans (hp' i)
+
+private lemma liftZ_nz (L : Type) [Field L] [Algebra L K] [CharZero K]
+    {F : R₂} (hf : F ≠ 0) : liftZ L F ≠ 0 := by
+  have hc : Function.Injective (Int.castRingHom L) := by
+    intro x y he
+    change (x:L)=(y:L) at he
+    have hh := congrArg (algebraMap L K) he
+    rw [map_intCast,map_intCast] at hh
+    exact Int.cast_injective hh
+  have hi : Function.Injective (liftZ L) :=
+    Polynomial.map_injective _ (Polynomial.map_injective _ hc)
+  rw [← map_zero (liftZ L)]
+  exact hi.ne hf
+
+private lemma joint_free [CharZero K] (φ : R₂ →+* K) {F : R₂}
+    (hf : F ≠ 0) (hz : φ F=0) (P : Fin n → R₂)
+    (hi : LinearIndependent L (fun i => φ (P i))) (m : ℕ) :
+    LinearIndependent L
+      (Sum.elim (fun i => liftZ L (P i)) (fun u => boxMono L m u * liftZ L F)) := by
+  rw [Fintype.linearIndependent_iff]
+  intro f he
+  rw [Fintype.sum_sum_type] at he
+  simp only [Sum.elim_inl,Sum.elim_inr] at he
+  have hP : ∀ i, f (Sum.inl i)=0 := by
+    apply (Fintype.linearIndependent_iff.mp hi) (fun i => f (Sum.inl i))
+    have hh := congrArg (evaluate L φ) he
+    simpa only [map_add,map_sum,eval_smul,map_mul,eval_liftZ,hz,mul_zero,
+      smul_zero,sum_const_zero,add_zero,map_zero] using hh
+  simp only [hP,zero_smul,sum_const_zero,zero_add] at he
+  have hQ : ∀ i, f (Sum.inr i)=0 := by
+    apply (Fintype.linearIndependent_iff.mp (box_free L m)) (fun i => f (Sum.inr i))
+    apply mul_right_cancel₀ (liftZ_nz (K:=K) L hf)
+    rw [sum_mul,zero_mul]
+    simpa only [double_smul,mul_assoc] using he
+  exact Sum.rec hP hQ
+
+/-- Count a family with independent restrictions together with the
+monomial multiples of F that stay in the same degree box. -/
+theorem dimension_box (φ : R₂ →+* K) {F : R₂} (hf : F ≠ 0) (hz : φ F=0)
+    [CharZero K] (hF : F.natDegree ≤ d) (hF' : ∀ i, (F.coeff i).natDegree ≤ d)
+    (P : Fin n → R₂) (hp : ∀ i, (P i).natDegree ≤ h)
+    (hp' : ∀ i j, ((P i).coeff j).natDegree ≤ h)
+    (hi : LinearIndependent L (fun i => φ (P i))) :
+    n + (h+1-d)^2 ≤ (h+1)^2 := by
+  let B := Submodule.span L (Set.range (boxMono L (h+1)))
+  let v := Sum.elim (fun i => liftZ L (P i)) (fun u => boxMono L (h+1-d) u * liftZ L F)
+  have hv : LinearIndependent L v := joint_free φ hf hz P hi _
+  have hB : Submodule.span L (Set.range v) ≤ B := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨i,rfl⟩
+    cases i with
+    | inl i =>
+      obtain ⟨h₁,h₂⟩ := liftZ_degree L (P i) (hp i) (hp' i)
+      exact mem_box _ (Nat.lt_succ_of_le h₁) (fun j => Nat.lt_succ_of_le (h₂ j))
+    | inr u =>
+      obtain ⟨h₁,h₂⟩ := liftZ_degree L F hF hF'
+      exact mem_shift _ h₁ h₂ u
+  have : Module.Finite L B := Module.Finite.span_of_finite L (Set.finite_range _)
+  have hh := Submodule.finrank_mono hB
+  unfold B at hh
+  rw [finrank_span_eq_card hv,finrank_span_eq_card (box_free L (h+1))] at hh
+  simpa only [Fintype.card_sum,Fintype.card_prod,Fintype.card_fin,sq] using hh
+
+/-- An elementary dimension bound for polynomial restrictions on a curve. -/
+theorem dimension_bound {K L : Type} [Field K] [Field L] [Algebra L K] (φ : R₂ →+* K)
+    {F : R₂} (hf : F ≠ 0) (hz : φ F=0) [CharZero K] {d h n : ℕ}
+    (hF : F.natDegree ≤ d) (hF' : ∀ i, (F.coeff i).natDegree ≤ d)
+    (P : Fin n → R₂) (hp : ∀ i, (P i).natDegree ≤ h)
+    (hp' : ∀ i j, ((P i).coeff j).natDegree ≤ h)
+    (hi : LinearIndependent L (fun i => φ (P i))) :
+    n ≤ 2*d*(h+1) := by
+  have hh := dimension_box φ hf hz hF hF' P hp hp' hi
+  suffices hq : (h+1)^2 ≤ (h+1-d)^2 + 2*d*(h+1) by omega
+  rcases le_total d (h+1) with hd|hd
+  · have he := Nat.sub_add_cancel hd
+    calc
+      (h+1)^2 = (h+1-d+d)^2 := by rw [he]
+      _ ≤ (h+1-d)^2 + 2*d*(h+1-d+d) := by nlinarith
+      _ = (h+1-d)^2 + 2*d*(h+1) := by rw [he]
+  · rw [sq]
+    exact (Nat.mul_le_mul_right _ (show h+1 ≤ 2*d by omega)).trans (Nat.le_add_left _ _)
+
+end Dn.Curve
+end
+end
+
+/-! Dn.PowerDegree -/
+section
+/-!
+A power of a nonconstant rational function that agrees, up to a constant,
+with a quotient of two polynomials of bounded degree has bounded exponent.
+The proof counts independent restrictions after clearing denominators.
+-/
+noncomputable section
+namespace Dn.Curve
+open Finset Polynomial
+local notation "R₂" => (ℤ[X])[X]
+
+variable {K : Type} [Field K]
+variable {A B P Q : R₂} {k d h m n J : ℕ}
+
+private def Fits (P : R₂) (h : ℕ) : Prop :=
+  P.natDegree ≤ h ∧ ∀ i, (P.coeff i).natDegree ≤ h
+
+private theorem fits_exists (P : R₂) : ∃ h, Fits P h := by
+  let s := (range (P.natDegree+1)).sup (fun i => (P.coeff i).natDegree)
+  refine ⟨max P.natDegree s,le_max_left _ _,?_⟩
+  intro i
+  by_cases hi : P.natDegree < i
+  · rw [coeff_eq_zero_of_natDegree_lt hi,natDegree_zero]
+    omega
+  · have hs : (P.coeff i).natDegree ≤ s :=
+      le_sup (f:=fun i => (P.coeff i).natDegree) (mem_range.mpr (show i < P.natDegree+1 by omega))
+    exact hs.trans (le_max_right _ _)
+
+private lemma Fits.mono (hp : Fits P h) (hk : h ≤ k) : Fits P k :=
+  ⟨hp.1.trans hk, fun i => (hp.2 i).trans hk⟩
+
+private lemma Fits.mul (hp : Fits P h) (hq : Fits Q k) : Fits (P*Q) (h+k) := by
+  refine ⟨natDegree_mul_le.trans (Nat.add_le_add hp.1 hq.1),?_⟩
+  intro i
+  rw [coeff_mul]
+  exact natDegree_sum_le_of_forall_le _ _
+    (fun p _ => natDegree_mul_le.trans (Nat.add_le_add (hp.2 _) (hq.2 _)))
+
+private lemma Fits.pow (hp : Fits P h) (n : ℕ) : Fits (P^n) (n*h) := by
+  induction n with
+  | zero =>
+    rw [pow_zero,zero_mul]
+    refine ⟨by simp,fun i => ?_⟩
+    rw [coeff_one]
+    split <;> simp
+  | succ n ih =>
+    rw [pow_succ,Nat.succ_mul]
+    exact ih.mul hp
+
+private lemma Fits.pair (hp : Fits P h) (hq : Fits Q h) (hm : m ≤ n) :
+    Fits (P^m*Q^(n-m)) (n*h) := by
+  simpa only [←Nat.add_mul,Nat.add_sub_of_le hm] using (hp.pow m).mul (hq.pow (n-m))
+
+private lemma scaled_powers (L : Subfield K) {t U : K}
+    (hi : LinearIndependent L (fun i : Fin n => t^i.val)) (hu : U ≠ 0)
+    (V : Fin n → K) (f : Fin n → K) (hf : ∀ i, f i ∈ L) (hf' : ∀ i, f i ≠ 0)
+    (he : ∀ i, f i * V i = U * t^i.val) : LinearIndependent L V := by
+  let w (i : Fin n) : Lˣ := Units.mk0 (⟨f i,hf i⟩ : L)
+    (fun h => hf' i (congrArg Subtype.val h))
+  apply (LinearIndependent.units_smul_iff V w).mp
+  have hw : w • V = fun i => U*t^i.val := by
+    funext i
+    exact he i
+  rw [hw,Fintype.linearIndependent_iff]
+  intro g hg
+  apply Fintype.linearIndependent_iff.mp hi g
+  apply mul_left_cancel₀ hu
+  rw [mul_sum,mul_zero]
+  simp only [Subfield.smul_def,smul_eq_mul] at hg ⊢
+  simpa only [mul_left_comm U] using hg
+
+private def part (A B P Q : R₂) (m J i : ℕ) :=
+  (A^(i%m) * B^(m-i%m)) * (Q^(i/m) * P^(J-i/m))
+
+private lemma part_fits (ha : Fits A k) (hb : Fits B k) (hp : Fits P h) (hq : Fits Q h)
+    (hm : 0 < m) (i : Fin (m*J)) : Fits (part A B P Q m J i.val) (m*k+J*h) := by
+  have hj : i.val/m < J := (Nat.div_lt_iff_lt_mul hm).mpr (by rw [mul_comm J m]; exact i.isLt)
+  exact (ha.pair hb (Nat.mod_lt i.val hm).le).mul (hq.pair hp hj.le)
+
+private lemma part_eq (φ : R₂ →+* K) {t c : K} (ht : t * φ B = φ A)
+    (he : t^m * φ P = c * φ Q) (hm : 0 < m) (i : Fin (m*J)) :
+    c^(i.val/m) * φ (part A B P Q m J i.val) =
+      (φ B^m * φ P^J) * t^i.val := by
+  let r := i.val%m
+  let j := i.val/m
+  have hr : r ≤ m := (Nat.mod_lt i.val hm).le
+  have hj : j ≤ J := ((Nat.div_lt_iff_lt_mul hm).mpr (show i.val < J*m by
+    rw [mul_comm J m]; exact i.isLt)).le
+  have hz : c^j * φ Q^j = t^(m*j) * φ P^j := by
+    rw [←mul_pow,←he,mul_pow,←pow_mul]
+  have hi : t^i.val = t^r * t^(m*j) := by
+    rw [←pow_add,Nat.mod_add_div]
+  simp only [part,map_mul,map_pow]
+  calc
+    _ = (t^r*(φ B^r*φ B^(m-r))) * ((c^j*φ Q^j)*φ P^(J-j)) := by
+      rw [←ht,mul_pow]
+      unfold r j
+      ring
+    _ = _ := by
+      rw [hz,←pow_add,Nat.add_sub_of_le hr, mul_assoc (t^(m*j)),←pow_add,
+        Nat.add_sub_of_le hj,hi]
+      ring
+
+/-- If all powers of t are independent over L, a relation
+t^m P = c Q on the curve, with nonzero c in L, bounds m. -/
+theorem power_degree {K : Type} [Field K] [CharZero K] (φ : R₂ →+* K) {F : R₂}
+    (hf : F ≠ 0) (hz : φ F=0) {d h m : ℕ}
+    (hF : F.natDegree ≤ d) (hF' : ∀ i, (F.coeff i).natDegree ≤ d)
+    (L : Subfield K) {t : K} (hi : ∀ n : ℕ, LinearIndependent L (fun i : Fin n => t^i.val))
+    {A B P Q : R₂} (hb : φ B ≠ 0) (ht : t * φ B = φ A) (hp : φ P ≠ 0)
+    (hp₁ : P.natDegree ≤ h) (hp₂ : ∀ i, (P.coeff i).natDegree ≤ h)
+    (hq₁ : Q.natDegree ≤ h) (hq₂ : ∀ i, (Q.coeff i).natDegree ≤ h)
+    {c : K} (hc : c ∈ L) (hc₀ : c ≠ 0) (he : t^m * φ P = c * φ Q) :
+    m ≤ 2*d*h := by
+  by_contra! hbig
+  have hm : 0 < m := by omega
+  obtain ⟨k₁,ha'⟩ := fits_exists A
+  obtain ⟨k₂,hb'⟩ := fits_exists B
+  let k := max k₁ k₂
+  let J := 2*d*(m*k+1)+1
+  let S (i : Fin (m*J)) := part A B P Q m J i.val
+  have hs : ∀ i, Fits (S i) (m*k+J*h) := fun i =>
+    part_fits (ha'.mono (le_max_left _ _)) (hb'.mono (le_max_right _ _))
+      ⟨hp₁,hp₂⟩ ⟨hq₁,hq₂⟩ hm i
+  have hi' : LinearIndependent L (fun i => φ (S i)) :=
+    scaled_powers L (hi (m*J)) (mul_ne_zero (pow_ne_zero m hb) (pow_ne_zero J hp))
+      _ (fun i => c^(i.val/m)) (fun _ => L.pow_mem hc _) (fun _ => pow_ne_zero _ hc₀)
+      (part_eq φ ht he hm)
+  have hh := dimension_bound φ hf hz hF hF' S (fun i => (hs i).1) (fun i => (hs i).2) hi'
+  have hl := Nat.mul_le_mul_right J (show 2*d*h+1 ≤ m by omega)
+  have heq : J = 2*d*(m*k+1)+1 := rfl
+  linarith only [hh,hl,heq]
+
+end Dn.Curve
+end
+end
+
+/-! Dn.MahlerCircle -/
+section
+/-!
+Sampling the unit circle at finitely many equally spaced points.
+A polynomial of degree less than the sample size has mean equal to its
+constant coefficient on these points.
+-/
+noncomputable section
+namespace Dn.Mahler
+open Polynomial Finset
+
+private theorem grid_root (n : ℕ) (hn : 0 < n) :
+    ∃ w : ℂ, ‖w‖=1 ∧ w^n=1 ∧ ∀ j : ℕ, 0<j → j<n → w^j≠1 := by
+  let z := 2*(Real.pi:ℂ)*Complex.I
+  have hn' : (n:ℂ) ≠ 0 := by exact_mod_cast hn.ne'
+  have hz : z ≠ 0 := by
+    unfold z
+    exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero))
+      Complex.I_ne_zero
+  refine ⟨Complex.exp (z/n),?_,?_,?_⟩
+  · rw [show z/n=↑(2*Real.pi/(n:ℝ))*Complex.I by unfold z; push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  · rw [←(dnCompat% Complex.exp_nat_mul Complex.exp_natCast_mul),mul_div_cancel₀ _ hn']
+    exact Complex.exp_two_pi_mul_I
+  · intro j hj hj' h
+    rw [←(dnCompat% Complex.exp_nat_mul Complex.exp_natCast_mul),Complex.exp_eq_one_iff] at h
+    obtain ⟨k,hk⟩ := h
+    change (j:ℂ) * (z/n)=k*z at hk
+    have he : (j:ℂ)=(k:ℂ)*n := by
+      apply mul_right_cancel₀ hz
+      rw [←mul_div_assoc,div_eq_iff hn'] at hk
+      rw [hk]
+      ring
+    have he' : (j:ℤ)=k*n := by exact_mod_cast he
+    have hd : (n:ℤ) ∣ j := ⟨k,by rw [mul_comm];exact he'⟩
+    exact not_le_of_gt (show (j:ℤ) < n by exact_mod_cast hj')
+      (Int.le_of_dvd (by exact_mod_cast hj) hd)
+
+private theorem mean {w : ℂ} {n : ℕ} (hw : w^n=1)
+    (hw' : ∀ j : ℕ, 0<j → j<n → w^j≠1) (p : ℂ[X]) (hp : p.natDegree<n) :
+    ∑ i ∈ range n, p.eval (w^i) = n * p.eval 0 := by
+  conv_lhs => arg 2; ext i; rw [as_sum_range_C_mul_X_pow p,(dnCompat% eval_finset_sum eval_finsetSum)]
+  rw [sum_comm]
+  simp only [eval_mul,eval_C,eval_pow,eval_X]
+  rw [sum_eq_single_of_mem 0 (mem_range.mpr (Nat.succ_pos _))]
+  · simp [coeff_zero_eq_eval_zero]
+  · intro j hj hj'
+    rw [←mul_sum]
+    have h : ∑ i ∈ range n, (w^i)^j = 0 := by
+      have h' (i : ℕ) : (w^i)^j=(w^j)^i := by rw [←pow_mul,←pow_mul,Nat.mul_comm]
+      simp only [h']
+      rw [geom_sum_eq (hw' j (Nat.pos_of_ne_zero hj')
+        ((Nat.lt_succ_iff.mp (mem_range.mp hj)).trans_lt hp)),←h' n,hw,one_pow,sub_self,zero_div]
+    rw [h,mul_zero]
+
+theorem circle_grid (D : ℕ) :
+    ∃ w : ℂ, ‖w‖=1 ∧ ∀ p : ℂ[X], p.natDegree ≤ D →
+      ∃ i ∈ range (D+1), ‖p.eval 0‖ ≤ ‖p.eval (w^i)‖ := by
+  obtain ⟨w,hw,hn,hn'⟩ := grid_root (D+1) (Nat.succ_pos _)
+  refine ⟨w,hw,?_⟩
+  intro p hp
+  obtain ⟨i,hi,hi'⟩ := exists_max_image (range (D+1)) (fun k => ‖p.eval (w^k)‖)
+    ⟨0,mem_range.mpr (Nat.succ_pos _)⟩
+  refine ⟨i,hi,?_⟩
+  have hh := (norm_sum_le (range (D+1)) (fun k => p.eval (w^k))).trans
+    (Finset.sum_le_sum (g:=fun _ => ‖p.eval (w^i)‖) hi')
+  rw [mean hn hn' p (Nat.lt_succ_iff.mpr hp),norm_mul,Complex.norm_natCast,
+    sum_const,card_range,nsmul_eq_mul] at hh
+  exact le_of_mul_le_mul_left hh (by positivity)
+
+end Dn.Mahler
+end
+end
+
+/-! Dn.Mahler -/
+section
+/-!
+Product height bound on the unit circle. Instead of factoring a polynomial
+over the complex numbers, choose a point a of minimum absolute value on
+the sample and divide the difference f(X)-f(a) by X-a. On the sample,
+this difference has absolute value at most twice that of f.
+-/
+noncomputable section
+namespace Dn.Mahler
+open Polynomial Finset
+variable {ι : Type*}
+
+def l1 (p : ℂ[X]) : ℝ := p.sum fun _ z => ‖z‖
+
+theorem l1_nonneg (p : ℂ[X]) : 0 ≤ l1 p := by
+  unfold l1 Polynomial.sum
+  exact sum_nonneg (fun _ _ => norm_nonneg _)
+
+theorem l1_range (p : ℂ[X]) (k : ℕ) (hk : p.natDegree < k) :
+    l1 p = ∑ i ∈ range k, ‖p.coeff i‖ :=
+  p.sum_over_range' (f:=fun _ z => ‖z‖) (fun _ => norm_zero) k hk
+
+theorem eval_le (p : ℂ[X]) {x : ℂ} (hx : ‖x‖=1) : ‖p.eval x‖ ≤ l1 p := by
+  rw [l1_range p (p.natDegree+1) (Nat.lt_succ_self _)]
+  conv_lhs => rw [as_sum_range_C_mul_X_pow p,(dnCompat% eval_finset_sum eval_finsetSum)]
+  exact (norm_sum_le _ _).trans (by simp [norm_pow,hx])
+
+theorem l1_add (p q : ℂ[X]) : l1 (p+q) ≤ l1 p + l1 q := by
+  let k := max p.natDegree q.natDegree + 1
+  have hp : p.natDegree < k := Nat.lt_succ_of_le (le_max_left _ _)
+  have hq : q.natDegree < k := Nat.lt_succ_of_le (le_max_right _ _)
+  have hpq : (p+q).natDegree < k := Nat.lt_succ_of_le (natDegree_add_le _ _)
+  rw [l1_range p k hp,l1_range q k hq,l1_range _ k hpq,←sum_add_distrib]
+  exact sum_le_sum (fun i _ => by rw [coeff_add]; exact norm_add_le _ _)
+
+private lemma l1_sum (s : Finset ι) (f : ι → ℂ[X]) :
+    l1 (∑ i ∈ s, f i) ≤ ∑ i ∈ s, l1 (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [l1]
+  | @insert i s hi ih =>
+    rw [sum_insert hi,sum_insert hi]
+    exact (l1_add _ _).trans (Dn.add_prefix_le ih _)
+
+private lemma l1_monomial (a : ℂ) (n : ℕ) : l1 (monomial n a) = ‖a‖ :=
+  sum_monomial_index _ (fun _ b => ‖b‖) norm_zero
+
+theorem l1_C (a : ℂ) : l1 (C a) = ‖a‖ :=
+  sum_C_index (f:=fun _ b => ‖b‖) norm_zero
+
+theorem l1_mul (p q : ℂ[X]) : l1 (p*q) ≤ l1 p*l1 q := by
+  rw [mul_eq_sum_sum]
+  simp only [Polynomial.sum_def]
+  apply (l1_sum _ _).trans
+  change _ ≤ (∑ i ∈ p.support, ‖p.coeff i‖) * ∑ j ∈ q.support, ‖q.coeff j‖
+  rw [Finset.sum_mul]
+  apply Finset.sum_le_sum
+  intro i _
+  rw [Finset.mul_sum]
+  apply (l1_sum _ _).trans
+  apply Finset.sum_le_sum
+  intro j _
+  rw [l1_monomial,norm_mul]
+
+private lemma l1_step (p g : ℂ[X]) {a : ℂ} (ha : ‖a‖=1)
+    (he : (X-C a)*g=p-C (p.eval a)) :
+    l1 p ≤ 2*l1 g + ‖p.eval a‖ := by
+  have h : l1 (X-C a) = 2 := by
+    rw [l1_range _ 2 (by rw [natDegree_X_sub_C];decide)]
+    simp [sum_range_succ,ha]
+    norm_num
+  conv_lhs => rw [show p=(X-C a)*g+C (p.eval a) by rw [he,sub_add_cancel]]
+  apply (l1_add _ _).trans
+  rw [l1_C]
+  rw [←h]
+  exact Dn.add_suffix_le (l1_mul (X-C a) g) _
+
+private theorem witness {w : ℂ} (hw : ‖w‖=1) (D : ℕ) (d : ℕ) (p : ℂ[X])
+    (hp : p.natDegree ≤ d) :
+    ∃ q : ℂ[X], q.natDegree ≤ d ∧ ‖q.eval 0‖=1 ∧
+      ∀ i ∈ range (D+1), l1 p * ‖q.eval (w^i)‖ ≤ 5^d * ‖p.eval (w^i)‖ := by
+  induction d generalizing p with
+  | zero =>
+    obtain ⟨z,rfl⟩ := natDegree_eq_zero.mp (Nat.eq_zero_of_le_zero hp)
+    exact ⟨1,by simp,by simp,fun _ _ => by simp [l1_C]⟩
+  | succ d ih =>
+    obtain ⟨j,hj,hmin⟩ := exists_min_image (range (D+1)) (fun k => ‖p.eval (w^k)‖)
+      ⟨0,mem_range.mpr (Nat.succ_pos _)⟩
+    let a := w^j
+    have ha : ‖a‖=1 := by rw [show a=w^j from rfl,norm_pow,hw,one_pow]
+    by_cases h : l1 p ≤ 5*‖p.eval a‖
+    · refine ⟨1,by simp,by simp,?_⟩
+      intro i hi
+      rw [eval_one,norm_one,mul_one]
+      have h₅ : (5:ℝ) ≤ 5^(d+1) := by
+        rw [pow_succ]
+        exact le_mul_of_one_le_left (by norm_num) (one_le_pow₀ (by norm_num))
+      exact h.trans (mul_le_mul h₅ (hmin i hi) (norm_nonneg _) (by positivity))
+    let g := p /ₘ (X-C a)
+    have he : (X-C a)*g=p-C (p.eval a) := by
+      unfold g
+      rw [X_sub_C_mul_divByMonic_eq_sub_modByMonic,modByMonic_X_sub_C_eq_C_eval]
+    have hg : g.natDegree ≤ d := by
+      unfold g
+      rw [natDegree_divByMonic _ (monic_X_sub_C _),natDegree_X_sub_C]
+      omega
+    obtain ⟨q,hq,hq₀,hq'⟩ := ih g hg
+    refine ⟨(X-C a)*q,natDegree_mul_le.trans (by rw [natDegree_X_sub_C]; omega),
+      by rw [eval_mul,norm_mul,eval_sub,eval_X,eval_C,zero_sub,norm_neg,ha,hq₀,one_mul],?_⟩
+    intro i hi
+    let x := w^i
+    have h₁ : 2*l1 p ≤ 5*l1 g := by linarith only [h,l1_step p g ha he]
+    have h₂ : ‖x-a‖ * ‖g.eval x‖ ≤ 2*‖p.eval x‖ := by
+      have hh := congrArg (eval x) he
+      simp only [eval_mul,eval_sub,eval_X,eval_C] at hh
+      rw [←norm_mul,hh]
+      have hm : ‖p.eval a‖ ≤ ‖p.eval x‖ := hmin i hi
+      exact (norm_sub_le _ _).trans (by linarith only [hm])
+    rw [eval_mul,norm_mul,eval_sub,eval_X,eval_C,pow_succ]
+    have h₃ : l1 g * ‖q.eval x‖ ≤ 5^d * ‖g.eval x‖ := hq' i hi
+    change l1 p * (‖x-a‖ * ‖q.eval x‖) ≤ 5^d * 5 * ‖p.eval x‖
+    linarith only [mul_le_mul_of_nonneg_right h₁ (show 0 ≤ ‖x-a‖ * ‖q.eval x‖ by positivity),
+      mul_le_mul_of_nonneg_left h₂ (show 0 ≤ (5:ℝ)^d by positivity),
+      mul_le_mul_of_nonneg_left h₃ (norm_nonneg (x-a))]
+
+/-- One point on the unit circle witnesses a simultaneous bound for
+all the factors, with a cost exponential in the sum of their degrees. -/
+theorem prod_eval (s : Finset ι) (p : ι → ℂ[X]) :
+    ∃ z : ℂ, ‖z‖=1 ∧ (∏ i ∈ s, l1 (p i)) ≤
+      5^(∑ i ∈ s, (p i).natDegree) * ‖(∏ i ∈ s, p i).eval z‖ := by
+  let D := ∑ i ∈ s, (p i).natDegree
+  obtain ⟨w,hw,hgrid⟩ := circle_grid D
+  choose q hq hq₀ hq' using fun i => witness hw D (p i).natDegree (p i) le_rfl
+  have hd : (∏ i ∈ s, q i).natDegree ≤ D :=
+    (natDegree_prod_le s q).trans (sum_le_sum (fun i _ => hq i))
+  obtain ⟨j,hj,hj'⟩ := hgrid _ hd
+  rw [eval_prod,eval_prod,norm_prod,norm_prod] at hj'
+  simp only [hq₀,prod_const_one] at hj'
+  have hh := (dnCompat% (Finset.prod_le_prod (s:=s)) (Finset.prod_le_prod₀ (s:=s)))
+    (fun i _ => mul_nonneg (l1_nonneg (p i)) (norm_nonneg _))
+    (fun i _ => hq' i j hj)
+  rw [prod_mul_distrib,prod_mul_distrib,prod_pow_eq_pow_sum] at hh
+  refine ⟨w^j,by rw [norm_pow,hw,one_pow],?_⟩
+  rw [eval_prod,norm_prod]
+  exact (le_mul_of_one_le_right (prod_nonneg (fun _ _ => l1_nonneg _)) hj').trans hh
+
+theorem prod_l1 (s : Finset ι) (p : ι → ℂ[X]) :
+    (∏ i ∈ s, l1 (p i)) ≤ 5^(∑ i ∈ s, (p i).natDegree) * l1 (∏ i ∈ s, p i) := by
+  obtain ⟨z,hz,h⟩ := prod_eval s p
+  exact h.trans (mul_le_mul_of_nonneg_left (eval_le _ hz) (by positivity))
+
+theorem prod_l1_pow_two (s : Finset ι) (p : ι → ℂ[X]) :
+    (∏ i ∈ s, l1 (p i)) ≤
+      2^(3*∑ i ∈ s, (p i).natDegree) * l1 (∏ i ∈ s, p i) := by
+  rw [pow_mul]
+  exact (prod_l1 s p).trans (mul_le_mul_of_nonneg_right
+    (pow_le_pow_left₀ (by norm_num) (by norm_num) _) (l1_nonneg _))
+
+end Dn.Mahler
+end
+end
+
+end
+
+section
+
+/-! Dn.Dominant -/
+section
+/-! A separation criterion for bivariate polynomials over the integers.
+We store the exponent in the inner variable first. Both the coefficient
+height and the values at complex points use this same finite support. -/
+
+noncomputable section
+namespace Dn
+open Polynomial Finset Sylvester
+
+def bsupport (F : (ℤ[X])[X]) : Finset (ℕ × ℕ) :=
+  F.support.biUnion (fun j => (F.coeff j).support ×ˢ ({j} : Finset ℕ))
+
+theorem mem_bsupport {F : (ℤ[X])[X]} {p : ℕ × ℕ} :
+    p ∈ bsupport F ↔ (F.coeff p.2).coeff p.1 ≠ 0 := by
+  simp only [bsupport,mem_biUnion,mem_product,mem_singleton,mem_support_iff]
+  constructor
+  · rintro ⟨j,_,h,hj⟩
+    rwa [hj]
+  · intro h
+    exact ⟨_,fun he => h (by rw [he,coeff_zero]),h,rfl⟩
+
+theorem bsupport_nonempty_iff {F : (ℤ[X])[X]} : (bsupport F).Nonempty ↔ F ≠ 0 := by
+  constructor
+  · rintro ⟨p,hp⟩ h
+    exact (mem_bsupport.mp hp) (by simp [h])
+  · intro hn
+    by_contra he
+    apply hn
+    ext j i
+    by_contra hi
+    exact he ⟨(i,j),mem_bsupport.mpr hi⟩
+
+theorem sum_bsupport {A : Type*} [AddCommMonoid A] (F : (ℤ[X])[X]) (f : ℕ × ℕ → A) :
+    ∑ p ∈ bsupport F, f p =
+    ∑ j ∈ F.support, ∑ i ∈ (F.coeff j).support, f (i,j) := by
+  unfold bsupport
+  rw [Finset.sum_biUnion]
+  · simp only [Finset.sum_product,Finset.sum_singleton]
+  · intro j _ k _ h
+    apply Finset.disjoint_left.mpr
+    intro a ha hb
+    have e1 := mem_singleton.mp (mem_product.mp ha).2
+    have e2 := mem_singleton.mp (mem_product.mp hb).2
+    exact h (e1.symm.trans e2)
+
+theorem bheight_sum (F : (ℤ[X])[X]) :
+    (bheight F : ℝ) = ∑ p ∈ bsupport F, ‖((F.coeff p.2).coeff p.1 : ℂ)‖ := by
+  rw [sum_bsupport]
+  change ((∑ j ∈ F.support, ∑ i ∈ (F.coeff j).support,
+    ((F.coeff j).coeff i).natAbs : ℕ) : ℝ) = _
+  simp only [Nat.cast_sum, (dnCompat% Int.cast_natAbs Nat.cast_natAbs), Int.cast_abs,
+    Complex.norm_intCast]
+
+theorem graph_eval_sum (F : (ℤ[X])[X]) (u v : ℂ) :
+    (graphHom (C v) F).eval u =
+      ∑ p ∈ bsupport F, ((F.coeff p.2).coeff p.1 : ℂ) * (u^p.1*v^p.2) := by
+  rw [sum_bsupport]
+  change (evalRingHom u) (eval₂ (mapRingHom (Int.castRingHom ℂ)) (C v) F) = _
+  rw [eval₂_eq_sum, Polynomial.sum_def, map_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [map_mul,map_pow]
+  change ((F.coeff j).map (Int.castRingHom ℂ)).eval u * (eval u (C v))^j = _
+  rw [eval_C,eval_map,eval₂_eq_sum,Polynomial.sum_def,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  exact mul_assoc _ _ _
+
+/-- A single monomial exceeding all others by a factor at least the coefficient
+height prevents cancellation regardless of coordinate and coefficient phases. -/
+theorem dominant_pair_le {F : (ℤ[X])[X]} {u v : ℂ} {B : ℝ} {i j : ℕ}
+    (hB : (bheight F : ℝ) ≤ B) (hu : u ≠ 0) (hv : v ≠ 0)
+    (hi : (F.coeff j).coeff i ≠ 0)
+    (hd : ∀ k l : ℕ, (F.coeff l).coeff k ≠ 0 → (k,l) ≠ (i,j) →
+      B * (‖u‖^k*‖v‖^l) ≤ ‖u‖^i*‖v‖^j) :
+    (graphHom (C v) F).eval u ≠ 0 := by
+  intro h
+  let c (p : ℕ × ℕ) : ℂ := ((F.coeff p.2).coeff p.1 : ℂ)
+  let t (p : ℕ × ℕ) : ℂ := c p * (u^p.1 * v^p.2)
+  let D := (bsupport F).erase (i,j)
+  let W := ‖u‖^i * ‖v‖^j
+  have hw : 0 < W := mul_pos (pow_pos (norm_pos_iff.mpr hu) _) (pow_pos (norm_pos_iff.mpr hv) _)
+  have hm : (i,j) ∈ bsupport F := mem_bsupport.mpr hi
+  rw [graph_eval_sum] at h
+  change ∑ p ∈ bsupport F, t p = 0 at h
+  rw [← sum_erase_add _ _ hm] at h
+  have ht : (∑ p ∈ D, t p) = -t (i,j) := eq_neg_of_add_eq_zero_left h
+  have hab (p : ℕ × ℕ) : ‖t p‖ = ‖c p‖ * (‖u‖^p.1 * ‖v‖^p.2) := by
+    simp only [t,norm_mul,norm_pow]
+  have hc : 1 ≤ ‖c (i,j)‖ := by
+    change 1 ≤ ‖((F.coeff j).coeff i : ℂ)‖
+    rw [Complex.norm_intCast]
+    exact_mod_cast Int.one_le_abs hi
+  have hrest : (∑ p ∈ D, ‖c p‖) < (bheight F : ℝ) := by
+    rw [bheight_sum]
+    change (∑ p ∈ D, ‖c p‖) < ∑ p ∈ bsupport F, ‖c p‖
+    rw [← sum_erase_add _ _ hm]
+    exact lt_add_of_pos_right _ (zero_lt_one.trans_le hc)
+  have hpos : 0 ≤ B := le_trans (by positivity) hB
+  have bad : B * W < B * W := by
+    calc
+      B * W ≤ B * ‖t (i,j)‖ := by
+        rw [hab]
+        exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_left hw.le hc) hpos
+      _ = B * ‖∑ p ∈ D, t p‖ := by rw [ht,norm_neg]
+      _ ≤ B * ∑ p ∈ D, ‖t p‖ :=
+        mul_le_mul_of_nonneg_left (norm_sum_le _ _) hpos
+      _ ≤ (∑ p ∈ D, ‖c p‖) * W := by
+        rw [Finset.mul_sum,Finset.sum_mul]
+        apply Finset.sum_le_sum
+        intro p hp
+        obtain ⟨hne,hp'⟩ := Finset.mem_erase.mp hp
+        rw [hab,mul_left_comm]
+        exact mul_le_mul_of_nonneg_left (hd _ _ (mem_bsupport.mp hp') hne) (norm_nonneg _)
+      _ < B * W := mul_lt_mul_of_pos_right (hrest.trans_le hB) hw
+  exact lt_irrefl _ bad
+
+/-- A single monomial exceeding all others by a factor above the coefficient
+height prevents cancellation regardless of coordinate and coefficient phases. -/
+theorem dominant_pair {F : (ℤ[X])[X]} {u v : ℂ} {B : ℝ} {i j : ℕ}
+    (hB : (bheight F : ℝ) < B) (hu : u ≠ 0) (hv : v ≠ 0)
+    (hi : (F.coeff j).coeff i ≠ 0)
+    (hd : ∀ k l : ℕ, (F.coeff l).coeff k ≠ 0 → (k,l) ≠ (i,j) →
+      B * (‖u‖^k*‖v‖^l) ≤ ‖u‖^i*‖v‖^j) :
+    (graphHom (C v) F).eval u ≠ 0 := by
+  exact dominant_pair_le hB.le hu hv hi hd
+
+end Dn
+end
+end
+
+/-! Dn.Weights -/
+section
+/-!
+The divisibility condition in the function-field argument forces a
+constant weight on the support of F. In particular three noncollinear
+exponents give the injectivity condition required by branch_exists.
+-/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+
+private theorem euler_coeff {A : Type*} [CommRing A] (P : A[X]) (k : ℕ) :
+    (X * P.derivative).coeff k = P.coeff k * k := by
+  cases k with
+  | zero => simp
+  | succ k => rw [coeff_X_mul, coeff_derivative, Nat.cast_succ]
+
+theorem weight_coeff (F : R₂) (a b i j : ℕ) :
+    ((Q F a b).coeff j).coeff i =
+      (F.coeff j).coeff i * ((a : ℤ)*j - (b : ℤ)*i) := by
+  simp only [Q, mul_assoc, coeff_sub, coeff_natCast_mul, euler_coeff, coeff_C_mul,
+    Bound.coeff_dx, coeff_mul_natCast]
+  ring
+
+theorem difference_coeff (F : R₂) (a b c d i j : ℕ) :
+    ((Q F a b - Q F c d).coeff j).coeff i =
+      (F.coeff j).coeff i * (((a : ℤ)-c)*j - ((b : ℤ)-d)*i) := by
+  rw [coeff_sub, coeff_sub, weight_coeff, weight_coeff]
+  ring
+
+private theorem outer_degree_le (F : R₂) (a b c d : ℕ) :
+    (Q F a b - Q F c d).natDegree ≤ F.natDegree := by
+  apply natDegree_le_iff_coeff_eq_zero.mpr
+  intro j hj
+  ext i
+  rw [difference_coeff, coeff_eq_zero_of_natDegree_lt hj, coeff_zero, zero_mul]
+
+private theorem inner_degree_le (F : R₂) (a b c d j : ℕ) :
+    ((Q F a b - Q F c d).coeff j).natDegree ≤ (F.coeff j).natDegree := by
+  apply natDegree_le_iff_coeff_eq_zero.mpr
+  intro i hi
+  rw [difference_coeff, coeff_eq_zero_of_natDegree_lt hi, zero_mul]
+
+private theorem constant_multiplier {A : Type*} [CommRing A] [IsDomain A]
+    {P H : A[X]} (hp : P ≠ 0) (h : (P*H).natDegree ≤ P.natDegree) :
+    ∃ k : A, C k = H := by
+  apply natDegree_eq_zero.mp
+  by_cases hh : H = 0
+  · simp [hh]
+  rw [natDegree_mul hp hh] at h
+  omega
+
+/-- If the weight difference is zero on the arithmetic curve, it is
+an integral constant multiple of F. -/
+theorem weight_constant_multiplier {F : R₂} (hf : F ≠ 0) {a b c d : ℕ}
+    (h : F ∣ Q F a b - Q F c d) :
+    ∃ k : ℤ, Q F a b - Q F c d = F * C (C k) := by
+  obtain ⟨H,he⟩ := h
+  have ho := outer_degree_le F a b c d
+  rw [he] at ho
+  obtain ⟨G, rfl⟩ := constant_multiplier hf ho
+  have hi := inner_degree_le F a b c d F.natDegree
+  rw [he, coeff_mul_C, coeff_natDegree] at hi
+  obtain ⟨k, rfl⟩ := constant_multiplier (leadingCoeff_ne_zero.mpr hf) hi
+  exact ⟨k, he⟩
+
+/-- Every support exponent (i,j) lies on the same integral affine line. -/
+theorem weight_line {F : R₂} (hf : F ≠ 0) {a b c d : ℕ}
+    (h : F ∣ Q F a b - Q F c d) :
+    ∃ k : ℤ, ∀ i j : ℕ, (F.coeff j).coeff i ≠ 0 →
+      ((a : ℤ)-c)*j - ((b : ℤ)-d)*i = k := by
+  obtain ⟨k, hk⟩ := weight_constant_multiplier hf h
+  refine ⟨k, ?_⟩
+  intro i j hij
+  have he := difference_coeff F a b c d i j
+  rw [hk, coeff_mul_C, coeff_mul_C] at he
+  exact mul_left_cancel₀ hij he.symm
+
+end Dn.Curve
+end
+end
+
+/-! Dn.Support -/
+section
+/-! A collinear support would have a dominant coefficient either at
+the center itself or after inverting its second coordinate. -/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Jet
+
+private theorem signs {p q x y : ℤ} (hne : p ≠ 0 ∨ q ≠ 0) (hs : 0 ≤ p*q)
+    (h : p*y = q*x) (hm : 0 ≤ x+y) : 0 ≤ x := by
+  by_contra! hneg
+  have hp : 0 < y := by omega
+  have he : p*q*(x*y) = (p*y)^2 := by
+    calc
+      _ = p*y*(q*x) := by ring
+      _ = _ := by rw [← h,sq]
+  have hw : (p*y)^2 = 0 := le_antisymm
+    (he ▸ mul_nonpos_of_nonneg_of_nonpos hs (mul_nonpos_of_nonpos_of_nonneg hneg.le hp.le))
+    (sq_nonneg _)
+  have hz : p*y = 0 := sq_eq_zero_iff.mp hw
+  exact hne.elim (fun h => h ((mul_eq_zero.mp hz).resolve_right hp.ne'))
+    (fun hq => hq ((mul_eq_zero.mp (h.symm.trans hz)).resolve_right hneg.ne))
+
+private theorem aligned {p q x y : ℤ} (hne : p ≠ 0 ∨ q ≠ 0) (hs : 0 ≤ p*q)
+    (h : p*y = q*x) (hm : 0 ≤ x+y) : 0 ≤ x ∧ 0 ≤ y :=
+  ⟨signs hne hs h hm, signs hne.symm (by rwa [mul_comm]) h.symm (by omega)⟩
+
+private theorem dom {a b B : ℝ} (ha : 1 < a) (hb : 1 < b) (hB : B ≤ a) (hB' : B ≤ b)
+    {i j k l : ℕ} (h : k ≤ i) (h' : l ≤ j) (hne : (k,l) ≠ (i,j)) :
+    B * (a^k * b^l) ≤ a^i * b^j := by
+  have ha0 : 0 < a := by linarith
+  have hb0 : 0 < b := by linarith
+  rcases h.eq_or_lt with he|hl
+  · have hh : l+1 ≤ j := by by_contra xx; exact hne (Prod.ext he (by omega))
+    calc
+      _ ≤ b * (a^k * b^l) := by gcongr
+      _ = a^k * b^(l+1) := by ring
+      _ ≤ _ := mul_le_mul (pow_le_pow_right₀ ha.le h) (pow_le_pow_right₀ hb.le hh)
+        (by positivity) (by positivity)
+  · calc
+      _ ≤ a * (a^k * b^l) := by gcongr
+      _ = a^(k+1) * b^l := by ring
+      _ ≤ _ := mul_le_mul (pow_le_pow_right₀ ha.le hl) (pow_le_pow_right₀ hb.le h')
+        (by positivity) (by positivity)
+
+private theorem dom_inv {a b B : ℝ} (ha : 1 < a) (hb : 1 < b) (hB : B ≤ a) (hB' : B ≤ b)
+    {i j k l : ℕ} (h : k ≤ i) (h' : j ≤ l) (hne : (k,l) ≠ (i,j)) :
+    B * (a^k * (b⁻¹)^l) ≤ a^i * (b⁻¹)^j := by
+  have hb0 : 0 < b := by linarith
+  rw [inv_pow,inv_pow,← div_eq_mul_inv,← div_eq_mul_inv,← mul_div_assoc,
+    div_le_div_iff₀ (by positivity) (by positivity),mul_assoc]
+  apply dom ha hb hB hB' h h'
+  simp only [ne_eq, Prod.mk.injEq] at hne ⊢
+  exact fun h => hne ⟨h.1,h.2.symm⟩
+
+/-- A small polynomial vanishing at the center and its partially inverted
+conjugate has no nontrivial constant weight on its support. -/
+theorem no_weight_line {F : (ℤ[X])[X]} {u v : ℂ} (hf : F ≠ 0)
+    (hu : 1 < ‖u‖) (hv : 1 < ‖v‖)
+    (hB : (bheight F : ℝ) < min ‖u‖ ‖v‖)
+    (hz : (graphHom (C v) F).eval u = 0)
+    (hz' : (graphHom (C v⁻¹) F).eval u = 0)
+    {p q t : ℤ} (hne : p ≠ 0 ∨ q ≠ 0)
+    (hw : ∀ i j : ℕ, (F.coeff j).coeff i ≠ 0 → p*j - q*i = t) : False := by
+  have hne' := bsupport_nonempty_iff.mpr hf
+  have hu' := norm_pos_iff.mp (zero_lt_one.trans hu)
+  have hv' := norm_pos_iff.mp (zero_lt_one.trans hv)
+  rcases le_or_gt 0 (p*q) with hs|hs
+  · obtain ⟨⟨i,j⟩,hij,hmax⟩ := Finset.exists_max_image (bsupport F)
+      (fun z => z.1+z.2) hne'
+    have hc : (F.coeff j).coeff i ≠ 0 := mem_bsupport.mp hij
+    refine dominant_pair hB hu' hv' hc ?_ hz
+    intro k l hkl hdiff
+    have hm : k+l ≤ i+j := hmax (k,l) (mem_bsupport.mpr hkl)
+    have he : p*((j:ℤ)-l) = q*((i:ℤ)-k) := by
+      linear_combination hw i j hc - hw k l hkl
+    have hh := aligned hne hs he (by omega)
+    exact dom hu hv (min_le_left _ _) (min_le_right _ _) (by omega) (by omega) hdiff
+  · obtain ⟨⟨i,j⟩,hij,hmax⟩ := Finset.exists_max_image (bsupport F)
+      (fun z => (z.1:ℤ)-z.2) hne'
+    have hc : (F.coeff j).coeff i ≠ 0 := mem_bsupport.mp hij
+    refine dominant_pair hB hu' (inv_ne_zero hv') hc ?_ hz'
+    intro k l hkl hdiff
+    have hm : (k:ℤ)-l ≤ (i:ℤ)-j := hmax (k,l) (mem_bsupport.mpr hkl)
+    have he : p*((l:ℤ)-j) = -q*((i:ℤ)-k) := by
+      linear_combination hw k l hkl - hw i j hc
+    have hh := aligned (p:=p) (q:=-q) (by omega) (by rw [mul_neg]; omega) he (by omega)
+    rw [norm_inv]
+    exact dom_inv hu hv (min_le_left _ _) (min_le_right _ _) (by omega) (by omega) hdiff
+
+theorem no_binomial {F : (ℤ[X])[X]} {u v : ℂ} (hf : F ≠ 0)
+    (hu : 1 < ‖u‖) (hv : 1 < ‖v‖)
+    (hB : (bheight F : ℝ) < min ‖u‖ ‖v‖)
+    (hz : (graphHom (C v) F).eval u = 0)
+    (hz' : (graphHom (C v⁻¹) F).eval u = 0) :
+    ∀ a b c d : ℕ, F ∣ Q F a b - Q F c d → a = c ∧ b = d := by
+  intro a b c d hd
+  obtain ⟨t,hw⟩ := weight_line hf hd
+  by_contra h
+  exact no_weight_line hf hu hv hB hz hz' (by omega) hw
+
+end Dn.Curve
+
+end
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Uniform.Regime
+open Translate Power
+
+private theorem poly_fin_sum {ι : Type*} (S : Finset ι) (f : ι → ℂ → ℂ → ℂ)
+    (hf : ∀ i, Poly inc (f i)) : Poly inc (fun r s => ∑ i ∈ S, f i r s) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simpa only [Finset.sum_empty,map_zero] using Poly.coeff (ι := inc) 0
+  | @insert i t hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (hf i).add ih
+
+private theorem clear_monomial {q : ℂ} (hq : q ≠ 0) (z x y : ℂ)
+    {i j N : ℕ} (hle : i+j ≤ N) :
+    z * q^(N-(i+j)) * (x^i * y^j) = q^N * (z * ((x/q)^i * (y/q)^j)) := by
+  have he : q^N = q^(N-(i+j)) * (q^i * q^j) := by
+    rw [← pow_add, ← pow_add, Nat.sub_add_cancel hle]
+  rw [he, div_pow, div_pow]
+  field_simp
+  ring
+
+private theorem inc_inj : Function.Injective inc := by
+  intro a b hab
+  by_contra hn
+  have h := discrete (sub_ne_zero.mpr hn)
+  simp [hab] at h
+  norm_num at h
+
+/-- A second-coordinate sign change in the radicals gives inversion of the
+second center. A common power of the parameter clears every denominator
+before applying biquadratic independence. -/
+theorem sum_inv {n : R} (p : Regime n) (hlarge : 32 * norm n ^ 6 + 2 * norm n < norm p.c)
+    (S : Finset (ℕ × ℕ)) (a : ℕ × ℕ → ℤ)
+    (h : ∑ i ∈ S, (a i : ℂ) * (p.x.u^i.1 * p.y.u^i.2) = 0) :
+    ∑ i ∈ S, (a i : ℂ) * (p.x.u^i.1 * (p.y.u⁻¹)^i.2) = 0 := by
+  let N := ∑ i ∈ S, (i.1+i.2)
+  have hn : inc n ≠ 0 := fun e => p.nonzero (inc_inj (e.trans (map_zero inc).symm))
+  let t (i : ℕ × ℕ) (r s : ℂ) :=
+    inc ((a i : R)*n^(N-(i.1+i.2))) *
+      (((inc p.x.t + r)^2)^i.1 * ((inc p.y.t + s)^2)^i.2)
+  have ht (i : ℕ × ℕ) : Poly inc (t i) :=
+    (Poly.coeff ((a i : R)*n^(N-(i.1+i.2)))).mul
+      (((((Poly.coeff p.x.t).add Poly.X).pow 2).pow i.1).mul
+        ((((Poly.coeff p.y.t).add Poly.Y).pow 2).pow i.2))
+  have eval (r s : ℂ) : ∑ i ∈ S, t i r s =
+      inc n ^ N * ∑ i ∈ S, (a i : ℂ) * ((((inc p.x.t + r)^2)/inc n)^i.1 *
+        (((inc p.y.t + s)^2)/inc n)^i.2) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    unfold t
+    rw [map_mul,map_intCast,map_pow]
+    exact clear_monomial hn _ _ _
+      (Finset.single_le_sum (f:=fun i => (i.1+i.2)) (fun _ _ => Nat.zero_le _) hi)
+  have h0 : ∑ i ∈ S, t i p.x.r p.y.r = 0 := by
+    rw [eval,←p.x.coord,←p.y.coord,h,mul_zero]
+  have h1 := center_conjugation inc_inj p.nonzero p.quad p.sorted hlarge
+    p.x.radical p.y.radical (poly_fin_sum S t ht) h0 (s':= -p.y.r)
+    p.x.radical (by rw [neg_mul_neg,p.y.radical])
+  have hy : (inc p.y.t + -p.y.r)^2 / inc n = p.y.u⁻¹ := by
+    have hh : (inc p.y.t+p.y.r)*(inc p.y.t-p.y.r) = inc n := by
+      rw [← sq_sub_sq,sq,sq,p.y.radical,←map_mul,p.y.root,map_add,add_sub_cancel_left]
+    rw [←sub_eq_add_neg, p.y.coord]
+    apply eq_inv_of_mul_eq_one_left
+    rw [div_mul_div_comm, ←mul_pow, mul_comm (inc p.y.t - p.y.r), hh, sq,
+      div_self (mul_ne_zero hn hn)]
+  rw [eval,←p.x.coord,hy] at h1
+  exact (mul_eq_zero.mp h1).resolve_left (pow_ne_zero _ hn)
+
+end D18.Uniform.Regime
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Uniform.Regime
+open Dn Polynomial Translate
+
+private theorem norm_threshold {n c : R} (h : (3+‖inc n‖)^8 < ‖inc c‖) :
+    32 * norm n ^ 6 + 2 * norm n < norm c := by
+  let A := 3+‖inc n‖
+  have ha : 3 ≤ A := le_add_of_nonneg_right (norm_nonneg _)
+  have he : ‖inc n‖ ≤ A := le_add_of_nonneg_left (by norm_num)
+  have h12 := pow_le_pow_left₀ (norm_nonneg _) he 12
+  have h2 := (pow_le_pow_left₀ (norm_nonneg _) he 2).trans
+    (pow_le_pow_right₀ (by linarith : 1 ≤ A) (show 2 ≤ 12 by decide))
+  have h34 : (34:ℝ) ≤ A^4 := (show (34:ℝ) ≤ 3^4 by norm_num).trans
+    (pow_le_pow_left₀ (by norm_num) ha _)
+  have hc : 32 * (‖inc n‖^2)^6 + 2 * ‖inc n‖^2 < ‖inc c‖^2 := by
+    calc
+      _ ≤ 34*A^12 := by rw [←pow_mul]; norm_num; linarith
+      _ ≤ A^4*A^12 := mul_le_mul_of_nonneg_right h34 (by positivity)
+      _ = (A^8)^2 := by ring
+      _ < _ := pow_lt_pow_left₀ h (by positivity) (by decide)
+  rw [inc_norm, inc_norm] at hc
+  exact_mod_cast hc
+
+/-- Polynomial relations at these centers survive inversion of the second. -/
+theorem hInv {n : R} (p : Regime n) (hlarge : (3+‖inc n‖)^8 < ‖inc p.c‖)
+    (F : (ℤ[X])[X]) (h : (graphHom (C p.y.u) F).eval p.x.u = 0) :
+    (graphHom (C p.y.u⁻¹) F).eval p.x.u = 0 := by
+  rw [graph_eval_sum] at h ⊢
+  exact p.sum_inv (norm_threshold hlarge) (bsupport F) (fun i => (F.coeff i.2).coeff i.1) h
+
+end D18.Uniform.Regime
+end
+
+end
+
+section
+
+/-! Dn.Field -/
+section
+/-!
+The differentiated determinant in the function field of a curve.
+The restriction homomorphism φ and a differentiation δ obeying the indicated
+implicit chain rule are the input to the calculation.
+-/
+noncomputable section
+namespace Dn.Jet
+open Polynomial Sylvester Finset
+local notation "R₂" => (ℤ[X])[X]
+
+variable {K : Type*} [Field K]
+
+private theorem weighted_power (δ : K → K)
+    (dm : ∀ a b, δ (a*b) = δ a*b+a*δ b) {p B z : K}
+    (h : δ p * B = p*z) (k : ℕ) :
+    δ (p^k) * B = p^k * k * z := by
+  induction k with
+  | zero =>
+    have hone : δ 1 = 0 := by
+      have hh := dm 1 1
+      rw [one_mul, one_mul, mul_one] at hh
+      exact add_left_cancel ((add_zero (δ 1)).trans hh).symm
+    simp [hone]
+  | succ k ih =>
+    rw [pow_succ, dm, Nat.cast_succ]
+    linear_combination p * ih + p^k * h
+
+private theorem dx_x : dx (C X) = 1 := by
+  change dx (monomial 0 X) = 1
+  rw [dx_monomial, derivative_X, monomial_zero_left, C_1]
+
+private theorem dx_y : dx X = 0 := by
+  rw [← monomial_one_one_eq_X, dx_monomial, derivative_one, map_zero]
+
+theorem field_monomial (φ : R₂ →+* K) (δ : K → K)
+    (dm : ∀ a b, δ (a*b) = δ a*b+a*δ b) {F : R₂}
+    (dc : ∀ P, δ (φ P) * φ (B F) = φ (delta F P)) (a b : ℕ) :
+    δ (φ (C X)^a * φ X^b) * φ (B F) =
+      (φ (C X)^a * φ X^b) * φ (Q F a b) := by
+  have du : δ (φ (C X)) * φ (B F) = φ (C X) * (φ X * φ F.derivative) := by
+    rw [dc]
+    simp [delta, dx_x, mul_assoc]
+  have dv : δ (φ X) * φ (B F) = φ X * (-(φ (C X) * φ (dx F))) := by
+    rw [dc]
+    simp [delta, dx_y]
+    ring
+  rw [dm]
+  simp only [Q, map_sub, map_mul, map_natCast]
+  linear_combination
+    φ X^b * weighted_power δ dm du a +
+    φ (C X)^a * weighted_power δ dm dv b
+
+private theorem field_product_step (δ : K → K)
+    (dm : ∀ a b, δ (a*b) = δ a*b+a*δ b)
+    {D M P W q dp dd : K} {k : ℕ}
+    (h : D^k * W = M*P)
+    (hm : δ M * D = M*q) (hp : δ P * D = dp) (hd : δ D * D = dd) :
+    D^(k+2) * δ W = M * (D*dp + (D*q - k*dd)*P) := by
+  have hu := congrArg δ h
+  rw [dm, dm] at hu
+  have hv := weighted_power δ dm (p := D) (B := D) (z := δ D) (mul_comm _ _) k
+  rw [pow_add]
+  linear_combination
+    D^2 * hu - D*W * hv - k*dd * h + D*P * hm + D*M * hp -
+    (k:K)*D^k * W * hd
+
+/-- Cleared recurrence restricted to the curve. -/
+theorem field_cleared (φ : R₂ →+* K) (δ : K → K)
+    (dm : ∀ a b, δ (a*b) = δ a*b+a*δ b) {F : R₂}
+    (dc : ∀ P, δ (φ P) * φ (B F) = φ (delta F P))
+    (L : R₂) (a b s : ℕ) :
+    φ (B F)^(2*s) * δ^[s] (φ (C X)^a * φ X^b * φ L) =
+      φ (C X)^a * φ X^b * φ (cleared F L a b s) := by
+  induction s with
+  | zero => simp [cleared]
+  | succ s ih =>
+    have hh := field_product_step δ dm ih (field_monomial φ δ dm dc a b) (dc _) (dc _)
+    rw [Nat.mul_succ, Function.iterate_succ_apply', cleared]
+    simpa only [map_add, map_sub, map_mul, map_ofNat, map_natCast, Nat.cast_mul,
+      Nat.cast_ofNat] using hh
+
+variable {N : ℕ}
+/-- The determinant identity after clearing all derivatives in the field.
+It also applies to an arbitrary subfamily reindexed by Fin N. -/
+theorem field_det_identity (φ : R₂ →+* K) (δ : K → K)
+    (dm : ∀ a b, δ (a*b) = δ a*b+a*δ b) {F : R₂}
+    (dc : ∀ P, δ (φ P) * φ (B F) = φ (delta F P))
+    (L : Fin N → R₂) (a b : Fin N → ℕ) :
+    (∏ i : Fin N, φ (B F)^(2*i.val)) *
+      (Matrix.of fun (i j : Fin N) =>
+         δ^[i.val] (φ (C X)^(a j) * φ X^(b j) * φ (L j))).det =
+      (∏ j, φ (C X)^(a j) * φ X^(b j)) * φ (W F L a b).det := by
+  rw [← Matrix.det_mul_column, RingHom.map_det, ← Matrix.det_mul_row]
+  congr 1
+  ext i j
+  exact field_cleared φ δ dm dc (L j) (a j) (b j) i.val
+
+end Dn.Jet
+end
+end
+
+noncomputable section
+namespace Dn.Curve
+open Matrix Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+variable {K ι : Type*} [Field K] {δ : K → K}
+def rows (φ : R₂ →+* K) (F : R₂) (s : Columns) (i : ℕ) (j : Fin s.N) :=
+  φ (cleared F (s.L j) (s.a j) (s.b j) i)
+
+end Dn.Curve
+end
+
+/-! Dn.Restriction -/
+section
+/-!
+The arithmetic curve can be treated over the fraction field of its
+integer coordinate ring. Its restriction homomorphism has exactly the
+principal kernel (F), and smoothness at the given center makes the
+clearing factor B nonzero there.
+-/
+
+noncomputable section
+namespace Dn.Curve
+open Polynomial Jet Sylvester
+local notation "R₂" => (ℤ[X])[X]
+
+private theorem restriction_field {R : Type} [CommRing R] (I : Ideal R) [I.IsPrime] :
+    ∃ (K : Type) (_ : Field K) (φ : R →+* K), (∀ P, φ P = 0 ↔ P ∈ I) ∧
+      ∀ z : K, ∃ p q : R, φ q ≠ 0 ∧ φ p = z * φ q := by
+  let A := R ⧸ I
+  let K := FractionRing A
+  let φ : R →+* K := (algebraMap A K).comp (Ideal.Quotient.mk I)
+  refine ⟨K, inferInstance, φ, ?_, ?_⟩
+  · intro P
+    rw [show φ P=algebraMap A K (Ideal.Quotient.mk I P) by rfl,
+      IsFractionRing.to_map_eq_zero_iff,Ideal.Quotient.eq_zero_iff_mem]
+  · intro z
+    obtain ⟨p,q,hq,hpq⟩ := IsFractionRing.div_surjective (A:=A) z
+    obtain ⟨p,rfl⟩ := Ideal.Quotient.mk_surjective p
+    obtain ⟨q,rfl⟩ := Ideal.Quotient.mk_surjective q
+    have hq' : φ q ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (R:=A) (K:=K) hq
+    exact ⟨p,q,hq',(div_eq_iff hq').mp hpq⟩
+
+/-- Smoothness and invertibility of the two coordinates at one point
+ensure that B is nonzero at the generic point. -/
+theorem not_dvd_B {F : R₂} {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (hz : (graphHom (C y) F).eval x = 0)
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0) : ¬ F ∣ B F := by
+  intro hd
+  have he := (evalRingHom x).map_dvd ((graphHom (C y)).map_dvd hd)
+  change (graphHom (C y) F).eval x ∣ (graphHom (C y) (B F)).eval x at he
+  rw [hz, zero_dvd_iff, B, map_mul, map_mul, graph_x, graph_y,
+    eval_mul, eval_mul, eval_X, eval_C] at he
+  exact mul_ne_zero (mul_ne_zero hx hy) hs he
+
+end Dn.Curve
+end
+end
+
+/-! Dn.FunctionFieldDeriv -/
+section
+/-!
+Extending a derivation specified on polynomial representatives to their
+quotient field. The derivative of a representative depends only on its
+image. Cross multiplication then makes the quotient rule independent of
+the choice of numerator and denominator.
+-/
+noncomputable section
+namespace Dn.Curve
+set_option maxHeartbeats 1300000
+
+theorem extend_derivative {R K : Type*} [CommRing R] [Field K]
+    (φ : R →+* K) (θ : R → K)
+    (frac : ∀ z : K, ∃ p q : R, φ q ≠ 0 ∧ φ p = z*φ q)
+    (add : ∀ p q, θ (p+q)=θ p + θ q)
+    (mul : ∀ p q, θ (p*q)=θ p*φ q + φ p*θ q)
+    (ker : ∀ p, φ p=0 → θ p=0) :
+    ∃ D : K →+ K, (∀ a b, D (a*b)=D a*b+a*D b) ∧ (∀ p, D (φ p)=θ p) := by
+  have compat {p q : R} (h : φ p = φ q) : θ p = θ q := by
+    have hh := ker (p-q) (by rw [map_sub,h,sub_self])
+    have he := add (p-q) q
+    rw [sub_add_cancel,hh,zero_add] at he
+    exact he
+  choose p q hq hp using frac
+  let d : K → K := fun z => (θ (p z)-z*θ (q z))/φ (q z)
+  have rule (z : K) (u v : R) (hv : φ v ≠ 0) (hu : φ u=z*φ v) :
+      d z*φ v = θ u-z*θ v := by
+    have he : φ (p z*v) = φ (u*q z) := by rw [map_mul,map_mul,hp,hu]; ring
+    have hh := compat he
+    rw [mul,mul,hp,hu] at hh
+    unfold d
+    rw [div_mul_eq_mul_div,div_eq_iff (hq z)]
+    linear_combination hh
+  have dz (z : K) : θ (p z) = d z*φ (q z)+z*θ (q z) :=
+    (sub_eq_iff_eq_add.mp (rule z _ _ (hq z) (hp z)).symm)
+  have dadd (a b : K) : d (a+b)=d a+d b := by
+    have hn : φ (q a*q b) ≠ 0 := by rw [map_mul]; exact mul_ne_zero (hq a) (hq b)
+    apply mul_right_cancel₀ hn
+    rw [rule _ (p a*q b+p b*q a) _ hn (by rw [map_add,map_mul,map_mul,map_mul,hp,hp];ring)]
+    rw [add,mul,mul,mul,map_mul,dz,dz,hp,hp]
+    ring
+  have dmul (a b : K) : d (a*b)=d a*b+a*d b := by
+    have hn : φ (q a*q b) ≠ 0 := by rw [map_mul]; exact mul_ne_zero (hq a) (hq b)
+    apply mul_right_cancel₀ hn
+    rw [rule _ (p a*p b) _ hn (by rw [map_mul,map_mul,hp,hp];ring)]
+    rw [mul,mul,map_mul,dz,dz,hp,hp]
+    ring
+  have dzero : d 0 = 0 := by simpa using (dadd 0 0).symm
+  have hone : θ 1 = 0 := by simpa using (mul 1 1).symm
+  refine ⟨⟨⟨d,dzero⟩,dadd⟩,dmul,?_⟩
+  intro u
+  change d (φ u) = _
+  simpa only [map_one,mul_one,hone,mul_zero,sub_zero] using
+    rule (φ u) u 1 (by simp) (by simp)
+
+end Dn.Curve
+end
+end
+
+/-! Dn.FunctionField -/
+section
+/-!
+The characteristic-zero function field of the irreducible curve and its
+derivative along the first coordinate. We divide by the image of F_y,
+which is nonzero at the specified smooth point. This works even when
+one of the coordinates vanishes.
+-/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+set_option maxHeartbeats 1500000
+
+theorem dx_mul (P Q : R₂) : dx (P*Q) = dx P*Q + P*dx Q := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [add_mul,dx_add,hp,hq,dx_add]
+    ring
+  | monomial i p =>
+    induction Q using Polynomial.induction_on' with
+    | add f g hf hg =>
+      rw [mul_add,dx_add,hf,hg,dx_add]
+      ring
+    | monomial j q =>
+      rw [monomial_mul_monomial,dx_monomial,dx_monomial,dx_monomial,
+        monomial_mul_monomial,monomial_mul_monomial,derivative_mul,map_add]
+
+private theorem coordinate_derivative {K : Type} [Field K]
+    (F : R₂) (φ : R₂ →+* K) (hker : ∀ P, φ P=0 ↔ F ∣ P)
+    (hfy : φ F.derivative ≠ 0)
+    (hfrac : ∀ z : K, ∃ p q : R₂, φ q ≠ 0 ∧ φ p=z*φ q) :
+    ∃ D : K →+ K, (∀ a b, D (a*b)=D a*b+a*D b) ∧
+      (∀ P, D (φ P)*φ (B F)=φ (delta F P)) := by
+  let θ := fun P : R₂ => φ (F.derivative*dx P - dx F*P.derivative) / φ F.derivative
+  have hadd (P Q : R₂) : θ (P+Q)=θ P+θ Q := by
+    unfold θ
+    simp only [dx_add,map_mul,map_add,map_sub]
+    ring
+  have hmul (P Q : R₂) : θ (P*Q)=θ P*φ Q + φ P*θ Q := by
+    unfold θ
+    simp only [dx_mul,derivative_mul,map_mul,map_add,map_sub]
+    ring
+  have he (P : R₂) (hp : φ P=0) : θ P=0 := by
+    obtain ⟨Q,rfl⟩ := (hker _).mp hp
+    have hf := (hker F).mpr dvd_rfl
+    have hf' : θ F=0 := by unfold θ; rw [mul_comm F.derivative,sub_self,map_zero,zero_div]
+    rw [hmul,hf,hf',zero_mul,zero_mul,add_zero]
+  obtain ⟨D,hprod,hθ⟩ := extend_derivative φ θ hfrac hadd hmul he
+  refine ⟨D,hprod,?_⟩
+  intro P
+  rw [hθ, B,delta,map_mul φ (C X*X),map_mul φ (C X*X)]
+  unfold θ
+  dnFieldRing
+
+set_option synthInstance.maxHeartbeats 500000 in
+theorem function_field {F : R₂} (hp : Irreducible F)
+    {x y : ℂ} (hz : (graphHom (C y) F).eval x=0)
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0) :
+    ∃ (K : Type) (_ : Field K) (_ : CharZero K) (φ : R₂ →+* K) (D : K →+ K),
+      (∀ P, φ P=0 ↔ F ∣ P) ∧ (∀ a b, D (a*b)=D a*b+a*D b) ∧
+      (∀ P, D (φ P)*φ (B F)=φ (delta F P)) := by
+  let I := Ideal.span ({F} : Set R₂)
+  let _ : I.IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp.prime
+  obtain ⟨K,hK,φ,hI,hfrac⟩ := restriction_field I
+  have hker (P : R₂) : φ P=0 ↔ F ∣ P :=
+    (hI P).trans Ideal.mem_span_singleton
+  let ψ := (evalRingHom x).comp (graphHom (C y))
+  have hz' : ψ F = 0 := hz
+  have vanish (P : R₂) (h : φ P=0) : ψ P = 0 := by
+    obtain ⟨Q,rfl⟩ := (hker _).mp h
+    rw [map_mul,hz',zero_mul]
+  have hchar : CharZero K := by
+    constructor
+    intro i j he
+    have h := vanish ((i:R₂)-j) (by rw [map_sub,map_natCast,map_natCast,he,sub_self])
+    rw [map_sub,map_natCast,map_natCast,sub_eq_zero] at h
+    exact_mod_cast h
+  have hfy : φ F.derivative ≠ 0 := fun h => hs (vanish _ h)
+  obtain ⟨D,hprod,hchain⟩ := coordinate_derivative F φ hker hfy hfrac
+  exact ⟨K,inferInstance,hchar,φ,D,hker,hprod,hchain⟩
+
+theorem function_field_nonzero {F : R₂} {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (hz : (graphHom (C y) F).eval x=0) (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    {K : Type*} [Field K] {φ : R₂ →+* K} (hker : ∀ P, φ P=0 ↔ F ∣ P) :
+    φ (B F) ≠ 0 := fun h => not_dvd_B hx hy hz hs ((hker _).mp h)
+
+end Dn.Curve
+end
+end
+
+end
+
+section
+
+/-! Dn.GapRatio -/
+section
+/-! Reduction from two separated characters to the degree of a power. -/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+
+variable {K : Type} [Field K]
+
+private theorem bpow {P : R₂} {k l : ℕ} (h : Bound P k l) (n : ℕ) :
+    Bound (P^n) (n*k) (l^n) := by
+  induction n with
+  | zero => simpa using Bound.nat 1
+  | succ n ih =>
+    rw [pow_succ, Nat.succ_mul, pow_succ]
+    exact ih.mul h
+
+def shiftPoly (P : R₂) (w : ℕ) (u v : ℤ) := P^w * (C X)^u.toNat * X^v.toNat
+
+theorem shift_bound {P : R₂} {k l : ℕ} (h : Bound P k l) {w E : ℕ} {u v : ℤ}
+    (hw : w*k ≤ E) (hu : |u| ≤ (E:ℤ)) (hv : |v| ≤ (E:ℤ)) :
+    Bound (shiftPoly P w u v) (3*E) (l^w) := by
+  apply (((bpow h w).mul (bpow Bound.x u.toNat)).mul (bpow Bound.y v.toNat)).mono
+  · simp only [mul_one]
+    rw [abs_le] at hu hv
+    omega
+  · simp
+
+theorem monomial_ratio {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) (a b : ℤ) :
+    x^a*y^b * (x^(-a).toNat * y^(-b).toNat) = x^a.toNat * y^b.toNat := by
+  have hp (z : K) (hz : z ≠ 0) (c : ℤ) : z^c * z^(-c).toNat = z^c.toNat := by
+    rw [← zpow_natCast, ← zpow_add₀ hz,
+      show c + ((-c).toNat:ℤ) = ↑c.toNat by omega, zpow_natCast]
+  rw [mul_mul_mul_comm, hp x hx, hp y hy]
+
+theorem nonconstant_character (φ : R₂ →+* K) {F : R₂} (D : K →+ K)
+    (dm : ∀ a b, D (a*b) = D a*b+a*D b)
+    (dc : ∀ P, D (φ P) * φ (B F) = φ (delta F P))
+    (hx : φ (C X) ≠ 0) (hy : φ X ≠ 0)
+    (hk : ∀ P, φ P = 0 ↔ F ∣ P)
+    (hw : ∀ a b c d : ℕ, F ∣ Q F a b - Q F c d → a = c ∧ b = d)
+    {a b : ℤ} (hab : a ≠ 0 ∨ b ≠ 0) :
+    D (φ (C X)^a * φ X^b) ≠ 0 := by
+  intro hd
+  have ht := monomial_ratio hx hy a b
+  have hp := field_monomial φ D dm dc a.toNat b.toNat
+  have hn := field_monomial φ D dm dc (-a).toNat (-b).toNat
+  have hdiv : F ∣ Q F a.toNat b.toNat - Q F (-a).toNat (-b).toNat := by
+    apply (hk _).mp
+    rw [map_sub, sub_eq_zero]
+    apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero a.toNat hx) (pow_ne_zero b.toNat hy))
+    rw [← hp, ← ht, dm, hd, zero_mul, zero_add, mul_assoc, hn]
+    simp only [mul_assoc]
+  obtain ⟨h₁,h₂⟩ := hw _ _ _ _ hdiv
+  omega
+
+theorem shift_power {x y p q c : K} (hx : x ≠ 0) (hy : y ≠ 0)
+    {r s a b u v : ℤ} {m w : ℕ} (hr : w*r = (m:ℤ)*a + u) (hs : w*s = (m:ℤ)*b + v)
+    (h : x^r*y^s*p = c*q) :
+    (x^a*y^b)^m * (p^w * x^u.toNat * y^v.toNat) =
+      c^w * (q^w * x^(-u).toNat * y^(-v).toNat) := by
+  have h₀ (z : K) (hz : z ≠ 0) (r a u : ℤ) (hr : w*r = (m:ℤ)*a + u) :
+      (z^r)^w = (z^a)^m * z^u := by
+    rw [← zpow_natCast, ← zpow_mul, mul_comm r, hr, zpow_add₀ hz,
+      mul_comm (m:ℤ), zpow_mul, zpow_natCast]
+  have hw := congrArg (fun z : K => z^w) h
+  simp only [mul_pow, h₀ x hx r a u hr, h₀ y hy s b v hs] at hw
+  calc
+    _ = ((x^a)^m * x^u * ((y^b)^m * y^v) * p^w) *
+        (x^(-u).toNat * y^(-v).toNat) := by
+      rw [mul_pow]
+      conv_lhs =>
+        rw [mul_assoc (p^w), ← monomial_ratio hx hy u v]
+      ring
+    _ = _ := by rw [hw]; ring
+
+end Dn.Curve
+end
+end
+
+/-! Dn.GapDegree -/
+section
+/-! A direct degree obstruction to cancellation of two widely separated
+characters, avoiding any assumption on places of the curve. -/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+
+variable {K : Type} [Field K] [CharZero K]
+
+theorem ratio_obstruction (φ : R₂ →+* K) {F : R₂} (D : K →+ K)
+    (dm : ∀ a b, D (a*b) = D a*b+a*D b)
+    (dc : ∀ P, D (φ P) * φ (B F) = φ (delta F P))
+    (hx : φ (C X) ≠ 0) (hy : φ X ≠ 0)
+    (hk : ∀ P, φ P = 0 ↔ F ∣ P)
+    (hw : ∀ a b c d : ℕ, F ∣ Q F a b - Q F c d → a = c ∧ b = d)
+    {d h k l l' : ℕ} (hf : F ≠ 0) (hF : Bound F d h)
+    {P R : R₂} (hp : Bound P k l) (hq : Bound R k l') (hp' : φ P ≠ 0)
+    {r s : ℤ} (gap : (spread d k : ℤ) < |r| + |s|)
+    {c : K} (hc : c ≠ 0) (hc' : D c = 0) :
+    φ (C X)^r * φ X^s * φ P ≠ c * φ R := by
+  intro he
+  let T := 8*(d+1)
+  let E := T*T*(k+1)
+  have ht : 0 < T := by unfold T; omega
+  have he' : 0 < E := by unfold E; positivity
+  obtain ⟨w,a,b,u,v,hw₀,hw₁,hr,hs,hu,hv⟩ := simultaneous r s T E ht he'
+  have hab : a ≠ 0 ∨ b ≠ 0 := by
+    by_contra! h
+    rw [h.1, mul_zero, zero_add] at hr
+    rw [h.2, mul_zero, zero_add] at hs
+    rw [←hr,abs_mul,abs_of_nonneg (Int.natCast_nonneg w)] at hu
+    rw [←hs,abs_mul,abs_of_nonneg (Int.natCast_nonneg w)] at hv
+    have hw' : 1 ≤ (w:ℤ) := by omega
+    have hr' := (le_mul_of_one_le_left (abs_nonneg r) hw').trans hu
+    have hs' := (le_mul_of_one_le_left (abs_nonneg s) hw').trans hv
+    change (↑(2*E:ℕ):ℤ) < |r| + |s| at gap
+    omega
+  have hn := nonconstant_character φ D dm dc hx hy hk hw hab
+  obtain ⟨L,hl,hi⟩ := independent_powers D dm hn
+  let A : R₂ := (C X)^a.toNat * X^b.toNat
+  let G : R₂ := (C X)^(-a).toNat * X^(-b).toNat
+  have hg : φ G ≠ 0 := by
+    unfold G
+    rw [map_mul,map_pow,map_pow]
+    exact mul_ne_zero (pow_ne_zero _ hx) (pow_ne_zero _ hy)
+  have hga : φ (C X)^a * φ X^b * φ G = φ A := by
+    simp only [A,G,map_mul,map_pow]
+    exact monomial_ratio hx hy a b
+  have hk' : w*k ≤ E := Nat.mul_le_mul hw₁ (Nat.le_succ k)
+  have bp := shift_bound hp hk' hu hv
+  have bq := shift_bound hq hk' (show |-u| ≤ (E:ℤ) by rwa [abs_neg])
+    (show |-v| ≤ (E:ℤ) by rwa [abs_neg])
+  have hp₀ : φ (shiftPoly P w u v) ≠ 0 := by
+    simp only [shiftPoly,map_mul,map_pow]
+    exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ hp') (pow_ne_zero _ hx)) (pow_ne_zero _ hy)
+  have hs₀ : (φ (C X)^a * φ X^b)^(T*E) * φ (shiftPoly P w u v) =
+      c^w * φ (shiftPoly R w (-u) (-v)) := by
+    simp only [shiftPoly,map_mul,map_pow]
+    exact shift_power hx hy hr hs he
+  have hl' := power_degree φ hf ((hk _).mpr dvd_rfl) hF.outer hF.inner L hi hg hga hp₀
+    bp.outer bp.inner bq.outer bq.inner (L.pow_mem (hl c hc') w) (pow_ne_zero _ hc) hs₀
+  unfold T at hl'
+  nlinarith only [hl',he',Nat.zero_le (d*E)]
+
+end Dn.Curve
+end
+end
+
+/-! Dn.Direct -/
+section
+/-! Direct Wronskian nondivisibility on a component at the complex point. -/
+noncomputable section
+namespace Dn.Curve
+open Matrix Polynomial Jet
+local notation "R₂" => (ℤ[X])[X]
+
+def Spaced (s : Columns) (d k : ℕ) : Prop :=
+  ∀ i j, i ≠ j → (spread d (degCost s.N d k) : ℤ) <
+    |(s.a i:ℤ)-s.a j| + |(s.b i:ℤ)-s.b j|
+
+private theorem divide_character {K : Type} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0)
+    {i j a b : ℕ} {p q c : K} (h : x^i * y^j * p = c * (x^a * y^b) * q) :
+    x^((i:ℤ)-a) * y^((j:ℤ)-b) * p = c*q := by
+  rw [zpow_sub₀ hx,zpow_sub₀ hy]
+  simp only [zpow_natCast]
+  field_simp
+  linear_combination h
+
+theorem nondivides_of_gap {F : R₂} {s : Columns} {d h k l A : ℕ}
+    (hp : Irreducible F) (hf : Bound F d h) (hs : ∀ j, Bound (s.L j) k l)
+    (ha : ∀ j, s.a j + s.b j ≤ A) (gap : Spaced s d k)
+    (live : ∀ j, ¬ F ∣ s.L j)
+    {u v : ℂ} (hInv : ∀ P : R₂, (graphHom (C v) P).eval u = 0 →
+      (graphHom (C v⁻¹) P).eval u = 0)
+    (hu : 1 < ‖u‖) (hw : 1 < ‖v‖)
+    (hB : (bheight F : ℝ) < min ‖u‖ ‖v‖)
+    (hz : (graphHom (C v) F).eval u = 0)
+    (hs' : (graphHom (C v) F.derivative).eval u ≠ 0) : ¬ F ∣ s.det F := by
+  have inv := hInv F hz
+  have weights := no_binomial hp.ne_zero hu hw hB hz inv
+  obtain ⟨K,inst,ch,φ,D,hker,dm,dc⟩ := function_field hp hz hs'
+  have reg := function_field_nonzero (norm_pos_iff.mp (zero_lt_one.trans hu))
+    (norm_pos_iff.mp (zero_lt_one.trans hw)) hz hs' hker
+  have hr := reg
+  simp only [B, map_mul, ne_eq, mul_eq_zero, not_or] at hr
+  have hx := hr.1.1
+  have hy := hr.1.2
+  let M (j : Fin s.N) := φ (C X)^(s.a j) * φ X^(s.b j)
+  let f (j : Fin s.N) := M j * φ (s.L j)
+  have hM : ∀ j, M j ≠ 0 := fun _ => mul_ne_zero (pow_ne_zero _ hx) (pow_ne_zero _ hy)
+  have hfn : ∀ j, f j ≠ 0 := fun j => mul_ne_zero (hM j) (mt (hker _).mp (live j))
+  have hsep : MinorGap (rows φ F s) M D s.N := by
+    intro i j hij m hm p q hdet c hc₀ hc' he
+    let T (p : Fin m → Fin s.N) := (W F (s.L ∘ p) (s.a ∘ p) (s.b ∘ p)).det
+    have hh (p : Fin m → Fin s.N) : (firstRows (rows φ F s) p).det = φ (T p) := by
+      unfold T
+      rw [RingHom.map_det]; rfl
+    rw [hh] at hdet
+    rw [hh,hh] at he
+    have hd : m*(k+m*(2*d+4)) ≤ degCost s.N d k := by unfold degCost; gcongr
+    have hb (p : Fin m → Fin s.N) := (hf.wronskian (p := s.L ∘ p) (a := s.a ∘ p)
+      (b := s.b ∘ p) (fun j => hs (p j)) (fun j => ha (p j))).mono hd le_rfl
+    exact ratio_obstruction φ D dm dc hx hy hker weights hp.ne_zero hf (hb p) (hb q)
+      hdet (gap i j hij) hc₀ hc' (divide_character hx hy he)
+  have hind := independent_direct (rows φ F s) M f D (fun i => φ (B F)^(2*i))
+    (map_zero D) (map_add D) dm hfn hM (fun _ => pow_ne_zero _ reg)
+    (fun i j => field_cleared φ D dm dc (s.L j) (s.a j) (s.b j) i)
+    hsep le_rfl id Function.injective_id
+  intro hd
+  have hh := (hker _).mpr hd
+  have he := field_det_identity φ D dm dc s.L s.a s.b
+  unfold Columns.det at hh
+  rw [hh,mul_zero] at he
+  exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun _ _ => pow_ne_zero _ reg)) hind he
+
+end Dn.Curve
+end
+end
+
+end
+
+section
+
+/-! Dn.Elimination -/
+section
+/-! Composition of the finite multiplicity estimates. No limits occur here.
+The two inputs to be obtained from the two-variable Wronskian are
+  * a family of arithmetic factors with the total cost bound,
+  * a nonvanishing minor for a proposed small component.
+The conclusion below gives an explicit lower bound on the height cost. -/
+noncomputable section
+namespace Dn
+open Polynomial Sylvester Jet
+local notation "R₂" => (ℤ[X])[X]
+
+theorem finite_height (s z : Columns) {F : R₂} {x y : ℂ} {q r D h k l A : ℕ}
+    (hp : Irreducible F) (hd : 0 < F.natDegree) (hx : 1 < ‖x‖) (hy : y ≠ 0)
+    (hz : (graphHom (C y) F).eval x = 0)
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (hord : HasOrder X q (s.value x y + z.value x y)) (hc : ∀ i, F ∣ z.L i)
+    (j : Fin s.N) (hj : s.e j ≠ 0) (hr : r+s.N ≤ q+1)
+    (hb : Bound F D h) (hl : ∀ i, Bound (s.L i) k l) (ha : ∀ i, s.a i + s.b i ≤ A)
+    (hh : 1 ≤ h) (hl' : 1 ≤ l)
+    (hne : ¬ F ∣ s.det F) :
+    (‖x‖-1)^r ≤ (expense s.N D h k l A : ℝ) := by
+  apply (s.surviving_height z hp hd hx hy hz hs hord hc j hj hr hne).trans
+  have hw := hb.wronskian hl ha
+  have hN : 0 < s.N := Nat.zero_lt_of_lt j.isLt
+  have hcost : 0 < cost s.N D h k A := Nat.succ_pos _
+  have high : bheight F ^ (s.det F).natDegree * bheight (s.det F) ^ F.natDegree ≤
+      expense s.N D h k l A := by
+    unfold expense
+    apply Nat.mul_le_mul
+    · exact (Nat.pow_le_pow_left hb.size _).trans (Nat.pow_le_pow_right hh hw.outer)
+    · apply (Nat.pow_le_pow_left hw.size _).trans
+      exact Nat.pow_le_pow_right (by positivity) hb.outer
+  exact_mod_cast high
+
+/-- Cost data, with multiplicities represented by repeated indices.
+This deliberately states the quantitative input needed from factorization. -/
+structure Factors (x y : ℂ) (D B : ℕ) where
+  m : ℕ
+  P : Fin m → R₂
+  t : Fin m → ℕ
+  r : Fin m → ℕ
+  prime : ∀ i, Irreducible (P i)
+  ord : ∀ i, Vanishes (P i) x y (r i)
+  inner : ∀ i j, ((P i).coeff j).natDegree ≤ t i
+  norm : ∀ i, bheight (P i) ≤ B^(t i)
+  budget : ∑ i, ((P i).natDegree + t i) < D * ∑ i, r i
+
+end Dn
+end
+end
+
+/-! Dn.FactorSelectOrder -/
+section
+/-! Distributing a prescribed order of vanishing over factors.
+After translation, substitute Y = X Z. Divisibility by a power of the
+prime X then detects the total order, over the whole polynomial ring in Z. -/
+noncomputable section
+namespace Dn.FactorSelect
+open Polynomial Sylvester
+local notation "R₂" => (ℤ[X])[X]
+
+private theorem coeff_ray (P : (ℂ[X])[X]) (j : ℕ) :
+    (P.comp (C X * X)).coeff j = P.coeff j * X^j := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq => rw [add_comp, coeff_add, coeff_add, hp, hq, add_mul]
+  | monomial n a =>
+    rw [← C_mul_X_pow_eq_monomial, mul_comp, C_comp, pow_comp, X_comp, mul_pow,
+      ← mul_assoc, ← C_pow, ← C_mul, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
+    split
+    · subst j
+      rfl
+    · rw [zero_mul]
+
+theorem hasOrder_ray {P : (ℂ[X])[X]} {r : ℕ} :
+    HasOrder X r P ↔ (C X)^r ∣ P.comp (C X * X) := by
+  rw [← C_pow, C_dvd_iff_dvd_coeff]
+  unfold HasOrder
+  apply forall_congr'
+  intro j
+  rw [coeff_ray]
+  by_cases hj : j ≤ r
+  · have eq : (X:ℂ[X]) ^ r = X^(r-j) * X^j := by rw [← pow_add, Nat.sub_add_cancel hj]
+    rw [eq, mul_dvd_mul_iff_right (pow_ne_zero _ X_ne_zero)]
+  · rw [Nat.sub_eq_zero_of_le (by omega : r ≤ j), pow_zero]
+    exact iff_of_true (one_dvd _) (dvd_mul_of_dvd_right (pow_dvd_pow _ (by omega)) _)
+
+private theorem split_dvd {R : Type*} [CommRing R] [IsDomain R]
+    {p : R} (hp : Prime p) {r : ℕ} {a b : R} (h : p^r ∣ a*b) :
+    ∃ i j : ℕ, i+j = r ∧ p^i ∣ a ∧ p^j ∣ b := by
+  induction r generalizing a with
+  | zero => exact ⟨0, 0, rfl, by simp, by simp⟩
+  | succ r ih =>
+    by_cases ha : p ∣ a
+    · obtain ⟨a, rfl⟩ := ha
+      rw [pow_succ', mul_assoc, mul_dvd_mul_iff_left hp.ne_zero] at h
+      obtain ⟨i, j, heq, hi, hj⟩ := ih h
+      exact ⟨i+1, j, by omega, by rw [pow_succ']; exact mul_dvd_mul_left p hi, hj⟩
+    · exact ⟨0, r+1, by omega, by simp, hp.pow_dvd_of_dvd_mul_left _ ha h⟩
+
+theorem vanishes_mul {P Q : R₂} {x y : ℂ} {r : ℕ}
+    (h : Vanishes (P*Q) x y r) :
+    ∃ i j : ℕ, i+j = r ∧ Vanishes P x y i ∧ Vanishes Q x y j := by
+  have hd := hasOrder_ray.mp (hasOrder_iff_coeff.mpr h)
+  rw [translate, Polynomial.map_mul, mul_comp, mul_comp] at hd
+  obtain ⟨i, j, heq, hi, hj⟩ :=
+    split_dvd (prime_C_iff.mpr prime_X) hd
+  exact ⟨i, j, heq, hasOrder_iff_coeff.mp (hasOrder_ray.mpr hi),
+    hasOrder_iff_coeff.mp (hasOrder_ray.mpr hj)⟩
+
+/-- Swap the two polynomial variables to compute the inner degree additively. -/
+def flipVars : R₂ →+* R₂ := eval₂RingHom (mapRingHom C) (C X)
+
+theorem coeff_flipVars (P : R₂) (i j : ℕ) :
+    ((flipVars P).coeff i).coeff j = (P.coeff j).coeff i := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq => rw [_root_.map_add, coeff_add, coeff_add, coeff_add, coeff_add, hp, hq]
+  | monomial n a =>
+    rw [flipVars, coe_eval₂RingHom, eval₂_monomial, ← C_pow, mul_comm, coeff_C_mul,
+      coe_mapRingHom, coeff_map, mul_comm, coeff_C_mul_X_pow, coeff_monomial]
+    by_cases h : j = n
+    · subst j
+      simp
+    · have h' : n ≠ j := Ne.symm h
+      simp_all
+
+theorem flip_ne {P : R₂} (hp : P ≠ 0) : flipVars P ≠ 0 := by
+  intro h
+  apply hp
+  ext j i
+  rw [← coeff_flipVars, h]
+  simp
+
+def degreeCost (P : R₂) : ℕ := P.natDegree + (flipVars P).natDegree
+
+theorem degreeCost_mul {P Q : R₂} (hp : P ≠ 0) (hq : Q ≠ 0) :
+    degreeCost (P*Q) = degreeCost P + degreeCost Q := by
+  unfold degreeCost
+  rw [_root_.map_mul, natDegree_mul hp hq, natDegree_mul (flip_ne hp) (flip_ne hq)]
+  omega
+
+theorem inner_le (P : R₂) (j : ℕ) : (P.coeff j).natDegree ≤ (flipVars P).natDegree := by
+  rw [natDegree_le_iff_coeff_eq_zero]
+  intro i hi
+  rw [← coeff_flipVars, coeff_eq_zero_of_natDegree_lt hi, coeff_zero]
+
+theorem degreeCost_le {P : R₂} {d h : ℕ} (hb : Jet.Bound P d h) : degreeCost P ≤ 2*d := by
+  have h' : (flipVars P).natDegree ≤ d := by
+    rw [natDegree_le_iff_coeff_eq_zero]
+    intro i hi
+    ext j
+    rw [coeff_flipVars, coeff_eq_zero_of_natDegree_lt ((hb.inner j).trans_lt hi), coeff_zero]
+  unfold degreeCost
+  have := hb.outer
+  omega
+
+theorem degreeCost_pos {P : R₂} {x y : ℂ} {r : ℕ}
+    (hp : P ≠ 0) (ho : Vanishes P x y r) (hr : 0 < r) : 0 < degreeCost P := by
+  by_contra! h
+  unfold degreeCost at h
+  have h' := inner_le P 0
+  have eq : P = C (C ((P.coeff 0).coeff 0)) := by
+    exact (eq_C_of_natDegree_eq_zero (by omega : P.natDegree = 0)).trans
+      (congrArg C (eq_C_of_natDegree_eq_zero (by omega)))
+  have hz := ho.at_center hr
+  rw [eq] at hz
+  simp only [graphHom, coe_eval₂RingHom, eval₂_C, coe_mapRingHom, map_C, eval_C,
+    Int.coe_castRingHom, Int.cast_eq_zero] at hz
+  apply hp
+  rw [eq, hz, C_0, C_0]
+
+end Dn.FactorSelect
+end
+end
+
+/-! Dn.MahlerBi -/
+section
+/-!
+Product height for bivariate integral polynomials. Choose a coefficient
+in the second variable of largest height in each factor. The univariate
+bound supplies one common point on the circle at which their product
+is large. Apply the univariate bound again in the remaining variable.
+-/
+noncomputable section
+namespace Dn.Mahler
+open Polynomial Finset Sylvester
+local notation "R₂" => (ℤ[X])[X]
+variable {ι : Type*}
+
+private def row (P : R₂) (i : ℕ) : ℂ[X] := (P.coeff i).map (Int.castRingHom ℂ)
+private def atPoint (z : ℂ) : R₂ →+* ℂ[X] :=
+  mapRingHom (eval₂RingHom (Int.castRingHom ℂ) z)
+
+theorem l1_int (p : ℤ[X]) :
+    l1 (p.map (Int.castRingHom ℂ)) = (Size.int.l1 p : ℝ) := by
+  rw [l1_range _ (p.natDegree+1) (natDegree_map_le.trans_lt (Nat.lt_succ_self _)),
+    Size.l1_range _ _ (p.natDegree+1) (Nat.lt_succ_self _),Nat.cast_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [coeff_map,Int.coe_castRingHom,Complex.norm_intCast]
+  change _ = (↑(p.coeff i).natAbs:ℝ)
+  rw [(dnCompat% Int.cast_natAbs Nat.cast_natAbs),Int.cast_abs]
+
+private lemma bheight_eq (P : R₂) :
+    (bheight P:ℝ) = ∑ j ∈ range (P.natDegree+1), l1 (row P j) := by
+  rw [bheight,Size.l1_range _ _ (P.natDegree+1) (Nat.lt_succ_self _),Nat.cast_sum]
+  simp only [row,l1_int]
+  rfl
+
+private theorem max_row (P : R₂) :
+    ∃ j, (bheight P : ℝ) ≤ 2^P.natDegree * l1 (row P j) := by
+  obtain ⟨j,_,hj⟩ := exists_max_image (range (P.natDegree+1)) (fun k => l1 (row P k))
+    ⟨0,mem_range.mpr (Nat.succ_pos _)⟩
+  refine ⟨j,?_⟩
+  rw [bheight_eq]
+  have hh := sum_le_card_nsmul _ _ _ hj
+  rw [card_range,nsmul_eq_mul] at hh
+  exact hh.trans (mul_le_mul_of_nonneg_right
+    (by exact_mod_cast (show P.natDegree+1 ≤ 2^P.natDegree from Nat.lt_two_pow_self))
+    (l1_nonneg _))
+
+private lemma coeff_le_l1 (p : ℂ[X]) (j : ℕ) : ‖p.coeff j‖ ≤ l1 p := by
+  by_cases hj : p.natDegree < j
+  · rw [coeff_eq_zero_of_natDegree_lt hj,norm_zero]
+    exact l1_nonneg _
+  rw [l1_range _ (p.natDegree+1) (Nat.lt_succ_self _)]
+  exact single_le_sum (f:=fun i => ‖p.coeff i‖) (fun _ _ => norm_nonneg _)
+    (mem_range.mpr (show j < p.natDegree+1 by omega))
+
+private lemma specialize_coeff (P : R₂) (j : ℕ) (z : ℂ) :
+    (atPoint z P).coeff j = (row P j).eval z := by
+  rw [atPoint,coe_mapRingHom,coeff_map,row,eval_map]
+  rfl
+
+private lemma specialize_le (P : R₂) {z : ℂ} (hz : ‖z‖=1) :
+    l1 (atPoint z P) ≤ bheight P := by
+  have hd : (atPoint z P).natDegree ≤ P.natDegree := natDegree_map_le
+  rw [l1_range _ (P.natDegree+1) (Nat.lt_succ_of_le hd),bheight_eq]
+  exact sum_le_sum (fun j _ => by rw [specialize_coeff];exact eval_le _ hz)
+
+open Dn.FactorSelect
+
+private theorem rows_bound (s : Finset ι) (P : ι → R₂) (j : ι → ℕ) :
+    (∏ i ∈ s, l1 (row (P i) (j i))) ≤
+      5^(∑ i ∈ s, degreeCost (P i)) * bheight (∏ i ∈ s, P i) := by
+  obtain ⟨z,hz,hz'⟩ := prod_eval s (fun i => row (P i) (j i))
+  rw [eval_prod,norm_prod] at hz'
+  have hm : (∏ i ∈ s, ‖(row (P i) (j i)).eval z‖) ≤
+      ∏ i ∈ s, l1 (atPoint z (P i)) := by
+    apply (dnCompat% prod_le_prod prod_le_prod₀) (fun _ _ => norm_nonneg _)
+    intro i _
+    rw [←specialize_coeff]
+    exact coeff_le_l1 _ _
+  have hx : (∑ i ∈ s, (row (P i) (j i)).natDegree) +
+      (∑ i ∈ s, (atPoint z (P i)).natDegree) ≤ ∑ i ∈ s, degreeCost (P i) := by
+    rw [←sum_add_distrib]
+    apply sum_le_sum
+    intro i _
+    rw [degreeCost,add_comm]
+    exact Nat.add_le_add natDegree_map_le (natDegree_map_le.trans (inner_le _ _))
+  have hs := prod_l1 s (fun i => atPoint z (P i))
+  rw [←map_prod] at hs
+  refine hz'.trans (mul_le_mul_of_nonneg_left (hm.trans hs) (by positivity) |>.trans ?_)
+  rw [←mul_assoc,←pow_add]
+  exact mul_le_mul (pow_le_pow_right₀ (by norm_num) hx) (specialize_le _ hz)
+    (l1_nonneg _) (by positivity)
+
+/-- The product of integral bivariate heights costs at most ten to the
+sum of the two partial degrees over the factors. -/
+theorem prod_bheight (s : Finset ι) (P : ι → R₂) :
+    (∏ i ∈ s, bheight (P i)) ≤
+      10^(∑ i ∈ s, degreeCost (P i)) * bheight (∏ i ∈ s, P i) := by
+  choose j hj using fun i => max_row (P i)
+  have hh := (dnCompat% (prod_le_prod (s:=s)) (prod_le_prod₀ (s:=s))) (fun i _ => Nat.cast_nonneg (α:=ℝ) (bheight (P i)))
+    (fun i _ => hj i)
+  rw [prod_mul_distrib,prod_pow_eq_pow_sum] at hh
+  have hd : (∑ i ∈ s, (P i).natDegree) ≤ ∑ i ∈ s, degreeCost (P i) :=
+    sum_le_sum (fun _ _ => Nat.le_add_right _ _)
+  have ht := hh.trans (mul_le_mul (pow_le_pow_right₀ (by norm_num) hd) (rows_bound s P j)
+    (prod_nonneg (fun _ _ => l1_nonneg _)) (by positivity))
+  rw [←mul_assoc,←mul_pow,show (2:ℝ)*5=10 by norm_num] at ht
+  exact_mod_cast ht
+
+end Dn.Mahler
+end
+end
+
+/-! Dn.FactorSelect -/
+section
+/-! Arithmetic factorization of a nonzero polynomial with a prescribed
+vanishing order, and the conversion of a product height estimate into
+the additive budget in §8. Every occurrence of a repeated factor receives
+its own index. -/
+noncomputable section
+namespace Dn.FactorSelect
+open Polynomial Sylvester Finset
+local notation "R₂" => (ℤ[X])[X]
+
+/-- Every irreducible occurrence carries a part of the prescribed order.
+The orders sum to precisely the requested lower bound. -/
+theorem decomposition {P : R₂} {x y : ℂ} {r : ℕ} (hp : P ≠ 0) (hu : ¬IsUnit P)
+    (ho : Vanishes P x y r) :
+    ∃ L : List (R₂ × ℕ), (L.map Prod.fst).prod = P ∧
+      (∀ a ∈ L, Irreducible a.1 ∧ Vanishes a.1 x y a.2) ∧
+      (L.map Prod.snd).sum = r ∧
+      (L.map fun a => degreeCost a.1).sum = degreeCost P := by
+  induction P using WfDvdMonoid.induction_on_irreducible generalizing r with
+  | zero => exact (hp rfl).elim
+  | unit u h => exact (hu h).elim
+  | mul P F hp' hf ih =>
+    by_cases h : IsUnit P
+    · refine ⟨[(F*P,r)], by simp, ?_, by simp, by simp⟩
+      intro a ha
+      obtain rfl := List.mem_singleton.mp ha
+      exact ⟨(irreducible_mul_isUnit h).mpr hf, ho⟩
+    obtain ⟨i,j,heq,hi,hj⟩ := vanishes_mul ho
+    obtain ⟨L, hL, hpr, hs, hd⟩ := ih hp' h hj
+    refine ⟨(F,i)::L, by simp [hL], ?_, by simp [hs,heq], ?_⟩
+    · intro a ha
+      rcases List.mem_cons.mp ha with h' | h'
+      · subst a
+        exact ⟨hf, hi⟩
+      · exact hpr a h'
+    · rw [List.map_cons, List.sum_cons, hd, degreeCost_mul hf.ne_zero hp']
+
+theorem degree_bound (P : R₂) : Jet.Bound P (degreeCost P) (bheight P) :=
+  ⟨Nat.le_add_right _ _, fun j => (inner_le P j).trans (Nat.le_add_left _ _), le_rfl⟩
+
+private theorem unit_cost {P : R₂} (h : IsUnit P) : degreeCost P = 0 := by
+  obtain ⟨p,hp,rfl⟩ := Polynomial.isUnit_iff.mp h
+  obtain ⟨u,_,rfl⟩ := Polynomial.isUnit_iff.mp hp
+  simp only [degreeCost, natDegree_C, flipVars, coe_eval₂RingHom, eval₂_C,
+    coe_mapRingHom, map_C, zero_add]
+
+theorem factor_list {P : R₂} {x y : ℂ} {r d h : ℕ}
+    (hp : P ≠ 0) (hb : Jet.Bound P d h) (ho : Vanishes P x y r) (hr : 0 < r) :
+    ∃ L : List (R₂ × ℕ), (L.map Prod.fst).prod = P ∧
+      (∀ a ∈ L, Irreducible a.1 ∧ Vanishes a.1 x y a.2) ∧
+      (L.map Prod.snd).sum = r ∧ (L.map fun a => degreeCost a.1).sum ≤ 2*d := by
+  have hu : ¬IsUnit P := fun hu => (degreeCost_pos hp ho hr).ne' (unit_cost hu)
+  obtain ⟨L,hl,hpr,hs,hd⟩ := decomposition hp hu ho
+  exact ⟨L,hl,hpr,hs,hd.le.trans (degreeCost_le hb)⟩
+
+theorem height_pos {P : R₂} (hp : P ≠ 0) : 0 < bheight P := by
+  have h := leadingCoeff_ne_zero.mpr (leadingCoeff_ne_zero.mpr hp)
+  apply lt_of_lt_of_le _ (leading_height_le P)
+  rw [Size.l1_range _ P.leadingCoeff _ (Nat.lt_succ_self _), sum_range_succ,
+    coeff_natDegree]
+  exact Nat.add_pos_right _ (Int.natAbs_pos.mpr h)
+
+private theorem list_sum {α : Type*} (L : List α) (f : α → ℕ) :
+    (L.map f).sum = ∑ i : Fin L.length, f (L.get i) := by
+  rw [← List.sum_ofFn, ← Function.comp_def, ← List.map_ofFn, List.ofFn_get]
+
+private theorem list_prod {α : Type*} (L : List α) (f : α → R₂) :
+    (L.map f).prod = ∏ i : Fin L.length, f (L.get i) := by
+  rw [← List.prod_ofFn, ← Function.comp_def, ← List.map_ofFn, List.ofFn_get]
+
+/-- Round each base-B logarithm up with one extra unit. We charge the
+rounding only on factors with positive assigned order. -/
+def allowance (B : ℕ) (P : R₂) := (flipVars P).natDegree + (Nat.log B (bheight P) + 1)
+
+theorem allowance_norm {B : ℕ} (hB : 2 ≤ B) (P : R₂) :
+    bheight P ≤ B^(allowance B P) := by
+  exact (Nat.lt_pow_succ_log_self hB _).le.trans
+    (Nat.pow_le_pow_right (by omega) (Nat.le_add_left _ _))
+
+theorem allowance_le {P : R₂} {x y : ℂ} {r : ℕ} (hp : P ≠ 0)
+    (ho : Vanishes P x y r) (hr : 0 < r) (B : ℕ) :
+    P.natDegree + allowance B P ≤ 2*degreeCost P + Nat.log B (bheight P) := by
+  have := degreeCost_pos hp ho hr
+  unfold degreeCost allowance at *
+  omega
+
+private def active (L : List (R₂ × ℕ)) : List (R₂ × ℕ) :=
+  L.filter fun a => decide (0 < a.2)
+
+private theorem active_sum (L : List (R₂ × ℕ)) :
+    ((active L).map Prod.snd).sum = (L.map Prod.snd).sum := by
+  induction L with
+  | nil => rfl
+  | cons a L ih =>
+    unfold active at *
+    by_cases h : 0 < a.2
+    · simp [h, ih]
+    · have h' : a.2 = 0 := by omega
+      simp [h', ih]
+
+private theorem active_budget (L : List (R₂ × ℕ)) {x y : ℂ} (B : ℕ)
+    (hf : ∀ a ∈ L, Irreducible a.1 ∧ Vanishes a.1 x y a.2) :
+    ((active L).map fun a => a.1.natDegree + allowance B a.1).sum ≤
+      2 * (L.map fun a => degreeCost a.1).sum +
+      (L.map fun a => Nat.log B (bheight a.1)).sum := by
+  induction L with
+  | nil => simp [active]
+  | cons a L ih =>
+    have h := ih (fun b hb => hf b (List.mem_cons_of_mem _ hb))
+    obtain ⟨hp,ho⟩ := hf a (List.mem_cons_self ..)
+    unfold active at h ⊢
+    simp at h
+    by_cases hr : 0 < a.2
+    · have ha := allowance_le hp.ne_zero ho hr B
+      simp [hr]
+      omega
+    · simp [hr]
+      omega
+
+/-- A product estimate for a complete irreducible factorization is the
+only height input required by the selection argument. -/
+def ProductBound (P : R₂) (d H : ℕ) : Prop :=
+  ∀ {m : ℕ} (f : Fin m → R₂), (∀ i, Irreducible (f i)) →
+    (∏ i, f i) = P → (∑ i, degreeCost (f i)) ≤ 2*d → (∏ i, bheight (f i)) ≤ H
+
+theorem factors_of_product_bound {P : R₂} {x y : ℂ} {r d h B D k : ℕ}
+    (hp : P ≠ 0) (hb : Jet.Bound P d h) (ho : Vanishes P x y r)
+    (hB : 2 ≤ B) (hlim : 4*d + k < D*r)
+    (hgt : ProductBound P d (B^k)) : Nonempty (Factors x y D B) := by
+  have hr : 0 < r := by
+    by_contra! h
+    rw [show r = 0 by omega, mul_zero] at hlim
+    omega
+  obtain ⟨L,hl,hpr,hs,hd⟩ := factor_list hp hb ho hr
+  have hlog : (L.map fun a => Nat.log B (bheight a.1)).sum ≤ k := by
+    rw [list_prod] at hl
+    have hu := hd
+    rw [list_sum] at hu
+    have hif : ∀ i, Irreducible (L.get i).1 :=
+      fun i => (hpr _ (L.get_mem i)).1
+    have hg := hgt (fun i => (L.get i).1) hif hl hu
+    rw [list_sum, ← Nat.pow_le_pow_iff_right (a := B) hB, ← prod_pow_eq_pow_sum]
+    exact ((dnCompat% prod_le_prod' prod_le_prod) (fun i _ =>
+      Nat.pow_log_le_self B (height_pos (hif i).ne_zero).ne')).trans hg
+  have hk := active_budget L B hpr
+  have hsum := (active_sum L).trans hs
+  rw [list_sum] at hk hsum
+  have hactive : ∀ i : Fin (active L).length,
+      Irreducible ((active L).get i).1 ∧
+      Vanishes ((active L).get i).1 x y ((active L).get i).2 :=
+    fun i => hpr _ (List.mem_filter.mp ((active L).get_mem i)).1
+  refine ⟨{
+    m := (active L).length
+    P := fun i => ((active L).get i).1
+    t := fun i => allowance B ((active L).get i).1
+    r := fun i => ((active L).get i).2
+    prime := fun i => (hactive i).1
+    ord := fun i => (hactive i).2
+    inner := fun i j => (inner_le _ j).trans (Nat.le_add_right _ _)
+    norm := fun _ => allowance_norm hB _
+    budget := ?_ }⟩
+  rw [hsum]
+  omega
+
+/-- In particular, exponential loss in the bidegree and an exponential
+height in the order suffice for a fixed choice of D. -/
+theorem factors {P : R₂} {x y : ℂ} {r d h B D A d₀ : ℕ}
+    (hp : P ≠ 0) (hb : Jet.Bound P d h) (ho : Vanishes P x y r) (hr : 0 < r)
+    (hB : 2 ≤ B) (hd : d ≤ d₀*r) (hh : h ≤ B^(d₀*r))
+    (hD : (A+5)*d₀ < D) (hgt : ProductBound P d (2^(A*d)*h)) :
+    Nonempty (Factors x y D B) := by
+  apply factors_of_product_bound (k := A*d+d₀*r) hp hb ho hB
+  · have := Nat.mul_lt_mul_of_pos_right hD hr
+    rw [Nat.mul_assoc, Nat.add_mul] at this
+    have := Nat.mul_le_mul_left A hd
+    omega
+  · intro m f hpr heq hdeg
+    rw [pow_add]
+    exact (hgt f hpr heq hdeg).trans (Nat.mul_le_mul (Nat.pow_le_pow_left hB _) hh)
+
+/-- The bivariate height theorem supplies the product hypothesis
+with a binary exponent of seven times the degree bound. -/
+theorem product_bound {P : R₂} {d h : ℕ} (hb : Jet.Bound P d h) :
+    ProductBound P d (2^(7*d)*h) := by
+  intro m f _ heq hdeg
+  have hp := Mahler.prod_bheight univ f
+  rw [heq] at hp
+  apply hp.trans
+  apply Nat.mul_le_mul _ hb.size
+  apply (Nat.pow_le_pow_right (by decide : 0 < 10) hdeg).trans
+  rw [pow_mul, pow_mul]
+  exact Nat.pow_le_pow_left (by decide) _
+
+theorem factors_of_order {P : R₂} {x y : ℂ} {r d h B D d₀ : ℕ}
+    (hp : P ≠ 0) (hb : Jet.Bound P d h) (ho : Vanishes P x y r) (hr : 0 < r)
+    (hB : 2 ≤ B) (hd : d ≤ d₀*r) (hh : h ≤ B^(d₀*r)) (hD : 12*d₀ < D) :
+    Nonempty (Factors x y D B) :=
+  factors (A := 7) hp hb ho hr hB hd hh hD (product_bound hb)
+
+end Dn.FactorSelect
+end
+end
+
+/-! Dn.DivisorBound -/
+section
+/-! Dividing out a common factor costs at most an exponential in the
+bidegree, independently of the size and multiplicity of that factor. -/
+noncomputable section
+namespace Dn.FactorSelect
+open Polynomial Sylvester Jet
+local notation "R₂" => (ℤ[X])[X]
+
+theorem flip_bound {P : R₂} {k l : ℕ} (h : Bound P k l) :
+    (flipVars P).natDegree ≤ k := by
+  rw [natDegree_le_iff_coeff_eq_zero]
+  intro i hi
+  ext j
+  rw [coeff_flipVars, coeff_eq_zero_of_natDegree_lt ((h.inner j).trans_lt hi), coeff_zero]
+
+theorem divisor_bound {P Q : R₂} {k l : ℕ} (hp : P ≠ 0)
+    (h : Bound (P*Q) k l) : Bound Q k (2^(8*k)*l) := by
+  by_cases hq : Q = 0
+  · subst Q
+    exact ⟨by simp,fun _ => by simp,by simp [Size.l1]⟩
+  have hn := mul_ne_zero hp hq
+  have hd := flip_bound h
+  rw [_root_.map_mul, natDegree_mul (flip_ne hp) (flip_ne hq)] at hd
+  refine ⟨(natDegree_le_of_dvd (dvd_mul_left _ _) hn).trans h.outer,
+    fun j => (inner_le _ _).trans (by omega),?_⟩
+  have hv := Mahler.prod_bheight Finset.univ (fun i : Fin 2 => if i=0 then P else Q)
+  simp only [Fin.prod_univ_two,Fin.sum_univ_two,(dnCompat% if_true ite_true),
+    one_ne_zero,(dnCompat% if_false ite_false)] at hv
+  have hd' := degreeCost_le h
+  rw [degreeCost_mul hp hq] at hd'
+  have hu : 10^(degreeCost P+degreeCost Q) ≤ 2^(8*k) := by
+    apply (Nat.pow_le_pow_right (by decide : 0 < 10) hd').trans
+    rw [pow_mul,pow_mul]
+    exact Nat.pow_le_pow_left (by decide) _
+  exact (Nat.le_mul_of_pos_left _ (height_pos hp)).trans
+    (hv.trans (Nat.mul_le_mul hu h.size))
+
+end Dn.FactorSelect
+end
+end
+
+end
+
+section
+
+/-! Dn.EulerJet -/
+section
+/-! The two logarithmic derivatives at the actual center. -/
+noncomputable section
+namespace Dn.Euler
+open Polynomial Jet Sylvester
+local notation "R₂" => (ℤ[X])[X]
+local notation "S₂" => (ℂ[X])[X]
+
+def tr (x y : ℂ) : R₂ →+* S₂ :=
+  (compRingHom (X+C (C y))).comp
+    (mapRingHom ((compRingHom (X+C x)).comp (mapRingHom (Int.castRingHom ℂ))))
+
+theorem tr_eq (x y : ℂ) (P : R₂) : tr x y P = translate (Int.castRingHom ℂ) x y P := rfl
+
+def px (P : S₂) : S₂ := P.sum fun i a => monomial i a.derivative
+
+theorem px_add (P Q : S₂) : px (P+Q) = px P + px Q := by
+  unfold px
+  apply sum_add_index <;> simp
+
+theorem px_monomial (a : ℂ[X]) (n : ℕ) :
+    px (monomial n a) = monomial n a.derivative := by
+  unfold px
+  rw [sum_monomial_index]
+  simp
+
+theorem px_mul (P Q : S₂) : px (P*Q) = px P*Q + P*px Q := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [add_mul,px_add,hp,hq,px_add]
+    ring
+  | monomial i p =>
+    induction Q using Polynomial.induction_on' with
+    | add f g hf hg =>
+      rw [mul_add,px_add,hf,hg,px_add]
+      ring
+    | monomial j q =>
+      rw [monomial_mul_monomial,px_monomial,px_monomial,px_monomial,
+        monomial_mul_monomial,monomial_mul_monomial,derivative_mul,map_add]
+
+theorem px_C (a : ℂ[X]) : px (C a) = C a.derivative := by
+  change px (monomial 0 a) = _
+  rw [px_monomial,monomial_zero_left]
+
+theorem px_X : px X = 0 := by
+  rw [← monomial_one_one_eq_X, px_monomial, derivative_one, map_zero]
+
+theorem px_pow {P : S₂} (h : px P = 0) (n : ℕ) : px (P^n) = 0 := by
+  induction n with
+  | zero => rw [pow_zero,← C_1,px_C,derivative_one,map_zero]
+  | succ n ih => rw [pow_succ,px_mul,h,ih,zero_mul,mul_zero,add_zero]
+
+theorem px_coeff (P : S₂) (i : ℕ) : (px P).coeff i = (P.coeff i).derivative := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => rw [px_add,coeff_add,coeff_add,hp,hq,derivative_add]
+  | monomial n a =>
+    rw [px_monomial,(dnCompat% coeff_monomial coeff_monomial_apply),(dnCompat% coeff_monomial coeff_monomial_apply)]
+    split <;> simp
+
+theorem px_order {P : S₂} {r : ℕ} (h : HasOrder X r P) :
+    HasOrder X (r-1) (px P) := by
+  intro i
+  rw [px_coeff,show r-1-i=r-i-1 by omega]
+  obtain ⟨Q,hq⟩ := h i
+  rw [hq,derivative_mul,derivative_X_pow]
+  exact dvd_add (dvd_mul_of_dvd_left (dvd_mul_left _ _) _)
+    (dvd_mul_of_dvd_left (pow_dvd_pow _ (Nat.sub_le _ _)) _)
+
+theorem tr_x (x y : ℂ) : tr x y (C X) = C (X+C x) := by simp [tr]
+theorem tr_y (x y : ℂ) : tr x y X = X+C (C y) := by simp [tr]
+
+theorem tr_dx (x y : ℂ) (P : R₂) : tr x y (dx P) = px (tr x y P) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => rw [dx_add,map_add,hp,hq,map_add,px_add]
+  | monomial n a =>
+    rw [dx_monomial,← C_mul_X_pow_eq_monomial,← C_mul_X_pow_eq_monomial,
+      map_mul,map_pow,map_mul,map_pow,tr_y,px_mul,
+      px_pow (by rw [px_add,px_X,px_C,derivative_C,map_zero,add_zero])]
+    simp [tr,px_C,derivative_comp,derivative_map]
+
+end Dn.Euler
+end
+end
+
+/-! Dn.EulerRows -/
+section
+/-! Iterated logarithmic differentiation supplies all rows at the center. -/
+noncomputable section
+namespace Dn.Euler
+open Polynomial Jet Sylvester Matrix
+local notation "R₂" => (ℤ[X])[X]
+local notation "S₂" => (ℂ[X])[X]
+variable (H : ℕ) (x y : ℂ)
+
+def op : S₂ →+ S₂ where
+  toFun P := C (X+C x) * px P + (H:S₂)*(X+C (C y))*P.derivative
+  map_zero' := by simp [px]
+  map_add' P Q := by rw [px_add,derivative_add]; ring
+
+theorem op_mul (P Q : S₂) :
+    op H x y (P*Q) = op H x y P * Q + P * op H x y Q := by
+  simp only [op,AddMonoidHom.coe_mk,ZeroHom.coe_mk,px_mul,derivative_mul]
+  ring
+
+theorem op_order {P : S₂} {r : ℕ} (h : HasOrder X r P) :
+    HasOrder X (r-1) (op H x y P) :=
+  ((px_order h).mul_left _).add (h.deriv.mul_left _)
+
+theorem op_const (e : ℂ) : op H x y (C (C e)) = 0 := by simp [op,px_C]
+
+theorem op_pow {P : S₂} {a : S₂} (h : op H x y P = a*P) (k : ℕ) :
+    op H x y (P^k) = k*a*P^k := by
+  induction k with
+  | zero =>
+    have hh := op_mul H x y 1 1
+    simp only [one_mul,mul_one] at hh
+    simp only [pow_zero,Nat.cast_zero,zero_mul]
+    exact add_left_cancel ((add_zero _).trans hh).symm
+  | succ k ih =>
+    rw [pow_succ,op_mul,ih,h,Nat.cast_succ]; ring
+
+def weight (a b : ℕ) (e : ℂ) : S₂ := C (C e) * (C (X+C x))^a * (X+C (C y))^b
+
+theorem op_weight (a b : ℕ) (e : ℂ) :
+    op H x y (weight x y a b e) = ((a+H*b:ℕ):S₂)*weight x y a b e := by
+  have hx : op H x y (C (X+C x)) = 1 * C (X+C x) := by simp [op,px_C,px_add]
+  have hy : op H x y (X+C (C y)) = (H:S₂) * (X+C (C y)) := by simp [op,px_C,px_add,px_X]
+  unfold weight
+  rw [op_mul,op_mul,op_const,op_pow _ _ _ hx,op_pow _ _ _ hy,Nat.cast_add,Nat.cast_mul]
+  ring
+
+theorem op_step (a b : ℕ) (e : ℂ) (P : R₂) :
+    op H x y (weight x y a b e * tr x y P) =
+      weight x y a b e * tr x y (step H a b P) := by
+  have hd : tr x y P.derivative = (tr x y P).derivative := translate_derivative _ _ _ _
+  rw [op_mul,op_weight]
+  simp only [step,map_add,map_mul,map_natCast,tr_x,tr_y,tr_dx,hd,op,
+    AddMonoidHom.coe_mk,ZeroHom.coe_mk]
+  ring
+
+def weights (s : Columns) (i : Fin s.N) := weight x y (s.a i) (s.b i) (s.e i)
+
+theorem rows_order (s : Columns) {r : ℕ} (ho : HasOrder X r (s.value x y)) (n : ℕ) :
+    HasOrder X (r-n) (∑ j, weights x y s j * tr x y
+      ((step H (s.a j) (s.b j))^[n] (s.L j))) := by
+  induction n with
+  | zero =>
+    simp only [Function.iterate_zero_apply,Nat.sub_zero,weights,weight,tr_eq,mul_assoc]
+    simpa only [Columns.value,translatedSum,mul_assoc] using ho
+  | succ n ih =>
+    have h := op_order H x y ih
+    rw [map_sum,Nat.sub_sub] at h
+    simp only [weights,op_step] at h
+    simpa only [Function.iterate_succ_apply',weights] using h
+
+end Dn.Euler
+end
+end
+
+/-! Dn.Euler -/
+section
+/-! Nonvanishing of the Euler determinant. Extract the leading coefficient
+in each variable in turn. The two coefficient extractions give a matrix
+of powers with distinct bases, with nonzero column factors. -/
+noncomputable section
+namespace Dn.Euler
+open Polynomial Jet Finset
+local notation "R₂" => (ℤ[X])[X]
+
+private theorem prod_coeff {R : Type*} [CommRing R] {N : ℕ}
+    (f : Fin N → R[X]) (d : Fin N → ℕ) (h : ∀ i, (f i).natDegree ≤ d i)
+    (S : Finset (Fin N)) :
+    (∏ i ∈ S, f i).coeff (∑ i ∈ S, d i) = ∏ i ∈ S, (f i).coeff (d i) := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | @insert a S ha ih =>
+    rw [prod_insert ha, sum_insert ha, prod_insert ha,
+      (dnCompat% coeff_mul_of_natDegree_le coeff_mul_add_eq_of_natDegree_le) (h a) ((natDegree_prod_le S f).trans
+        (Finset.sum_le_sum fun i _ => h i)), ih]
+
+private theorem det_coeff {R : Type*} [CommRing R] {N : ℕ}
+    (M : Matrix (Fin N) (Fin N) R[X]) (d : Fin N → ℕ)
+    (h : ∀ i j, (M i j).natDegree ≤ d j) :
+    M.det.coeff (∑ j, d j) = (Matrix.of fun i j => (M i j).coeff (d j)).det := by
+  rw [Matrix.det_apply, Matrix.det_apply, (dnCompat% finset_sum_coeff finsetSum_coeff)]
+  refine sum_congr rfl fun σ _ => ?_
+  rw [(dnCompat% coeff_smul AddMonoidAlgebra.coeff_smul_apply), prod_coeff (fun j => M (σ j) j) d (fun j => h (σ j) j)]
+  rfl
+
+private theorem powers_zero {n : ℕ} (u v : Fin n → ℤ)
+    (h : ∀ i : Fin n, ∑ j, u j ^ i.val * v j = 0)
+    (S : Finset (Fin n)) (k : ℕ) (hk : k + S.card < n) :
+    ∑ j, u j ^ k * v j * ∏ a ∈ S, (u j - u a) = 0 := by
+  induction S using Finset.induction_on generalizing k with
+  | empty =>
+    simp only [card_empty, add_zero] at hk
+    simpa using h ⟨k, hk⟩
+  | @insert i S hi ih =>
+    rw [(dnCompat% card_insert_of_not_mem card_insert_of_notMem) hi] at hk
+    calc
+      _ = ∑ j, ((u j ^ (k+1) * v j * ∏ a ∈ S, (u j - u a)) -
+          u i * (u j ^ k * v j * ∏ a ∈ S, (u j - u a))) := by
+        refine sum_congr rfl fun j _ => ?_
+        rw [prod_insert hi, pow_succ]
+        ring
+      _ = 0 := by
+        rw [sum_sub_distrib, ← mul_sum, ih (k+1) (by omega), ih k (by omega)]
+        ring
+
+private theorem powers_det {n : ℕ} (u α : Fin n → ℤ)
+    (hu : Function.Injective u) (hα : ∀ j, α j ≠ 0) :
+    (Matrix.of fun (i j : Fin n) => u j ^ i.val * α j).det ≠ 0 := by
+  intro hd
+  obtain ⟨v,hv,hz⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hd
+  have h : ∀ i : Fin n, ∑ j, u j ^ i.val * (α j * v j) = 0 := by
+    intro i
+    simpa only [Matrix.mulVec, dotProduct, Matrix.of_apply, mul_assoc,
+      Pi.zero_apply] using congrFun hz i
+  obtain ⟨i,hi⟩ := not_forall.mp (show ¬ ∀ i, v i = 0 from fun e => hv (funext e))
+  have hs := powers_zero u (fun j => α j * v j) h (univ.erase i) 0 (by
+    rw [card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin]
+    have := i.isLt
+    omega)
+  rw [sum_eq_single i] at hs
+  · have hp : ∏ a ∈ univ.erase i, (u i - u a) ≠ 0 := by
+      exact prod_ne_zero_iff.mpr fun a ha =>
+        sub_ne_zero.mpr fun he => (mem_erase.mp ha).1 (hu he.symm)
+    rw [pow_zero, one_mul] at hs
+    exact (mul_ne_zero (mul_ne_zero (hα i) hi) hp) hs
+  · intro j _ hj
+    rw [prod_eq_zero (mem_erase.mpr ⟨hj,mem_univ j⟩) (sub_self (u j)), mul_zero]
+  · simp
+
+private theorem euler_coeff {A : Type*} [CommRing A] (P : A[X]) (k : ℕ) :
+    (X * P.derivative).coeff k = P.coeff k * k := by
+  cases k with
+  | zero => simp
+  | succ k => rw [coeff_X_mul, coeff_derivative, Nat.cast_succ]
+
+theorem step_coeff (H a b : ℕ) (P : R₂) (p q : ℕ) :
+    ((step H a b P).coeff q).coeff p =
+      (↑(a+p+H*(b+q) : ℕ) : ℤ) * (P.coeff q).coeff p := by
+  simp only [step, mul_assoc, coeff_add, coeff_natCast_mul, euler_coeff, coeff_C_mul,
+    Bound.coeff_dx, coeff_mul_natCast]
+  push_cast
+  ring
+
+theorem iterate_coeff (H a b : ℕ) (P : R₂) (p q i : ℕ) :
+    (((step H a b)^[i] P).coeff q).coeff p =
+      (↑(a+p+H*(b+q) : ℕ) : ℤ)^i * (P.coeff q).coeff p := by
+  induction i with
+  | zero => simp
+  | succ i ih => rw [Function.iterate_succ_apply', step_coeff, ih, pow_succ', mul_assoc]
+
+private theorem decode {H a b c d : ℕ} (ha : a < H) (hc : c < H)
+    (h : a + H*b = c + H*d) : a = c ∧ b = d := by
+  have he := congrArg (· % H) h
+  simp only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hc] at he
+  exact ⟨he,Nat.eq_of_mul_eq_mul_left (show 0 < H by omega) (by omega)⟩
+
+theorem det_ne_zero (s : Columns) {A k h : ℕ} (hL : ∀ j, Bound (s.L j) k h)
+    (hne : ∀ j, s.L j ≠ 0) (ha : ∀ j, s.a j ≤ A) (_hb : ∀ j, s.b j ≤ A)
+    (hsep : ∀ i j, i ≠ j → 2*(k:ℤ) < |(s.a i:ℤ)-s.a j|+|(s.b i:ℤ)-s.b j|) :
+    (matrix s (A+k+1)).det ≠ 0 := by
+  let H := A+k+1
+  let d := fun j => (s.L j).natDegree
+  let e := fun j => ((s.L j).coeff (d j)).natDegree
+  let α := fun j => ((s.L j).coeff (d j)).coeff (e j)
+  let u := fun j => (↑(s.a j + e j + H*(s.b j + d j) : ℕ) : ℤ)
+  have hα : ∀ j, α j ≠ 0 := by
+    intro j
+    exact leadingCoeff_ne_zero.mpr (leadingCoeff_ne_zero.mpr (hne j))
+  have hu : Function.Injective u := by
+    intro i j heq
+    have hl : ∀ p, s.a p + e p < H := by
+      intro p
+      exact Nat.lt_succ_of_le (Nat.add_le_add (ha p) ((hL p).inner (d p)))
+    have hd : ∀ p, d p ≤ k := fun p => (hL p).outer
+    have he : ∀ p, e p ≤ k := fun p => (hL p).inner (d p)
+    obtain ⟨h₁,h₂⟩ := decode (hl i) (hl j) (Int.ofNat_inj.mp heq)
+    by_contra hij
+    have h₃ : |(s.a i:ℤ)-s.a j| ≤ k := abs_le.mpr (by
+      have := he i
+      have := he j
+      omega)
+    have h₄ : |(s.b i:ℤ)-s.b j| ≤ k := abs_le.mpr (by
+      have := hd i
+      have := hd j
+      omega)
+    have := hsep i j hij
+    omega
+  let M := matrix s H
+  have hM : ∀ i j, (M i j).natDegree ≤ d j := by
+    intro i j
+    apply natDegree_le_iff_coeff_eq_zero.mpr
+    intro q hq
+    ext p
+    simp only [M, matrix, Matrix.of_apply, iterate_coeff,
+      coeff_eq_zero_of_natDegree_lt (show (s.L j).natDegree < q from hq), coeff_zero, mul_zero]
+  let M' := Matrix.of fun i j => (M i j).coeff (d j)
+  have hM' : ∀ i j, (M' i j).natDegree ≤ e j := by
+    intro i j
+    apply natDegree_le_iff_coeff_eq_zero.mpr
+    intro p hp
+    simp only [M', M, matrix, Matrix.of_apply, iterate_coeff,
+      coeff_eq_zero_of_natDegree_lt (show ((s.L j).coeff (d j)).natDegree < p from hp), mul_zero]
+  have hM'' : (Matrix.of fun i j => (M' i j).coeff (e j)) =
+      (Matrix.of fun i j : Fin s.N => u j ^ i.val * α j) := by
+    ext i j
+    exact iterate_coeff H (s.a j) (s.b j) (s.L j) (e j) (d j) i.val
+  change M.det ≠ 0
+  intro hz
+  apply powers_det u α hu hα
+  rw [← hM'', ← det_coeff M' e hM']
+  change (Matrix.of fun i j => (M i j).coeff (d j)).det.coeff _ = _
+  rw [← det_coeff M d hM, hz, coeff_zero, coeff_zero]
+
+end Dn.Euler
+end
+end
+
+/-! Dn.EulerDet -/
+section
+/-! A nonzero integer determinant having high total order at the point. -/
+noncomputable section
+namespace Dn.Euler
+open Polynomial Jet Sylvester Matrix FactorSelect
+local notation "R₂" => (ℤ[X])[X]
+local notation "S₂" => (ℂ[X])[X]
+
+theorem cancel_weight {r : ℕ} {P : S₂} {x y e : ℂ} {a b : ℕ}
+    (hx : x ≠ 0) (hy : y ≠ 0) (he : e ≠ 0)
+    (h : HasOrder X r (P * weight x y a b e)) : HasOrder X r P := by
+  apply hasOrder_ray.mpr
+  have hh := hasOrder_ray.mp h
+  rw [mul_comp] at hh
+  have hp : Prime (C (X : ℂ[X])) := prime_C_iff.mpr prime_X
+  refine hp.pow_dvd_of_dvd_mul_right _ ?_ hh
+  intro hd
+  have hh' := _root_.map_dvd ((evalRingHom (0 : ℂ)).comp (evalRingHom (0 : ℂ[X]))) hd
+  simp only [RingHom.coe_comp,Function.comp_apply,coe_evalRingHom,eval_C,eval_X,
+    zero_dvd_iff,eval_comp,weight,eval_mul,eval_pow,eval_add,mul_zero,
+    zero_add] at hh'
+  exact mul_ne_zero (mul_ne_zero he (pow_ne_zero _ hx)) (pow_ne_zero _ hy) hh'
+
+theorem det_vanishes (s : Columns) (H : ℕ) {x y : ℂ} {q r : ℕ}
+    (hx : x ≠ 0) (hy : y ≠ 0) (ho : HasOrder X q (s.value x y))
+    (hr : r+s.N ≤ q+1) (j : Fin s.N) (hj : s.e j ≠ 0) :
+    Vanishes (matrix s H).det x y r := by
+  let M := (tr x y).mapMatrix (matrix s H)
+  have hh : ∀ i, HasOrder X r ((M *ᵥ weights x y s) i) := by
+    intro i
+    have hu := (rows_order H x y s ho i.val).weaken (show r ≤ q-i.val by omega)
+    change HasOrder X r (∑ j, tr x y ((step H (s.a j) (s.b j))^[i.val] (s.L j)) *
+      weights x y s j)
+    simpa only [mul_comm] using hu
+  have hd : HasOrder X r ((M.adjugate *ᵥ (M *ᵥ weights x y s)) j) := by
+    intro i
+    change X^(r-i) ∣ (∑ z, M.adjugate j z * (M *ᵥ weights x y s) z).coeff i
+    rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
+    exact Finset.dvd_sum (fun z _ => ((hh z).mul_left _) i)
+  rw [mulVec_mulVec,adjugate_mul,(dnCompat% Matrix.smul_mulVec_assoc Matrix.smul_mulVec),Matrix.one_mulVec] at hd
+  have ht : tr x y (matrix s H).det = M.det := RingHom.map_det _ _
+  apply hasOrder_iff_coeff.mp
+  rw [← tr_eq,ht]
+  exact cancel_weight hx hy hj hd
+
+end Dn.Euler
+end
+end
+
+/-! Dn.EulerSize -/
+section
+/-! Bidegrees and coefficient sums of the Euler determinant. -/
+noncomputable section
+namespace Dn.Euler
+open Jet Polynomial
+local notation "R₂" => (ℤ[X])[X]
+
+theorem step_bound {a b k l : ℕ} (H : ℕ) {P : R₂} (hP : Bound P k l) :
+    Bound (step H a b P) (k+1) ((k+H*k+(a+H*b))*l) :=
+  (((Bound.x.mul hP.pdx).add (((Bound.nat H).mul Bound.y).mul hP.dy)).add
+    ((Bound.nat (a+H*b)).mul hP)).mono (by omega) (by apply le_of_eq; ring)
+
+theorem iterate_bound {a b A k l N i : ℕ} (H : ℕ) {P : R₂} (hP : Bound P k l)
+    (hab : a+b ≤ A) (hi : i ≤ N) :
+    Bound ((step H a b)^[i] P) (k+i) (eulerCost H A k N ^ i * l) := by
+  induction i with
+  | zero => simpa using hP
+  | succ i ih =>
+    rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
+    apply (step_bound H (ih (by omega))).mono (by omega)
+    apply Nat.mul_le_mul_right
+    calc
+      _ ≤ (H+1)*(a+b+k+i) := by
+        rw [show (H+1)*(a+b+k+i) = (k+i+H*(k+i)+(a+H*b)) + (H*a+b) by ring]
+        omega
+      _ ≤ eulerCost H A k N := Nat.le_succ_of_le (Nat.mul_le_mul_left _ (by omega))
+
+theorem matrix_bound (s : Columns) {H A k l : ℕ}
+    (hL : ∀ j, Bound (s.L j) k l) (ha : ∀ j, s.a j + s.b j ≤ A) :
+    Bound (matrix s H).det (s.N*(k+s.N)) ((s.N*(eulerCost H A k s.N ^ s.N * l))^s.N) := by
+  apply Bound.determinant
+  intro i j
+  have hi := i.isLt.le
+  exact (iterate_bound H (hL j) (ha j) hi).mono (by omega)
+    (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by unfold eulerCost; omega) hi))
+
+end Dn.Euler
+end
+end
+
+end
+
+section
+
+/-! Dn.Strip -/
+section
+/-! Removing a common component after it has been selected. A smooth
+factor costs at most one unit of total order per copy, regardless of
+the other factors of the coefficient polynomials. -/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Sylvester Jet FactorSelect Euler
+local notation "R₂" => (ℤ[X])[X]
+local notation "S₂" => (ℂ[X])[X]
+
+theorem remove_one {F : R₂} {x y : ℂ} {P : S₂} {r : ℕ}
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (ho : HasOrder X (r+1) (tr x y F * P)) : HasOrder X r P := by
+  have hn : ¬ HasOrder X 2 (tr x y F) := by
+    intro hh
+    apply hs
+    have hu : Vanishes F.derivative x y 1 := by
+      apply hasOrder_iff_coeff.mp
+      rw [translate_derivative]
+      exact hh.deriv
+    exact hu.at_center (by decide)
+  have hd := hasOrder_ray.mp ho
+  rw [mul_comp] at hd
+  apply hasOrder_ray.mpr
+  have hp : Prime (C (X : ℂ[X])) := prime_C_iff.mpr prime_X
+  by_cases hv : C X ∣ (tr x y F).comp (C X * X)
+  · obtain ⟨Q,hq⟩ := hv
+    have hn' : ¬ C X ∣ Q := by
+      intro hq'
+      apply hn
+      rw [hasOrder_ray,hq,pow_two]
+      exact mul_dvd_mul_left _ hq'
+    rw [pow_succ',hq,mul_assoc,mul_dvd_mul_iff_left hp.ne_zero] at hd
+    exact hp.pow_dvd_of_dvd_mul_left _ hn' hd
+  · exact (pow_dvd_pow _ (Nat.le_succ r)).trans (hp.pow_dvd_of_dvd_mul_left _ hv hd)
+
+theorem remove_power {F : R₂} {x y : ℂ} {P : S₂} {r t : ℕ}
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (ho : HasOrder X (r+t) (tr x y F^t * P)) : HasOrder X r P := by
+  induction t with
+  | zero => simpa using ho
+  | succ t ih =>
+    rw [pow_succ',mul_assoc,← Nat.add_assoc] at ho
+    exact ih (remove_one hs ho)
+
+theorem remove_common (s : Columns) {F : R₂} {x y : ℂ} {q r k : ℕ}
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (ho : HasOrder X q (s.value x y)) (hr : r+k ≤ q)
+    (hl : ∀ j, (s.L j).natDegree ≤ k) (hne : ∃ j, s.L j ≠ 0) :
+    ∃ (L : Fin s.N → R₂) (t : ℕ), (∀ j, s.L j = F^t * L j) ∧
+      (∃ j, ¬ F ∣ L j) ∧ HasOrder X r (translatedSum x y L s.a s.b s.e) := by
+  classical
+  have hd : 0 < F.natDegree := by
+    by_contra! h
+    have he := eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero h)
+    apply hs
+    rw [he,derivative_C,map_zero,eval_zero]
+  let g (i : ℕ) := ∀ j, F^i ∣ s.L j
+  let t := Nat.findGreatest g k
+  have ht : g t := Nat.findGreatest_spec (Nat.zero_le k) (show g 0 by simp [g])
+  have ht' : t ≤ k := Nat.findGreatest_le _
+  choose L hL using ht
+  refine ⟨L,t,hL,?_,?_⟩
+  · by_contra! ha
+    have hn : g (t+1) := by
+      intro j
+      rw [pow_succ,hL]
+      exact mul_dvd_mul_left _ (ha j)
+    obtain ⟨j,hj⟩ := hne
+    have hb := natDegree_le_of_dvd (hn j) hj
+    rw [natDegree_pow] at hb
+    have hu : t+1 ≤ k :=
+      (Nat.le_mul_of_pos_right _ hd).trans (hb.trans (hl j))
+    exact (Nat.not_succ_le_self t) (Nat.le_findGreatest hu hn)
+  · have he : s.value x y = tr x y F^t * translatedSum x y L s.a s.b s.e := by
+      unfold Columns.value translatedSum
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [hL, ← tr_eq, ← tr_eq, map_mul, map_pow]
+      ring
+    rw [he] at ho
+    exact remove_power hs (ho.weaken (show r+t ≤ q by omega))
+
+end Dn.Curve
+end
+end
+
+/-! Dn.Partition -/
+section
+/-! Discarding selected columns while retaining the indexing and coefficients
+of every surviving column. -/
+noncomputable section
+namespace Dn.Columns
+open Polynomial Jet Sylvester
+local notation "R₂" => (ℤ[X])[X]
+
+/-- Partition according to a predicate on the complete column data.
+The predicate is true on the discarded columns. -/
+theorem partition_by (s : Columns) (p : R₂ → ℕ → ℕ → ℂ → Prop)
+    (hj : ∃ j, ¬ p (s.L j) (s.a j) (s.b j) (s.e j)) :
+    ∃ t z : Columns, t.N ≤ s.N ∧ (∀ x y, s.value x y = t.value x y + z.value x y) ∧
+      (∀ i, p (z.L i) (z.a i) (z.b i) (z.e i)) ∧
+      (∀ i, ¬ p (t.L i) (t.a i) (t.b i) (t.e i)) ∧
+      (∃ _i : Fin t.N, True) ∧ ∃ f : Fin t.N → Fin s.N, Function.Injective f ∧
+      (∀ i, t.L i = s.L (f i)) ∧ (∀ i, t.a i = s.a (f i)) ∧
+      (∀ i, t.b i = s.b (f i)) ∧ (∀ i, t.e i = s.e (f i)) := by
+  classical
+  let q := fun i => ¬ p (s.L i) (s.a i) (s.b i) (s.e i)
+  let g := (Fintype.equivFin {i // q i}).symm
+  let h := (Fintype.equivFin {i // ¬ q i}).symm
+  let f := fun i => (g i).val
+  let u := fun i => (h i).val
+  let t : Columns := ⟨_, s.L ∘ f, s.a ∘ f, s.b ∘ f, s.e ∘ f⟩
+  let z : Columns := ⟨_, s.L ∘ u, s.a ∘ u, s.b ∘ u, s.e ∘ u⟩
+  have hf : Function.Injective f := fun _ _ he => g.injective (Subtype.ext he)
+  obtain ⟨j,hj⟩ := hj
+  refine ⟨t,z,?_,?_,fun i => not_not.mp (h i).property,fun i => (g i).property,
+    ⟨g.symm ⟨j,hj⟩,trivial⟩,f,hf,fun _ => rfl,fun _ => rfl,fun _ => rfl,fun _ => rfl⟩
+  · have hh : Fintype.card (Fin t.N) ≤ Fintype.card (Fin s.N) :=
+      Fintype.card_le_of_injective f hf
+    simpa using hh
+  · intro x y
+    unfold value translatedSum
+    rw [← (Equiv.sumCompl q).sum_comp, Fintype.sum_sum_type, ← g.sum_comp, ← h.sum_comp]
+    rfl
+
+theorem partition (s : Columns) (F : R₂) (hj : ∃ j, ¬ F ∣ s.L j) :
+    ∃ t z : Columns, t.N ≤ s.N ∧ (∀ x y, s.value x y = t.value x y + z.value x y) ∧
+      (∀ i, F ∣ z.L i) ∧ (∀ i, ¬ F ∣ t.L i) ∧
+      (∃ _i : Fin t.N, True) ∧ ∃ f : Fin t.N → Fin s.N, Function.Injective f ∧
+      (∀ i, t.L i = s.L (f i)) ∧ (∀ i, t.a i = s.a (f i)) ∧
+      (∀ i, t.b i = s.b (f i)) ∧ (∀ i, t.e i = s.e (f i)) :=
+  s.partition_by (fun L _ _ _ => F ∣ L) hj
+
+end Dn.Columns
+end
+end
+
+/-! Dn.DirectMultiplicity -/
+section
+/-! Quantitative multiplicity at the complex point. The small curve,
+its function field, and the restriction to active columns are constructed
+here. The coefficient polynomials need not be relatively prime. -/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Sylvester Jet FactorSelect
+local notation "R₂" => (ℤ[X])[X]
+
+structure Sparse (s : Columns) (N k A l L : ℕ) : Prop where
+  num : s.N ≤ N
+  active : ∃ j, s.L j ≠ 0
+  scalar : ∀ j, s.e j ≠ 0
+  bound : ∀ j, Bound (s.L j) k l
+  powers : ∀ j, s.a j + s.b j ≤ A
+  gap : ∀ i j, i ≠ j → (↑(L*k:ℕ):ℤ) <
+    |(s.a i:ℤ)-s.a j| + |(s.b i:ℤ)-s.b j|
+
+variable {s : Columns} {N k A l L B D : ℕ}
+
+theorem extract_curve (hb : Budget N k A l L B D)
+    (ht : Sparse s N k A l L) (hl : ∀ j, s.L j ≠ 0)
+    {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (ho : HasOrder X (4*k) (s.value x y)) : Nonempty (Factors x y D B) := by
+  obtain ⟨j,_⟩ := ht.active
+  have hn := ht.num
+  have hk := hb.size
+  have hN : s.N ≤ k := by nlinarith
+  have hne := Euler.det_ne_zero s (A:=A) ht.bound hl
+    (fun i => (Nat.le_add_right _ _).trans (ht.powers i))
+    (fun i => (Nat.le_add_left _ _).trans (ht.powers i))
+    (by
+      intro i j h
+      apply lt_of_le_of_lt _ (ht.gap i j h)
+      exact_mod_cast Nat.mul_le_mul_right k hb.wide.le)
+  have hv := Euler.det_vanishes s (A+k+1) hx hy ho (r:=k) (by omega) j (ht.scalar j)
+  exact factors_of_order hne (Euler.matrix_bound s ht.bound ht.powers) hv hb.scale hb.positive
+    (d₀:=N+1) (by nlinarith) (hb.height _ hn) (by have := hb.degree; omega)
+
+theorem sparse_restriction (hb : Budget N k A l L B D)
+    (ht : Sparse s N k A l L)
+    {x y : ℂ} {F : R₂} (hp : F ≠ 0)
+    (hs : (graphHom (C y) F.derivative).eval x ≠ 0)
+    (ho : HasOrder X (4*k) (s.value x y)) :
+    ∃ t z : Columns, t.N ≤ N ∧ (∀ j, F ∣ z.L j) ∧ (∀ j, ¬ F ∣ t.L j) ∧
+      (∃ j, t.e j ≠ 0) ∧ (∀ j, Bound (t.L j) k (2^(8*k)*l)) ∧
+      (∀ j, t.a j + t.b j ≤ A) ∧ Spaced t D k ∧
+      HasOrder X (3*k) (t.value x y + z.value x y) := by
+  obtain ⟨M,u,he,hj,hu⟩ := remove_common s hs ho (r:=3*k) (k:=k) (by omega)
+    (fun j => (ht.bound j).outer) ht.active
+  let v : Columns := ⟨s.N,M,s.a,s.b,s.e⟩
+  obtain ⟨t,z,hm,heq,hz,hl,⟨j,_⟩,f,hf,hL,ha,hb',hc⟩ := v.partition F hj
+  have hN := hm.trans ht.num
+  refine ⟨t,z,hN,hz,hl,⟨j,by rw [hc]; exact ht.scalar _⟩,?_,?_,?_,?_⟩
+  · intro i
+    rw [hL]
+    change Bound (M (f i)) _ _
+    apply divisor_bound (pow_ne_zero u hp)
+    rw [← he]
+    exact ht.bound _
+  · intro i
+    rw [ha,hb']
+    exact ht.powers _
+  · intro i j hij
+    rw [ha,hb',ha,hb']
+    exact lt_of_le_of_lt (Int.ofNat_le.mpr (hb.gap _ hN)) (ht.gap _ _ (hf.ne hij))
+  · rw [← heq]
+    exact hu
+
+end Dn.Curve
+end
+end
+
+/-! Dn.Exclusion -/
+section
+/-! No separated monomial sum of bounded complexity can have total
+order 4k at a sufficiently large pair of complex centers. -/
+noncomputable section
+namespace Dn.Curve
+open Polynomial Sylvester Jet FactorSelect
+variable {s : Columns} {N k A l L B D : ℕ}
+
+theorem sparse_order {x y : ℂ}
+    (hInv : ∀ F : (ℤ[X])[X], (graphHom (C y) F).eval x = 0 →
+      (graphHom (C y⁻¹) F).eval x = 0)
+    (hb : Budget N k A l L B D)
+    (hxy : (B : ℝ)^(32*D^2) < min ‖x‖ ‖y‖-1)
+    (ht : Sparse s N k A l L) (hl : ∀ j, s.L j ≠ 0) :
+    ¬ HasOrder X (4*k) (s.value x y) := by
+  intro ho
+  have hD := hb.degree
+  have hB := hb.positive
+  have hh : (B:ℝ)^D ≤ (B:ℝ)^(32*D^2) := by
+    apply pow_le_pow_right₀ (by exact_mod_cast (show 1 ≤ B by omega))
+    nlinarith
+  have hp : (1:ℝ) ≤ (B:ℝ)^D := one_le_pow₀ (by exact_mod_cast (show 1 ≤ B by omega))
+  have h₁ := min_le_left ‖x‖ ‖y‖
+  have h₂ := min_le_right ‖x‖ ‖y‖
+  have hx : (B:ℝ)^(32*D^2) < ‖x‖-1 := by linarith
+  have hu : 1 < ‖x‖ := by linarith
+  have hw : 1 < ‖y‖ := by linarith
+  have hy := norm_pos_iff.mp (zero_lt_one.trans hw)
+  obtain ⟨f⟩ := extract_curve hb ht hl (norm_pos_iff.mp (zero_lt_one.trans hu)) hy ho
+  obtain ⟨i,_hi,htdeg,hpos,hd,hh',hz,hs⟩ :=
+    select_smooth f.P f.t f.r (show 1 ≤ D by omega) (by exact_mod_cast hB : (2:ℝ) ≤ B)
+      hx f.prime f.ord (fun i => by exact_mod_cast f.norm i) f.budget
+  have hb' : Bound (f.P i) D (B^D) :=
+    ⟨hd,fun j => (f.inner i j).trans htdeg, by exact_mod_cast hh'⟩
+  have hsmall : (bheight (f.P i):ℝ) < min ‖x‖ ‖y‖ := by linarith
+  obtain ⟨t,z,hN,hz',hl',⟨j,hj⟩,htb,hta,hg,ho'⟩ :=
+    sparse_restriction hb ht (f.prime i).ne_zero hs ho
+  have hnd := nondivides_of_gap (f.prime i) hb' htb hta hg hl' hInv hu hw hsmall hz hs
+  have hl₀ := hb.coeff
+  have hsize := hb.size
+  have hnk : N ≤ k := by nlinarith
+  have hmin := finite_height t z (f.prime i) hpos hu hy hz hs ho' hz' j hj
+    (show k + t.N ≤ 3*k+1 by omega) hb' htb hta (one_le_pow₀ (by omega)) (Nat.mul_pos (by positivity) hl₀) hnd
+  have he := hb.small _ hN
+  have he' : (expense t.N D (B^D) k (2^(8*k)*l) A : ℝ) < ((B:ℝ)^(32*D^2))^k :=
+    by exact_mod_cast he
+  exact not_le_of_gt he' ((pow_le_pow_left₀ (by positivity) hx.le k).trans hmin)
+
+end Dn.Curve
+end
+end
+
+/-! Dn.Grid -/
+section
+/-! Spacing in the rectangular family of exponent pairs. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Jet Euler
+
+lemma stride {u v i b : ℕ} (h : b < i) (hne : u ≠ v) :
+    (b:ℤ) < |((2*i*u:ℕ):ℤ)-((2*i*v:ℕ):ℤ)| := by
+  have hm : (1:ℤ) ≤ |(u:ℤ)-v| := Int.one_le_abs (sub_ne_zero.mpr (by exact_mod_cast hne))
+  rw [Nat.cast_mul (2*i),Nat.cast_mul (2*i),←mul_sub,abs_mul,abs_of_nonneg (by positivity)]
+  exact (show (b:ℤ) < ((2*i:ℕ):ℤ) by omega).trans_le
+    (le_mul_of_one_le_right (by positivity) hm)
+
+lemma grid_gap {Q i j b : ℕ} (hg : b < min i j) {p q : Idx Q} (hne : p ≠ q) :
+    (b:ℤ) < |((2*i*p.1.val:ℕ):ℤ)-((2*i*q.1.val:ℕ):ℤ)| +
+      |((2*j*p.2.val:ℕ):ℤ)-((2*j*q.2.val:ℕ):ℤ)| := by
+  by_cases h : p.1.val=q.1.val
+  · have h' : p.2.val≠q.2.val := fun e => hne (Prod.ext (Fin.ext h) (Fin.ext e))
+    exact (stride (lt_min_iff.mp hg).2 h').trans_le (le_add_of_nonneg_left (abs_nonneg _))
+  · exact (stride (lt_min_iff.mp hg).1 h).trans_le (le_add_of_nonneg_right (abs_nonneg _))
+
+lemma grid_size {Q : ℕ} (i j : ℕ) (p : Idx Q) :
+    2*i*p.1.val + 2*j*p.2.val ≤ 2*(i+j)*Q := by
+  calc
+    _ ≤ 2*i*Q + 2*j*Q := Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.le_of_lt_succ p.1.isLt))
+        (Nat.mul_le_mul_left _ (Nat.le_of_lt_succ p.2.isLt))
+    _ = _ := by ring
+
+lemma zero_value {s : Columns} (h : ∀ i, s.L i=0) (x y : ℂ) :
+    s.value x y = 0 := by
+  unfold Columns.value translatedSum
+  simp only [h,←tr_eq,map_zero,mul_zero,Finset.sum_const_zero]
+
+end Dn.Box
+end
+end
+
+/-! Dn.DirectSparse -/
+section
+/-! Apply the multiplicity exclusion to the square array of exponents,
+discarding the zero coefficient polynomials only after reindexing. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Jet Euler
+local notation "R₂" => (ℤ[X])[X]
+
+theorem sparse_order {x y : ℂ}
+    (hInv : ∀ F : (ℤ[X])[X], (graphHom (C y) F).eval x = 0 →
+      (graphHom (C y⁻¹) F).eval x = 0)
+    {Q i j k l L B D : ℕ}
+    (hg : L*k < min i j) (hb : Curve.Budget (Fintype.card (Idx Q)) k (2*(i+j)*Q) l L B D)
+    (hxy : (B : ℝ)^(32*D^2) < min ‖x‖ ‖y‖-1)
+    (P : Idx Q → R₂) (e : Idx Q → ℂ) (hne : ∃ t, P t ≠ 0) (he : ∀ t, e t ≠ 0)
+    (hl : ∀ t, Bound (P t) k l) :
+    ¬ HasOrder X (4*k) (∑ t : Idx Q, C (C (e t)) * translate (Int.castRingHom ℂ) x y
+      ((C X)^(2*i*t.1.val) * X^(2*j*t.2.val)*P t)) := by
+  let f := (Fintype.equivFin (Idx Q)).symm
+  let s : Columns := ⟨_,P ∘ f,fun r => 2*i*(f r).1.val,fun r => 2*j*(f r).2.val,e ∘ f⟩
+  have hv' : (∑ t : Idx Q, C (C (e t)) * translate (Int.castRingHom ℂ) x y
+      ((C X)^(2*i*t.1.val) * X^(2*j*t.2.val)*P t)) = s.value x y := by
+    rw [←f.sum_comp,Columns.value,translatedSum]
+    simp only [←tr_eq,map_mul,map_pow,tr_x,tr_y]
+    rfl
+  have hne' : ∃ r, s.L r ≠ 0 := by
+    obtain ⟨t,ht⟩ := hne
+    refine ⟨f.symm t,?_⟩
+    change P (f (f.symm t)) ≠ 0
+    rwa [f.apply_symm_apply]
+  obtain ⟨t,z,hN,hv₀,hz,ht,⟨r,_⟩,g,hg',hp,ha,hb',he'⟩ :=
+    s.partition_by (fun p _ _ _ => p=0) hne'
+  rw [hv',hv₀,zero_value hz,add_zero]
+  apply Curve.sparse_order hInv hb hxy _ ht
+  refine ⟨hN,⟨r,ht r⟩,?_,?_,?_,?_⟩
+  · intro j
+    rw [he']
+    exact he _
+  · intro j
+    rw [hp]
+    exact hl _
+  · intro j'
+    rw [ha,hb']
+    exact grid_size i j (f (g j'))
+  · intro u v huv
+    rw [ha,hb',ha,hb']
+    exact grid_gap hg (f.injective.ne (hg'.ne huv))
+
+end Dn.Box
+end
+end
+
+end
+
+section
+
+open D18 (R)
+open D18.Translate (inc discrete)
+
+/-! Dn.ConjugateInt -/
+section
+/-! Integer expressions in two square roots, with all signs retained.
+The four-term representation need not be unique. Averaging over the four
+sign choices is valid even when the two radicands are dependent. -/
+noncomputable section
+namespace Dn
+
+/-- An integral polynomial on the locus U² = A, V² = B, written in the
+spanning family 1, U, V, U V. -/
+def IntegralFamily (A B : R) (f : ℂ → ℂ → ℂ) : Prop :=
+  ∃ x y z w : R, ∀ U V : ℂ, U^2 = inc A → V^2 = inc B →
+    f U V = (inc x) + inc y*U + inc z*V + inc w*U*V
+
+namespace IntegralFamily
+variable {A B : R} {f g : ℂ → ℂ → ℂ}
+
+theorem const (a : R) : IntegralFamily A B (fun _ _ => (inc a)) :=
+  ⟨a,0,0,0,by simp⟩
+
+theorem zero : IntegralFamily A B (fun _ _ => 0) := by simpa using const (A:=A) (B:=B) 0
+
+theorem one : IntegralFamily A B (fun _ _ => 1) := by simpa using const (A:=A) (B:=B) 1
+
+theorem U : IntegralFamily A B (fun u _ => u) := ⟨0,1,0,0,by simp⟩
+
+theorem V : IntegralFamily A B (fun _ v => v) := ⟨0,0,1,0,by simp⟩
+
+theorem congr (hf : IntegralFamily A B f)
+    (h : ∀ u v : ℂ, u^2 = inc A → v^2 = inc B → f u v = g u v) : IntegralFamily A B g := by
+  obtain ⟨x,y,z,w,he⟩ := hf
+  exact ⟨x,y,z,w,fun u v hu hv => (h u v hu hv).symm.trans (he u v hu hv)⟩
+
+theorem add (hf : IntegralFamily A B f) (hg : IntegralFamily A B g) :
+    IntegralFamily A B (fun u v => f u v + g u v) := by
+  obtain ⟨x,y,z,w,he⟩ := hf
+  obtain ⟨x',y',z',w',he'⟩ := hg
+  refine ⟨x+x',y+y',z+z',w+w',?_⟩
+  intro u v hu hv
+  dsimp only
+  rw [he u v hu hv,he' u v hu hv]
+  simp only [map_add]
+  ring
+
+theorem neg (hf : IntegralFamily A B f) : IntegralFamily A B (fun u v => -f u v) := by
+  obtain ⟨x,y,z,w,he⟩ := hf
+  refine ⟨-x,-y,-z,-w,?_⟩
+  intro u v hu hv
+  dsimp only
+  rw [he u v hu hv]
+  simp only [map_neg]
+  ring
+
+theorem sub (hf : IntegralFamily A B f) (hg : IntegralFamily A B g) :
+    IntegralFamily A B (fun u v => f u v - g u v) := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
+theorem mul (hf : IntegralFamily A B f) (hg : IntegralFamily A B g) :
+    IntegralFamily A B (fun u v => f u v * g u v) := by
+  obtain ⟨x,y,z,w,he⟩ := hf
+  obtain ⟨x',y',z',w',he'⟩ := hg
+  refine ⟨x*x'+A*y*y'+B*z*z'+A*B*w*w',
+    x*y'+y*x'+B*(z*w'+w*z'), x*z'+z*x'+A*(y*w'+w*y'),
+    x*w'+w*x'+y*z'+z*y',?_⟩
+  intro u v hu hv
+  dsimp only
+  rw [he u v hu hv,he' u v hu hv]
+  simp only [map_add, map_mul]
+  rw [← hu, ← hv]
+  ring
+
+theorem pow (hf : IntegralFamily A B f) (k : ℕ) :
+    IntegralFamily A B (fun u v => f u v ^ k) := by
+  induction k with
+  | zero => simpa only [pow_zero] using (one (A:=A) (B:=B))
+  | succ k ih => simpa only [pow_succ] using ih.mul hf
+
+theorem sum {ι : Type*} (s : Finset ι) (F : ι → ℂ → ℂ → ℂ)
+    (h : ∀ i ∈ s, IntegralFamily A B (F i)) :
+    IntegralFamily A B (fun u v => ∑ i ∈ s, F i u v) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa only [Finset.sum_empty] using (zero (A:=A) (B:=B))
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self _ _)).add
+      (ih fun j hj => h j (Finset.mem_insert_of_mem hj))
+
+private theorem extract {a b c d t : ℂ} {r : R}
+    (ha : ‖a‖ < 1/10) (hb : ‖b‖ < 1/10) (hc : ‖c‖ < 1/10) (hd : ‖d‖ < 1/10)
+    (ht : 4*t = a+b+c+d) (hr : t^2 = inc r) : t = 0 := by
+  have he := norm_add_le (a+b+c) d
+  rw [← ht,norm_mul] at he
+  have hn : ‖(4:ℂ)‖ = 4 := by norm_num
+  have ht' : ‖t‖ < 1 := by
+    rw [hn] at he
+    linarith only [he,norm_add_le (a+b) c,norm_add_le a b, ha,hb,hc,hd]
+  by_cases h : r = 0
+  · rw [h,map_zero] at hr
+    exact sq_eq_zero_iff.mp hr
+  have hu := discrete h
+  rw [← hr,norm_pow] at hu
+  nlinarith [norm_nonneg t]
+
+/-- The four sign averages give the components of the integral representation.
+Each has square in the discrete embedded ring, so each vanishes. -/
+theorem zero_of_small (h : IntegralFamily A B f)
+    (hs : ∀ U V : ℂ, U^2 = inc A → V^2 = inc B → ‖f U V‖ < 1/10) :
+    ∀ U V : ℂ, U^2 = inc A → V^2 = inc B → f U V = 0 := by
+  obtain ⟨x,y,z,w,he⟩ := h
+  intro u v hu hv
+  have hu' := (neg_sq u).trans hu
+  have hv' := (neg_sq v).trans hv
+  have ha := hs u v hu hv
+  have hb := hs _ _ hu' hv
+  have hc := hs _ _ hu hv'
+  have hd := hs _ _ hu' hv'
+  rw [he _ _ hu hv] at ha ⊢
+  rw [he _ _ hu' hv] at hb
+  rw [he _ _ hu hv'] at hc
+  rw [he _ _ hu' hv'] at hd
+  have hb' := hb.trans_le le_rfl
+  have hc' := hc.trans_le le_rfl
+  have hd' := hd.trans_le le_rfl
+  rw [← norm_neg] at hb' hc' hd'
+  have hx : inc x = 0 := extract ha hb hc hd (r:=x^2) (by ring) (by rw [map_pow])
+  have hy : inc y*u = 0 := extract ha hb' hc hd' (r:=y^2*A) (by ring)
+    (by rw [map_mul,map_pow,mul_pow,hu])
+  have hz : inc z*v = 0 := extract ha hb hc' hd' (r:=z^2*B) (by ring)
+    (by rw [map_mul,map_pow,mul_pow,hv])
+  have hw : inc w*u*v = 0 := extract ha hb' hc' hd (r:=w^2*A*B) (by ring)
+    (by rw [map_mul,map_mul,map_pow,mul_pow,mul_pow,hu,hv])
+  rw [hx,hy,hz,hw,add_zero,add_zero,add_zero]
+
+end IntegralFamily
+end Dn
+end
+end
+
+section
+/-! Clearing powers of c for the two translated variables. In each
+coordinate every pair of square-root factors contributes one copy of c. -/
+noncomputable section
+namespace Dn.ConjugateInt
+open Polynomial
+
+def u (n s : R) (U : ℂ) : ℂ := ((inc s)+U)^2 / (inc n)
+abbrev v (n t : R) (V : ℂ) : ℂ := u n t V
+
+theorem shift {a c n s : R} {U : ℂ} (hn : n ≠ 0) (hs : s^2 = a*c+n)
+    (hu : U^2 = inc (a*c)) :
+    (inc n)*(u n s U - 1) = (2*((inc s)+U))*U := by
+  have hn' : (inc n) ≠ 0 := by
+    exact norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one (discrete hn))
+  have hs' : (inc s)^2 = inc (a*c)+inc n := by rw [← map_pow,hs,map_add]
+  rw [u,mul_sub,mul_div_cancel₀ _ hn',mul_one]
+  linear_combination hs' - hu
+
+theorem clear_n {a b c n s t : R} {U V : ℂ} {i j A : ℕ}
+    (hn : n ≠ 0) (hs : s^2 = a*c+n) (ht : t^2 = b*c+n)
+    (hu : U^2 = inc (a*c)) (hv : V^2 = inc (b*c)) (hij : i+j ≤ A) :
+    (inc n)^A * (u n s U-1)^i * (v n t V-1)^j =
+      (inc n)^(A-(i+j)) * (2*((inc s)+U))^i * (2*((inc t)+V))^j * (U^i * V^j) := by
+  calc
+    _ = (inc n)^(A-(i+j)) * ((inc n)*(u n s U-1))^i * ((inc n)*(v n t V-1))^j := by
+      conv_lhs => rw [← Nat.sub_add_cancel hij, pow_add, pow_add]
+      rw [mul_pow,mul_pow]
+      ring
+    _ = _ := by
+      rw [shift hn hs hu, v, shift hn ht hv]
+      simp only [mul_pow]
+      ring
+
+theorem clear_c {a b c : R} {U V : ℂ} {i j k l : ℕ}
+    (hu : U^2 = inc (a*c)) (hv : V^2 = inc (b*c))
+    (hk : 2*k ≤ i) (hl : 2*l ≤ j) :
+    U^i * V^j = (inc a)^k * (inc b)^l * U^(i-2*k) * V^(j-2*l) * (inc c)^(k+l) := by
+  conv_lhs =>
+    rw [← Nat.sub_add_cancel hk, ← Nat.sub_add_cancel hl, pow_add, pow_add,
+      pow_mul, pow_mul, hu, hv, map_mul, map_mul, mul_pow, mul_pow]
+  rw [pow_add]
+  ring
+
+/-- Monomials of total degree at least 2r+1 retain integral coefficients
+after the simultaneous division by c^r. -/
+theorem monomial_integral {a b c n s t : R} {i j r A : ℕ}
+    (hn : n ≠ 0) (hc : c ≠ 0) (hs : s^2 = a*c+n) (ht : t^2 = b*c+n)
+    (hr : 2*r+1 ≤ i+j) (hij : i+j ≤ A) :
+    IntegralFamily (a*c) (b*c) (fun U V =>
+      (inc n)^A * (u n s U-1)^i * (v n t V-1)^j / (inc c)^r) := by
+  let k := min (i/2) r
+  let l := r-k
+  have hk : 2*k ≤ i := by unfold k; omega
+  have hl : 2*l ≤ j := by unfold l k; omega
+  have hkl : k+l = r := by unfold l k; omega
+  have hc' : (inc c) ≠ 0 := by
+    exact norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one (discrete hc))
+  have hcst : ∀ d : R, IntegralFamily (a*c) (b*c) (fun _ _ => (inc d)) :=
+    fun d => IntegralFamily.const d
+  have h1 := (hcst n).pow (A-(i+j))
+  have h2 := ((hcst 2).mul ((hcst s).add IntegralFamily.U)).pow i
+  have h3 := ((hcst 2).mul ((hcst t).add IntegralFamily.V)).pow j
+  have h4 := (((hcst a).pow k).mul ((hcst b).pow l)).mul (IntegralFamily.U.pow (i-2*k))
+  have h5 := h4.mul (IntegralFamily.V.pow (j-2*l))
+  apply (((h1.mul h2).mul h3).mul h5).congr
+  intro U V hu hv
+  rw [clear_n hn hs ht hu hv hij,clear_c hu hv hk hl,hkl,
+    eq_div_iff (pow_ne_zero _ hc')]
+  rw [map_ofNat]
+  ring
+
+end Dn.ConjugateInt
+end
+end
+
+namespace Dn.Box
+def Cheap (n c : D18.R) (N Q A k l : ℕ) : Prop :=
+  ‖inc n‖^(2*(A+k)) * ((N:ℝ) * (l * (‖inc c‖^(32*Q)*‖inc c‖^(18*k)*2^(A+2*k)))) /
+    ‖inc c‖^(40*k) < 1/10
+end Dn.Box
+
+end
+
+section
+
+open D18 (R)
+open D18.Translate (inc discrete)
+
+/-! Dn.AnchorPowers -/
+section
+/-!
+The square E = (az-xU)^2 has a conjugate (az+xU)^2. Their sum is
+linear in d and their product is constant. Thus every E^p has the form
+A(d)+B(d)E with integral polynomials of degree at most p.
+-/
+noncomputable section
+namespace Dn.Anchor
+
+open Polynomial
+local notation "sz" => D18.LocalMultiplicity.Size.embedded inc
+
+def H (P : R[X]) : ℝ := ((sz).l1 P : ℝ)
+
+lemma H_nonneg (P : R[X]) : 0 ≤ H P := by unfold H; positivity
+
+lemma H_add (P Q : R[X]) : H (P+Q) ≤ H P + H Q :=
+  NNReal.coe_le_coe.mpr ((sz).l1_add P Q)
+
+lemma H_mul (P Q : R[X]) : H (P*Q) ≤ H P * H Q :=
+  NNReal.coe_le_coe.mpr ((sz).l1_mul P Q)
+
+lemma H_C (x : R) : H (C x) = ‖inc x‖ := by
+  rw [H,← monomial_zero_left,D18.LocalMultiplicity.Size.l1_monomial]
+  rfl
+
+lemma H_X : H X = 1 := by
+  rw [H,← monomial_one_one_eq_X,D18.LocalMultiplicity.Size.l1_monomial,
+    D18.LocalMultiplicity.Size.one]
+  rfl
+
+lemma coeff_le_H (P : R[X]) (k : ℕ) : ‖inc (P.coeff k)‖ ≤ H P :=
+  NNReal.coe_le_coe.mpr ((sz).coeff_le P k)
+
+def traceP (a c n : R) : R[X] := C (4*a^2*c)*X + C (2*a*(a+c)*n)
+def constP (a c n : R) : R[X] := C (-(a*(a-c)*n)^2)
+
+def pair (a c n : R) : ℕ → R[X] × R[X]
+  | 0 => (1,0)
+  | p+1 =>
+    let w := pair a c n p
+    (constP a c n*w.2,w.1+traceP a c n*w.2)
+
+variable {a c d n x z : R}
+
+private theorem trace_H (hac : ‖inc a‖ ≤ ‖inc c‖) (hc : 3≤‖inc c‖) (hn : ‖inc n‖≤‖inc c‖) :
+    1+H (traceP a c n) ≤ ‖inc c‖^50 := by
+  have hc' : 0<‖inc c‖ := by linarith
+  have h₁ : H (C (4*a^2*c)*X) ≤ 4*‖inc c‖^3 := by
+    refine (H_mul _ _).trans ?_
+    rw [H_C,H_X,mul_one,map_mul,map_mul,map_pow,map_ofNat,norm_mul,norm_mul,norm_pow,
+      show ‖(4:ℂ)‖ = 4 by norm_num]
+    calc
+      _ ≤ 4*‖inc c‖^2*‖inc c‖ := by gcongr
+      _ = _ := by ring
+  have h₂ : H (C (2*a*(a+c)*n)) ≤ 4*‖inc c‖^3 := by
+    rw [H_C,map_mul,map_mul,map_mul,map_add,map_ofNat,norm_mul,norm_mul,norm_mul,
+      show ‖(2:ℂ)‖ = 2 by norm_num]
+    have h : ‖inc a + inc c‖ ≤ ‖inc c‖ + ‖inc c‖ :=
+      (norm_add_le _ _).trans (add_le_add hac le_rfl)
+    calc
+      _ ≤ 2*‖inc c‖*(‖inc c‖+‖inc c‖)*‖inc c‖ := by gcongr
+      _ = _ := by ring
+  have h₃ : 9*‖inc c‖^3 ≤ ‖inc c‖^5 := by
+    rw [show (5:ℕ)=2+3 by decide,pow_add]
+    exact mul_le_mul_of_nonneg_right (by nlinarith only [hc]) (by positivity)
+  have h₄ : 1 ≤ ‖inc c‖^3 := one_le_pow₀ (by linarith)
+  apply le_trans _ (pow_le_pow_right₀ (show 1 ≤ ‖inc c‖ by linarith) (show 5 ≤ 50 by decide))
+  unfold traceP
+  linarith only [h₁,h₂,h₃,h₄,H_add (C (4*a^2*c)*X) (C (2*a*(a+c)*n))]
+
+private theorem const_H (hac : ‖inc a‖ ≤ ‖inc c‖) (hc : 3≤‖inc c‖) (hn : ‖inc n‖≤‖inc c‖) :
+    H (constP a c n) ≤ ‖inc c‖^50 := by
+  rw [constP,H_C,map_neg,map_pow,map_mul,map_mul,map_sub,norm_neg,norm_pow,norm_mul,norm_mul]
+  have h : ‖inc a-inc c‖ ≤ ‖inc c‖^2 :=
+    (norm_sub_le _ _).trans (by nlinarith only [hac,hc])
+  calc
+    _ ≤ (‖inc c‖*‖inc c‖^2*‖inc c‖)^2 := by gcongr
+    _ = ‖inc c‖^8 := by ring
+    _ ≤ ‖inc c‖^50 := pow_le_pow_right₀ (by linarith) (by decide)
+
+theorem pair_H (hac : ‖inc a‖ ≤ ‖inc c‖) (hc : 3≤‖inc c‖) (hn : ‖inc n‖≤‖inc c‖) (p : ℕ) :
+    H (pair a c n p).1 ≤ ‖inc c‖^(50*p) ∧ H (pair a c n p).2 ≤ ‖inc c‖^(50*p) := by
+  induction p with
+  | zero =>
+    rw [pair,Nat.mul_zero,pow_zero]
+    exact ⟨le_of_eq (by rw [← C_1,H_C,map_one,norm_one]),by simp [H,D18.LocalMultiplicity.Size.l1]⟩
+  | succ p ih =>
+    let w := pair a c n p
+    let B := ‖inc c‖^(50*p)
+    have hB : 0≤B := by unfold B; positivity
+    rw [Nat.mul_succ,pow_add,mul_comm]
+    change H (constP a c n*w.2) ≤ ‖inc c‖^50 * B ∧ H (w.1+traceP a c n*w.2) ≤ ‖inc c‖^50 * B
+    constructor
+    · exact (H_mul _ _).trans
+        (mul_le_mul (const_H hac hc hn) ih.2 (H_nonneg _) (by positivity))
+    · have h₁ : H (traceP a c n*w.2) ≤ H (traceP a c n)*B :=
+        (H_mul _ _).trans (mul_le_mul_of_nonneg_left ih.2 (H_nonneg _))
+      refine (H_add _ _).trans ((add_le_add ih.1 h₁).trans ?_)
+      change B + H (traceP a c n)*B ≤ ‖inc c‖^50*B
+      exact (show B + H (traceP a c n)*B = (1+H (traceP a c n))*B by ring).le.trans
+        (mul_le_mul_of_nonneg_right (trace_H hac hc hn) hB)
+
+theorem pair_deg (a c n : R) (p : ℕ) :
+    (pair a c n p).1.natDegree ≤ p ∧ (pair a c n p).2.natDegree ≤ p := by
+  have ht : (traceP a c n).natDegree ≤ 1 := by
+    unfold traceP
+    apply (natDegree_add_le _ _).trans
+    exact max_le (natDegree_mul_le.trans (by rw [natDegree_C,natDegree_X])) (by rw [natDegree_C];decide)
+  have hc : (constP a c n).natDegree=0 := natDegree_C _
+  induction p with
+  | zero => simp [pair]
+  | succ p ih =>
+    simp only [pair]
+    refine ⟨natDegree_mul_le.trans (by omega),(natDegree_add_le _ _).trans ?_⟩
+    exact max_le (by omega) (natDegree_mul_le.trans (by omega))
+
+def E (a x z : R) (U : ℂ) : ℂ := ((inc a)*inc z-inc x*U)^2
+def value (d : R) : R[X] →+* ℂ := eval₂RingHom inc (inc d)
+
+private theorem quadratic (hx : x^2=a*d+n) (hz : z^2=c*d+n) {U : ℂ} (hu : U^2=(inc a)*inc c) :
+    E a x z U ^ 2 = value d (constP a c n) + value d (traceP a c n)*E a x z U := by
+  have hx' : (inc x)^2=(inc a)*inc d+inc n := by rw [← map_pow,hx,map_add,map_mul]
+  have hz' : (inc z)^2=(inc c)*inc d+inc n := by rw [← map_pow,hz,map_add,map_mul]
+  let R := (inc a)*inc z
+  let S := (inc x)*U
+  have hr : R^2=(inc a)^2*((inc c)*inc d+inc n) := by unfold R; rw [mul_pow,hz']
+  have hs : S^2=((inc a)*inc d+inc n)*((inc a)*inc c) := by unfold S; rw [mul_pow,hx',hu]
+  have h₁ : R^2-S^2=(inc a)*(inc a-inc c)*inc n := by rw [hr,hs];ring
+  have h₂ : (R-S)^2+(R+S)^2=value d (traceP a c n) := by
+    simp only [value,traceP,coe_eval₂RingHom,eval₂_add,eval₂_mul,eval₂_X,eval₂_C,
+      map_mul, map_add, map_pow, map_ofNat]
+    linear_combination 2*hr + 2*hs
+  have h₃ : (R-S)^2*(R+S)^2= -value d (constP a c n) := by
+    rw [←mul_pow,show (R-S)*(R+S)=R^2-S^2 by ring,h₁]
+    simp only [value,constP,coe_eval₂RingHom,eval₂_C,map_mul, map_neg, map_pow, map_sub, neg_neg]
+  change ((R-S)^2)^2= _ + _ * (R-S)^2
+  linear_combination (R-S)^2*h₂ - h₃
+
+theorem pair_eval (hx : x^2=a*d+n) (hz : z^2=c*d+n) {U : ℂ} (hu : U^2=(inc a)*inc c) (p : ℕ) :
+    ((inc a)*inc z-inc x*U)^(2*p) = value d (pair a c n p).1 + value d (pair a c n p).2*E a x z U := by
+  rw [pow_mul]
+  change E a x z U ^ p = _
+  induction p with
+  | zero => simp [pair]
+  | succ p ih =>
+    rw [pow_succ,ih]
+    simp only [pair,map_add,map_mul]
+    linear_combination value d (pair a c n p).2 * quadratic hx hz hu
+
+end Dn.Anchor
+end
+end
+
+/-! Dn.Anchor -/
+section
+/-!
+The four components 1, E, F, E*F give one coefficient matrix for all
+four choices of the two square roots. The coefficients do not depend
+on the root signs or on the fourth entry.
+-/
+noncomputable section
+namespace Dn.Anchor
+open Polynomial Finset
+
+abbrev Rows (Q : ℕ) := Fin (Q+1) × Fin (Q+1)
+abbrev Cols (Q : ℕ) := Fin 4 × Fin (2*Q+1)
+
+def four {R : Type} [Mul R] (u v : R × R) : Fin 4 → R :=
+  ![u.1*v.1,u.2*v.1,u.1*v.2,u.2*v.2]
+
+def polys (a b c n : R) {Q : ℕ} (i : Rows Q) :=
+  four (pair a c n i.1.val) (pair b c n i.2.val)
+
+def matrix (a b c n : R) {Q : ℕ} (i : Rows Q) (j : Cols Q) : R :=
+  (polys a b c n i j.1).coeff j.2.val
+
+def values (d : R) (e f : ℂ) {Q : ℕ} (j : Cols Q) : ℂ :=
+  (inc d)^j.2.val * (![1,e,f,e*f] : Fin 4 → ℂ) j.1
+
+variable {a b c d n x y z : R} {Q : ℕ}
+
+theorem polys_bounds (hac : ‖inc a‖ ≤ ‖inc c‖) (hbc : ‖inc b‖ ≤ ‖inc c‖)
+    (hc : 3 ≤ ‖inc c‖) (hn : ‖inc n‖ ≤ ‖inc c‖)
+    (i : Rows Q) (j : Fin 4) :
+    (polys a b c n i j).natDegree ≤ 2*Q ∧ H (polys a b c n i j) ≤ ‖inc c‖^(100*Q) := by
+  have hu := pair_deg a c n i.1.val
+  have hv := pair_deg b c n i.2.val
+  have hu' := pair_H hac hc hn i.1.val
+  have hv' := pair_H hbc hc hn i.2.val
+  have hi := i.1.isLt
+  have hi' := i.2.isLt
+  have mul {P T : R[X]} (hp : P.natDegree ≤ i.1.val) (ht : T.natDegree ≤ i.2.val)
+      (hp' : H P ≤ ‖inc c‖^(50*i.1.val)) (ht' : H T ≤ ‖inc c‖^(50*i.2.val)) :
+      (P*T).natDegree ≤ 2*Q ∧ H (P*T) ≤ ‖inc c‖^(100*Q) := by
+    refine ⟨natDegree_mul_le.trans (by omega),(H_mul _ _).trans ?_⟩
+    refine (mul_le_mul hp' ht' (H_nonneg _) (by positivity)).trans ?_
+    rw [←pow_add]
+    exact pow_le_pow_right₀ (by linarith) (by omega)
+  fin_cases j
+  · exact mul hu.1 hv.1 hu'.1 hv'.1
+  · exact mul hu.2 hv.1 hu'.2 hv'.1
+  · exact mul hu.1 hv.2 hu'.1 hv'.2
+  · exact mul hu.2 hv.2 hu'.2 hv'.2
+
+theorem matrix_bound (hac : ‖inc a‖ ≤ ‖inc c‖) (hbc : ‖inc b‖ ≤ ‖inc c‖)
+    (hc : 3 ≤ ‖inc c‖) (hn : ‖inc n‖ ≤ ‖inc c‖)
+    (i : Rows Q) (j : Cols Q) : ‖inc (matrix a b c n i j)‖ ≤ ‖inc c‖^(100*Q) :=
+  (coeff_le_H _ _).trans (polys_bounds hac hbc hc hn i j.1).2
+
+private theorem sum_val (P : R[X]) (d : R) (e : ℂ) (hp : P.natDegree ≤ 2*Q) :
+    (∑ j : Fin (2*Q+1), inc (P.coeff j.val) * ((inc d)^j.val * e)) = value d P * e := by
+  rw [value,coe_eval₂RingHom,eval₂_eq_sum_range' _ (Nat.lt_succ_of_le hp),
+    ←Fin.sum_univ_eq_sum_range,Finset.sum_mul]
+  simp only [mul_assoc]
+
+theorem matrix_eval (hac : ‖inc a‖ ≤ ‖inc c‖) (hbc : ‖inc b‖ ≤ ‖inc c‖)
+    (hc : 3 ≤ ‖inc c‖) (hn : ‖inc n‖ ≤ ‖inc c‖)
+    (hx : x^2=a*d+n) (hy : y^2=b*d+n) (hz : z^2=c*d+n)
+    {U V : ℂ} (hu : U^2=(inc a)*inc c) (hv : V^2=(inc b)*inc c) (i : Rows Q) :
+    ((inc a)*inc z-inc x*U)^(2*i.1.val) * ((inc b)*inc z-inc y*V)^(2*i.2.val) =
+      ∑ j : Cols Q, inc (matrix a b c n i j) * values d (E a x z U) (E b y z V) j := by
+  rw [pair_eval hx hz hu,pair_eval hy hz hv,Fintype.sum_prod_type]
+  let e : Fin 4 → ℂ := ![1,E a x z U,E b y z V,E a x z U*E b y z V]
+  have hr (k : Fin 4) :
+      (∑ j : Fin (2*Q+1), inc (matrix a b c n i (k,j)) *
+        values d (E a x z U) (E b y z V) (k,j)) = value d (polys a b c n i k)*e k :=
+    sum_val _ _ _ (polys_bounds hac hbc hc hn i k).1
+  simp only [hr,Fin.sum_univ_four]
+  simp [polys,four,e,map_mul]
+  ring
+theorem values_integral (a b c d x y z : R) {Q : ℕ} (j : Cols Q) :
+    IntegralFamily (a*c) (b*c) (fun U V => values d (E a x z U) (E b y z V) j) := by
+  have C : ∀ t : R, IntegralFamily (a*c) (b*c) (fun _ _ => (inc t)) :=
+    fun t => IntegralFamily.const t
+  have h₁ : IntegralFamily (a*c) (b*c) (fun U _ => E a x z U) :=
+    (((C a).mul (C z)).sub ((C x).mul IntegralFamily.U)).pow 2
+  have h₂ : IntegralFamily (a*c) (b*c) (fun _ V => E b y z V) :=
+    (((C b).mul (C z)).sub ((C y).mul IntegralFamily.V)).pow 2
+  obtain ⟨k,j⟩ := j
+  have hd := (C d).pow j.val
+  fin_cases k
+  · exact hd.mul IntegralFamily.one
+  · exact hd.mul h₁
+  · exact hd.mul h₂
+  · exact hd.mul (h₁.mul h₂)
+
+end Dn.Anchor
+end
+end
+
+end
+
+section
+
+open D18 (R)
+open D18.Translate (inc discrete)
+
+noncomputable section
+namespace Dn.ConjugateInt
+open Polynomial Sylvester
+/-- Apply the monomial argument to a polynomial supported in a strip
+of total degrees. -/
+theorem polynomial_integral {a b c n s t : R} {r A : ℕ} {P : (ℤ[X])[X]}
+    (hn : n ≠ 0) (hc : c ≠ 0) (hs : s^2 = a*c+n) (ht : t^2 = b*c+n)
+    (ho : HasOrder X (2*r+1) P) (hd : ∀ p ∈ bsupport P, p.1+p.2 ≤ A) :
+    IntegralFamily (a*c) (b*c) (fun U V =>
+      (inc n)^A * (graphHom (C (v n t V-1)) P).eval (u n s U-1) / (inc c)^r) := by
+  let F (p : ℕ × ℕ) (U V : ℂ) :=
+    ((P.coeff p.2).coeff p.1 : ℂ) *
+      ((inc n)^A * (u n s U-1)^p.1 * (v n t V-1)^p.2 / (inc c)^r)
+  have hf : ∀ p ∈ bsupport P, IntegralFamily (a*c) (b*c) (F p) := by
+    intro p hp
+    have hr : 2*r+1 ≤ p.1+p.2 := le_of_not_gt fun h =>
+      mem_bsupport.mp hp (hasOrder_iff_coeff.mp ho _ _ h)
+    unfold F
+    rw [← map_intCast inc ((P.coeff p.2).coeff p.1)]
+    exact (IntegralFamily.const _).mul (monomial_integral hn hc hs ht hr (hd p hp))
+  apply (IntegralFamily.sum _ F hf).congr
+  intro U V _ _
+  rw [graph_eval_sum, Finset.mul_sum, div_eq_mul_inv, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro p _
+  unfold F
+  ring
+
+end Dn.ConjugateInt
+end
+
+/-! Dn.ConjugateJet -/
+section
+/-! Taylor coefficients at a pair of conjugate points. Translate first
+by (1,1), then take both Hasse derivatives over the integers. This keeps
+the total-order lower bound up to the exact loss of the derivative orders. -/
+noncomputable section
+namespace Dn.ConjugateInt
+open Polynomial Sylvester
+local notation "R₂" => (ℤ[X])[X]
+
+/-- The Hasse derivative in the coefficient variable. -/
+def innerHasse (i : ℕ) (P : R₂) : R₂ :=
+  P.sum fun m a => monomial m (hasseDeriv i a)
+
+theorem innerHasse_add (i : ℕ) (P Q : R₂) :
+    innerHasse i (P+Q) = innerHasse i P + innerHasse i Q := by
+  unfold innerHasse
+  apply sum_add_index <;> simp
+
+theorem innerHasse_monomial (i m : ℕ) (a : ℤ[X]) :
+    innerHasse i (monomial m a) = monomial m (hasseDeriv i a) := by
+  unfold innerHasse
+  rw [sum_monomial_index]
+  simp
+
+theorem coeff_innerHasse (i m : ℕ) (P : R₂) :
+    (innerHasse i P).coeff m = hasseDeriv i (P.coeff m) := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq => rw [innerHasse_add, coeff_add, coeff_add, hp, hq, map_add]
+  | monomial n a =>
+    rw [innerHasse_monomial, (dnCompat% coeff_monomial coeff_monomial_apply), (dnCompat% coeff_monomial coeff_monomial_apply)]
+    split <;> simp
+
+def mixedHasse (i j : ℕ) (P : R₂) : R₂ := innerHasse i (hasseDeriv j P)
+
+theorem coeff_mixedHasse (P : R₂) (i j k l : ℕ) :
+    ((mixedHasse i j P).coeff l).coeff k =
+    ((k+i).choose i : ℤ) * ((l+j).choose j * (P.coeff (l+j)).coeff (k+i)) := by
+  rw [mixedHasse, coeff_innerHasse, hasseDeriv_coeff, hasseDeriv_coeff,
+    ← C_eq_natCast, coeff_C_mul]
+
+theorem mixedHasse_order {i j r m : ℕ} {P : R₂}
+    (ho : HasOrder X r P) (h : i+j+m ≤ r) : HasOrder X m (mixedHasse i j P) := by
+  apply hasOrder_iff_coeff.mpr
+  intro k l hkl
+  rw [coeff_mixedHasse, hasOrder_iff_coeff.mp ho (k+i) (l+j) (by omega),
+    mul_zero, mul_zero]
+
+theorem mixedHasse_support {A : ℕ} {P : R₂} (i j : ℕ)
+    (hd : P.natDegree ≤ A) (hd' : ∀ l, (P.coeff l).natDegree ≤ A) :
+    ∀ p ∈ bsupport (mixedHasse i j P), p.1 + p.2 ≤ 2*A := by
+  intro p hp
+  have hn := mem_bsupport.mp hp
+  rw [coeff_mixedHasse] at hn
+  have hz := right_ne_zero_of_mul (right_ne_zero_of_mul hn)
+  have hlo := (le_natDegree_of_ne_zero hz).trans (hd' _)
+  have hhi := (le_natDegree_of_ne_zero (show P.coeff (p.2+j) ≠ 0 from
+    fun h => hz (by rw [h, coeff_zero]))).trans hd
+  omega
+
+private theorem hasse_map (a : ℤ[X]) (i : ℕ) :
+    hasseDeriv i (a.map (Int.castRingHom ℂ)) = (hasseDeriv i a).map (Int.castRingHom ℂ) := by
+  ext n
+  rw [hasseDeriv_coeff, coeff_map, coeff_map, hasseDeriv_coeff, _root_.map_mul, map_natCast]
+
+/-- An iterated Hasse derivative evaluated at a point extracts the
+corresponding bivariate coefficient of the translated polynomial. -/
+theorem mixedHasse_eval (x y : ℂ) (P : R₂) (i j : ℕ) :
+    ((translate (Int.castRingHom ℂ) x y P).coeff j).coeff i =
+      (graphHom (C y) (mixedHasse i j P)).eval x := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq =>
+    unfold translate mixedHasse at *
+    rw [Polynomial.map_add, add_comp, coeff_add, coeff_add, hp, hq,
+      _root_.map_add, innerHasse_add, _root_.map_add, eval_add]
+  | monomial m a =>
+    let φ := (compRingHom (X+C x)).comp (mapRingHom (Int.castRingHom ℂ))
+    change ((taylor (C y) ((monomial m a).map φ)).coeff j).coeff i = _
+    rw [map_monomial, taylor_coeff, hasseDeriv_monomial, eval_monomial,
+      ← C_pow, coeff_mul_C, ← C_eq_natCast, coeff_C_mul,
+      mixedHasse, hasseDeriv_monomial, innerHasse_monomial, ← C_eq_natCast,
+      ← smul_eq_C_mul, map_smul, smul_eq_C_mul]
+    change ((m.choose j : ℂ) *
+      (taylor x (a.map (Int.castRingHom ℂ))).coeff i) * y^(m-j) = _
+    rw [taylor_coeff, hasse_map, graphHom, coe_eval₂RingHom, eval₂_monomial,
+      coe_mapRingHom, Polynomial.map_mul, map_C, map_natCast, eval_mul, eval_mul,
+      eval_C, eval_pow, eval_C]
+
+/-- Composition of translations in the two different coefficient rings. -/
+theorem recenter (x y : ℂ) (P : R₂) :
+    translate (Int.castRingHom ℂ) (x-1) (y-1) (translate (RingHom.id ℤ) 1 1 P) =
+    translate (Int.castRingHom ℂ) x y P := by
+  let ψ := (compRingHom (X+C (1:ℤ))).comp (mapRingHom (RingHom.id ℤ))
+  let φ (x : ℂ) := (compRingHom (X+C x)).comp (mapRingHom (Int.castRingHom ℂ))
+  have he : (φ (x-1)).comp ψ = φ x := by
+    apply RingHom.ext
+    intro p
+    simp only [φ, ψ, RingHom.coe_comp, Function.comp_apply,
+      coe_mapRingHom, coe_compRingHom_apply, Polynomial.map_id, map_comp,
+      Polynomial.map_add, map_X, map_one, comp_assoc, add_comp,
+      X_comp, add_assoc]
+    rw [Polynomial.map_one, one_comp, ← C_1, ← C_add, sub_add_cancel]
+  change (((P.map ψ).comp (X+C (C 1))).map (φ (x-1))).comp (X+C (C (y-1))) =
+    (P.map (φ x)).comp (X+C (C y))
+  rw [map_comp, map_map, he, Polynomial.map_add, map_X, map_C, C_1, map_one,
+    comp_assoc, add_comp, X_comp, C_comp, add_assoc, ← C_add, ← C_1, ← C_add,
+    sub_add_cancel]
+
+theorem degree_recenter {A : ℕ} {P : R₂} (hd : P.natDegree ≤ A)
+    (hd' : ∀ i, (P.coeff i).natDegree ≤ A) :
+    (translate (RingHom.id ℤ) 1 1 P).natDegree ≤ A ∧
+    ∀ j, ((translate (RingHom.id ℤ) 1 1 P).coeff j).natDegree ≤ A := by
+  let ψ := (compRingHom (X+C (1:ℤ))).comp (mapRingHom (RingHom.id ℤ))
+  change (taylor (C 1) (P.map ψ)).natDegree ≤ A ∧
+    ∀ j, ((taylor (C 1) (P.map ψ)).coeff j).natDegree ≤ A
+  constructor
+  · rw [natDegree_taylor]
+    exact natDegree_map_le.trans hd
+  intro j
+  rw [taylor_coeff,eval_eq_sum_range]
+  apply natDegree_sum_le_of_forall_le
+  intro l _
+  rw [hasseDeriv_coeff, coeff_map, ← C_pow, ← C_eq_natCast]
+  apply (natDegree_mul_C_le _ _).trans
+  apply (natDegree_C_mul_le _ _).trans
+  change (taylor 1 ((P.coeff (l+j)).map (RingHom.id ℤ))).natDegree ≤ A
+  rw [natDegree_taylor, Polynomial.map_id]
+  exact hd' _
+
+theorem jet_integral {a b c n s t : R} {k A i j : ℕ} {P : R₂}
+    (hn : n ≠ 0) (hc : c ≠ 0) (hs : s^2 = a*c+n) (ht : t^2 = b*c+n)
+    (hk : 0 < k) (hij : i+j ≤ 4*k)
+    (ho : HasOrder X (100*k) (translate (RingHom.id ℤ) 1 1 P))
+    (hd : P.natDegree ≤ A) (hd' : ∀ i, (P.coeff i).natDegree ≤ A) :
+    IntegralFamily (a*c) (b*c) (fun U V => (inc n)^(2*A) *
+      ((translate (Int.castRingHom ℂ) (u n s U) (v n t V) P).coeff j).coeff i /
+        (inc c)^(40*k)) := by
+  obtain ⟨hd₁,hd₂⟩ := degree_recenter hd hd'
+  have hdeg := mixedHasse_support i j hd₁ hd₂
+  have hord := mixedHasse_order (i:=i) (j:=j) (m:=2*(40*k)+1) ho (by omega)
+  apply (polynomial_integral hn hc hs ht hord hdeg).congr
+  intro U V _ _
+  rw [← mixedHasse_eval, recenter]
+
+end Dn.ConjugateInt
+end
+end
+
+end
+
+section
+
+open D18 (R)
+open D18.Translate (inc discrete)
+
+/-! Dn.DirectArch -/
+section
+/-! Elementary bounds for the Taylor coefficients in the eigenvalue
+variables, including all choices of the two signs. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Jet Finset Euler
+local notation "R₂" => (ℤ[X])[X]
+local notation "S₂" => (ℂ[X])[X]
+
+def jet (i j : ℕ) (u v : ℂ) (P : R₂) : ℂ := ((tr u v P).coeff j).coeff i
+
+theorem mono_jet (i j a b : ℕ) (u v : ℂ) :
+    jet i j u v ((C X)^a * X^b) =
+      (u^(a-i)*a.choose i)*(v^(b-j)*b.choose j) := by
+  rw [jet,map_mul,map_pow,map_pow,tr_x,tr_y,← C_pow,coeff_C_mul,coeff_X_add_C_pow,
+    ← C_pow,← C_eq_natCast,← C_mul,coeff_mul_C,coeff_X_add_C_pow]
+
+theorem jet_const (i j : ℕ) (u v : ℂ) (a : ℤ) (P : R₂) :
+    jet i j u v (C (C a)*P) = a*jet i j u v P := by
+  have hc : tr u v (C (C a)) = C (C (a:ℂ)) := by simp [tr]
+  rw [jet,map_mul,hc,coeff_C_mul,coeff_C_mul]
+  rfl
+
+theorem jet_sum {ι : Type} (i j : ℕ) (u v : ℂ) (s : Finset ι) (P : ι → R₂) :
+    jet i j u v (∑ z ∈ s, P z) = ∑ z ∈ s, jet i j u v (P z) := by
+  simp only [jet,map_sum,(dnCompat% finset_sum_coeff finsetSum_coeff)]
+
+theorem expand (L : R₂) (a b : ℕ) :
+    (C X)^a * X^b * L = ∑ p ∈ bsupport L,
+      C (C ((L.coeff p.2).coeff p.1)) * ((C X)^(a+p.1) * X^(b+p.2)) := by
+  rw [sum_bsupport]
+  conv_lhs => rhs; rw [as_sum_support_C_mul_X_pow L]
+  rw [Finset.mul_sum]
+  refine sum_congr rfl fun j _ => ?_
+  conv_lhs => rhs; lhs; arg 2; rw [as_sum_support_C_mul_X_pow (L.coeff j)]
+  rw [map_sum,Finset.sum_mul,Finset.mul_sum]
+  refine sum_congr rfl fun i _ => ?_
+  simp only [map_mul,map_pow,pow_add]
+  ring
+
+private theorem one_power {u : ℂ} {c : ℝ} (hc : 1 ≤ c) (hu : u ≠ 0)
+    (hu' : ‖u‖ ≤ c^3) (hu'' : ‖u⁻¹‖ ≤ c^3) (a p i : ℕ) :
+    ‖u^((a+p)-i) * (↑((a+p).choose i):ℂ)‖ ≤ ‖u^a‖ * c^(3*(p+i)) * 2^(a+p) := by
+  have hv : ‖u^((a+p)-i)‖ ≤ ‖u^a‖ * c^(3*(p+i)) := by
+    let r := min i (a+p)
+    have he : u^((a+p)-i) = u^a*(u^p*(u⁻¹)^r) := by
+      rw [← mul_assoc,← pow_add,inv_pow,← div_eq_mul_inv,eq_div_iff (pow_ne_zero _ hu),
+        ←pow_add,show (a+p-i)+r=a+p by unfold r; omega]
+    rw [he,norm_mul,norm_mul,norm_pow u p,norm_pow _ r,pow_mul,pow_add]
+    have h₀ : 0 ≤ c := by linarith
+    have hr : r ≤ i := min_le_left _ _
+    have h₁ : 1 ≤ c^3 := one_le_pow₀ hc
+    gcongr
+    exact (pow_le_pow_left₀ (norm_nonneg _) hu'' _).trans (pow_le_pow_right₀ h₁ hr)
+  rw [norm_mul,Complex.norm_natCast]
+  apply mul_le_mul hv _ (by positivity) (by have : 0 ≤ c := (by linarith); positivity)
+  have he : (a+p).choose i ≤ 2^(a+p) := by
+    by_cases hi : i ≤ a+p
+    · rw [← Nat.sum_range_choose (a+p)]
+      exact Finset.single_le_sum (f:=fun t => (a+p).choose t) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_range.mpr (by omega))
+    · rw [Nat.choose_eq_zero_of_lt (by omega)]
+      exact Nat.zero_le _
+  exact_mod_cast he
+
+theorem jet_bound {i j a b A k l : ℕ} {u v e : ℂ} {c : ℝ} {L : R₂}
+    (hc : 1 ≤ c) (hu : u ≠ 0) (hv : v ≠ 0)
+    (hu' : ‖u‖ ≤ c^3) (hu'' : ‖u⁻¹‖ ≤ c^3) (hv' : ‖v‖ ≤ c^3) (hv'' : ‖v⁻¹‖ ≤ c^3)
+    (hij : i+j ≤ 4*k) (hab : a+b ≤ A)
+    (hl : Bound L k l) {Q : ℕ} (he : ‖e*u^a*v^b‖ ≤ c^(32*Q)) :
+    ‖e*jet i j u v ((C X)^a * X^b * L)‖ ≤
+      l * (c^(32*Q)*c^(18*k)*2^(A+2*k)) := by
+  have hc' : 0 ≤ c := by linarith
+  rw [expand,jet_sum,mul_sum]
+  apply (norm_sum_le _ _).trans
+  apply le_trans _ (mul_le_mul_of_nonneg_right
+    (show (bheight L:ℝ) ≤ l by exact_mod_cast hl.size) (by positivity))
+  rw [bheight_sum,Finset.sum_mul]
+  refine sum_le_sum fun p hp => ?_
+  have h₁ := (le_natDegree_of_ne_zero (mem_bsupport.mp hp)).trans (hl.inner _)
+  have h₂ : p.2 ≤ k := by
+    by_contra! h
+    exact mem_bsupport.mp hp (by rw [coeff_eq_zero_of_natDegree_lt (hl.outer.trans_lt h),coeff_zero])
+  rw [jet_const,mono_jet,norm_mul,norm_mul,norm_mul]
+  apply le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+    (mul_le_mul (one_power hc hu hu' hu'' a p.1 i)
+      (one_power hc hv hv' hv'' b p.2 j) (norm_nonneg _) (by positivity))
+    (norm_nonneg _)) (norm_nonneg _))
+  calc
+    _ = ‖((L.coeff p.2).coeff p.1:ℂ)‖ *
+        (‖e*u^a*v^b‖ * c^(3*(p.1+i)+3*(p.2+j)) * 2^((a+p.1)+(b+p.2))) := by
+        rw [norm_mul,norm_mul,pow_add,pow_add]; ring
+    _ ≤ _ := by
+      gcongr _ * (?_ * c^?_ * (2:ℝ)^?_) <;> first | omega | linarith
+
+end Dn.Box
+end
+end
+
+/-! Dn.DirectValue -/
+section
+/-! All four sign choices obey the same archimedean estimate. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Jet Finset ConjugateInt
+local notation "R₂" => (ℤ[X])[X]
+
+variable {Q k l i j : ℕ} {a b c d n x y z s t : R}
+
+def factor (a b x y z : R) (U V : ℂ) (p : Idx Q) :=
+  (inc a*inc z-inc x*U)^(2*p.1.val) * (inc b*inc z-inc y*V)^(2*p.2.val)
+
+def shifted (i j : ℕ) (P : Idx Q → R₂) (p : Idx Q) :=
+  (C X)^(2*i*p.1.val)*X^(2*j*p.2.val)*P p
+
+theorem exponents (i j : ℕ) (p : Idx Q) :
+    2*i*p.1.val+2*j*p.2.val ≤ 2*(i+j)*Q := by
+  rw [mul_add,add_mul]
+  exact Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.le_of_lt_succ p.1.isLt))
+    (Nat.mul_le_mul_left _ (Nat.le_of_lt_succ p.2.isLt))
+
+theorem shifted_bound (P : Idx Q → R₂) (hl : ∀ p, Bound (P p) k l) (i j : ℕ) (p : Idx Q) :
+    Bound (shifted i j P p) (2*(i+j)*Q+k) l := by
+  have pow {G : R₂} (h : Bound G 1 1) (m : ℕ) : Bound (G^m) m 1 := by
+    induction m with
+    | zero => simpa using Bound.nat 1
+    | succ m ih => rw [pow_succ]; simpa using ih.mul h
+  exact (((pow Bound.x _).mul (pow Bound.y _)).mul (hl p)).mono
+    (Nat.add_le_add_right (exponents i j p) k) (by simp)
+
+theorem factor_bound {U V u v : ℂ} (hc : 1 ≤ ‖inc c‖)
+    (hu : ‖(inc a*inc z-inc x*U)*u^i‖ ≤ ‖inc c‖^8) (hv : ‖(inc b*inc z-inc y*V)*v^j‖ ≤ ‖inc c‖^8)
+    (p : Idx Q) :
+    ‖factor a b x y z U V p * u^(2*i*p.1.val) * v^(2*j*p.2.val)‖ ≤ ‖inc c‖^(32*Q) := by
+  have he (r : ℂ) (i : ℕ) (p : Fin (Q+1)) :
+      r^(2*i*p.val) = (r^i)^(2*p.val) := by rw [← pow_mul]; ring_nf
+  rw [factor,he u,he v,mul_right_comm _ _ ((u^i)^(2*p.1.val)),←mul_pow,mul_assoc,
+    ←mul_pow,norm_mul,norm_pow,norm_pow]
+  exact (mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hu _) (pow_le_pow_left₀
+    (norm_nonneg _) hv _) (by positivity) (pow_nonneg (by positivity) _)).trans (by
+      rw [← pow_mul,← pow_mul,← pow_add]
+      exact pow_le_pow_right₀ hc (by omega))
+
+end Dn.Box
+end
+end
+
+end
+
+section
+
+open D18 (R)
+open D18.Translate (inc discrete)
+
+/-! Dn.DirectInt -/
+section
+/-! Arithmetic of the direct auxiliary sum. The rows have large order
+at (1,1) and integral jet values after scaling. Combining them with
+the four radical components preserves that integrality simultaneously
+for all choices of signs. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Finset ConjugateInt
+local notation "R₂" => (ℤ[X])[X]
+
+private theorem weighted_jets {α β : Type} [Fintype α] [Fintype β]
+    (M : α → β → ℤ) (w : β → ℂ) (P : α → R₂) (i j : ℕ) (u v N D : ℂ) :
+    (∑ q, w q * (N * jet i j u v (∑ p, C (C (M p q)) * P p) / D)) =
+      N * (∑ p, (∑ q, (M p q:ℂ) * w q) * jet i j u v (P p)) / D := by
+  simp only [jet_sum, jet_const, div_eq_mul_inv, Finset.mul_sum, Finset.sum_mul]
+  rw [sum_comm]
+  apply Finset.sum_congr rfl
+  intro p _
+  apply Finset.sum_congr rfl
+  intro q _
+  ring
+
+private theorem split_coeff (x : R) :
+    inc x = (x.re : ℂ) + inc ⟨0,1⟩ * (x.im : ℂ) := by
+  rw [← map_intCast inc x.re,← map_intCast inc x.im,← map_mul,← map_add]
+  congr 1
+  apply D18.R.ext <;> simp
+
+private theorem projected_integral {Q k A i j : ℕ} {a b c d n x y z s t : R}
+    (hn : n ≠ 0) (hc : c ≠ 0)
+    (hs : s^2=a*c+n) (ht : t^2=b*c+n) (hk : 0<k) (hij : i+j ≤ 4*k)
+    (P : Idx Q → R₂) (hd : ∀ i, (P i).natDegree ≤ A)
+    (hd' : ∀ i j, ((P i).coeff j).natDegree ≤ A)
+    (M : Idx Q → Row Q → ℤ)
+    (ho : ∀ j : Row Q, HasOrder X (100*k) (translate (RingHom.id ℤ) 1 1
+      (∑ i, C (C (M i j)) * P i))) :
+    IntegralFamily (a*c) (b*c) (fun U V => (inc n)^(2*A) *
+      (∑ p : Idx Q, (∑ q, (M p q:ℂ) * Anchor.values d (Anchor.E a x z U) (Anchor.E b y z V) q) *
+        jet i j (u n s U) (v n t V) (P p)) / (inc c)^(40*k)) := by
+  let T (q : Row Q) := ∑ p, C (C (M p q)) * P p
+  let w (U V : ℂ) (q : Row Q) :=
+    Anchor.values d (Anchor.E a x z U) (Anchor.E b y z V) q
+  let F (q : Row Q) (U V : ℂ) :=
+    w U V q * ((inc n)^(2*A) * jet i j (u n s U) (v n t V) (T q) / (inc c)^(40*k))
+  have hf (q : Row Q) : IntegralFamily (a*c) (b*c) (F q) := by
+    have h₁ : (T q).natDegree ≤ A := by
+      apply natDegree_sum_le_of_forall_le
+      intro p _
+      exact (natDegree_C_mul_le _ _).trans (hd p)
+    have h₂ : ∀ l, ((T q).coeff l).natDegree ≤ A := by
+      intro l
+      unfold T
+      rw [(dnCompat% finset_sum_coeff finsetSum_coeff)]
+      apply natDegree_sum_le_of_forall_le
+      intro p _
+      rw [coeff_C_mul]
+      exact (natDegree_C_mul_le _ _).trans (hd' p l)
+    exact (Anchor.values_integral a b c d x y z q).mul
+      (jet_integral hn hc hs ht hk hij (ho q) h₁ h₂)
+  apply (IntegralFamily.sum univ F (fun q _ => hf q)).congr
+  intro U V hu hv
+  dsimp only [F,T]
+  rw [weighted_jets]
+
+theorem integral {Q k A i j : ℕ} {a b c d n x y z s t : R}
+    (hac : ‖inc a‖ ≤ ‖inc c‖) (hbc : ‖inc b‖ ≤ ‖inc c‖)
+    (hc : 3 ≤ ‖inc c‖) (hn : n ≠ 0) (hnc : ‖inc n‖ ≤ ‖inc c‖)
+    (hx : x^2=a*d+n) (hy : y^2=b*d+n) (hz : z^2=c*d+n)
+    (hs : s^2=a*c+n) (ht : t^2=b*c+n) (hk : 0<k) (hij : i+j ≤ 4*k)
+    (P : Idx Q → R₂) (hd : ∀ i, (P i).natDegree ≤ A)
+    (hd' : ∀ i j, ((P i).coeff j).natDegree ≤ A)
+    (ho₁ : ∀ j : Row Q, HasOrder X (100*k) (translate (RingHom.id ℤ) 1 1
+      (∑ i, C (C (Anchor.matrix a b c n i j).re) * P i)))
+    (ho₂ : ∀ j : Row Q, HasOrder X (100*k) (translate (RingHom.id ℤ) 1 1
+      (∑ i, C (C (Anchor.matrix a b c n i j).im) * P i))) :
+    IntegralFamily (a*c) (b*c) (fun U V => (inc n)^(2*A) *
+      (∑ p : Idx Q, factor a b x y z U V p *
+        jet i j (u n s U) (v n t V) (P p)) / (inc c)^(40*k)) := by
+  have hc' : c ≠ 0 := by
+    intro he
+    rw [he,map_zero,norm_zero] at hc
+    norm_num at hc
+  have h₁ := projected_integral (d:=d) (x:=x) (y:=y) (z:=z) hn hc' hs ht hk hij P hd hd'
+    (fun p q => (Anchor.matrix a b c n p q).re) ho₁
+  have h₂ := projected_integral (d:=d) (x:=x) (y:=y) (z:=z) hn hc' hs ht hk hij P hd hd'
+    (fun p q => (Anchor.matrix a b c n p q).im) ho₂
+  apply (h₁.add ((IntegralFamily.const ⟨0,1⟩).mul h₂)).congr
+  intro U V hu hv
+  rw [map_mul] at hu hv
+  have he (p : Idx Q) :
+      factor a b x y z U V p = ∑ q, inc (Anchor.matrix a b c n p q) *
+        Anchor.values d (Anchor.E a x z U) (Anchor.E b y z V) q :=
+    Anchor.matrix_eval hac hbc hc hnc hx hy hz hu hv p
+  have hsplit (p : Idx Q) (q : Row Q) := split_coeff (Anchor.matrix a b c n p q)
+  simp only [he, hsplit, add_mul, mul_assoc, sum_add_distrib, ← Finset.mul_sum]
+  ring
+
+end Dn.Box
+end
+end
+
+/-! Simultaneous vanishing at the two centers. -/
+noncomputable section
+namespace Dn.Box
+open Polynomial Sylvester Jet Finset ConjugateInt
+open D18 (R)
+open D18.Translate (inc inc_norm discrete)
+open D18.Uniform (Regime)
+local notation "R₂" => (ℤ[X])[X]
+
+private theorem small_value {n : R} (p : Regime n) {x y z : R}
+    (hc : 3 ≤ ‖inc p.c‖)
+    {Q l : ℕ} (P : Idx Q → R₂) (hl : ∀ t, Bound (P t) p.k l)
+    (hcost : Cheap n p.c (Fintype.card (Idx Q)) Q (2*(p.x.i+p.y.i)*Q) p.k l)
+    {d f : ℕ} (hdf : d+f ≤ 4*p.k) (U V : ℂ)
+    (hx : let r := u n p.x.t U
+          r ≠ 0 ∧ ‖r‖ ≤ ‖inc p.c‖^3 ∧ ‖r⁻¹‖ ≤ ‖inc p.c‖^3 ∧ inc p.a*inc z-inc x*U ≠ 0 ∧
+            ‖(inc p.a*inc z-inc x*U)*r^p.x.i‖ ≤ ‖inc p.c‖^8)
+    (hy : let r := v n p.y.t V
+          r ≠ 0 ∧ ‖r‖ ≤ ‖inc p.c‖^3 ∧ ‖r⁻¹‖ ≤ ‖inc p.c‖^3 ∧ inc p.b*inc z-inc y*V ≠ 0 ∧
+            ‖(inc p.b*inc z-inc y*V)*r^p.y.i‖ ≤ ‖inc p.c‖^8) :
+    ‖(inc n)^(2*(2*(p.x.i+p.y.i)*Q+p.k)) *
+      (∑ t, factor p.a p.b x y z U V t *
+        jet d f (u n p.x.t U) (v n p.y.t V) (shifted p.x.i p.y.i P t)) /
+          (inc p.c)^(40*p.k)‖ < 1/10 := by
+  obtain ⟨hu,hu',hu'',_,hu₀⟩ := hx
+  obtain ⟨hv,hv',hv'',_,hv₀⟩ := hy
+  have hc' : (1:ℝ) ≤ ‖inc p.c‖ := by linarith
+  rw [norm_div,norm_mul,norm_pow,norm_pow]
+  apply lt_of_le_of_lt _ hcost
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  apply (norm_sum_le _ _).trans
+  rw [← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const]
+  exact sum_le_sum fun t _ => jet_bound hc' hu hv hu' hu'' hv' hv'' hdf
+    (exponents p.x.i p.y.i t) (hl t) (factor_bound hc' hu₀ hv₀ t)
+
+theorem vanishing {n : R} (p : Regime n) (hc : 3 ≤ ‖inc p.c‖) (hnc : ‖inc n‖ ≤ ‖inc p.c‖)
+    {Q l : ℕ} (P : Idx Q → R₂) (hl : ∀ t, Bound (P t) p.k l) (hk : 0 < p.k)
+    (hcost : Cheap n p.c (Fintype.card (Idx Q)) Q (2*(p.x.i+p.y.i)*Q) p.k l)
+    (ho₁ : ∀ w : Row Q, HasOrder X (100*p.k) (translate (RingHom.id ℤ) 1 1
+      (∑ t, C (C (Anchor.matrix p.a p.b p.c n t w).re) * shifted p.x.i p.y.i P t)))
+    (ho₂ : ∀ w : Row Q, HasOrder X (100*p.k) (translate (RingHom.id ℤ) 1 1
+      (∑ t, C (C (Anchor.matrix p.a p.b p.c n t w).im) * shifted p.x.i p.y.i P t))) :
+    ∃ e : Idx Q → ℂ, (∀ t, e t ≠ 0) ∧
+      HasOrder X (4*p.k) (∑ t, C (C (e t)) * translate (Int.castRingHom ℂ)
+        p.x.u p.y.u (shifted p.x.i p.y.i P t)) := by
+  obtain ⟨⟨ha,hb,hc₀,_,_,hac',_,hbc',_,_⟩,_,_,had,_,hbd,z,hz⟩ := p.quad
+  have hac : ‖inc p.a‖ ≤ ‖inc p.c‖ := by
+    apply le_of_sq_le_sq _ (norm_nonneg _)
+    rw [inc_norm, inc_norm]
+    exact_mod_cast p.sorted.1.trans p.sorted.2.1
+  have hbc : ‖inc p.b‖ ≤ ‖inc p.c‖ := by
+    apply le_of_sq_le_sq _ (norm_nonneg _)
+    rw [inc_norm, inc_norm]
+    exact_mod_cast p.sorted.2.1
+  have hz' : z^2 = p.c*p.d+n := by rw [sq,hz]
+  obtain ⟨x,hx,h₁⟩ := Anchor.arch p ha hac hac' had hz' p.x
+  obtain ⟨y,hy,h₂⟩ := Anchor.arch p hb hbc hbc' hbd hz' p.y
+  have hs : p.x.t^2 = p.a*p.c+n := by rw [sq,p.x.root]
+  have ht : p.y.t^2 = p.b*p.c+n := by rw [sq,p.y.root]
+  have hU : p.x.r^2 = inc (p.a*p.c) := by rw [sq,p.x.radical]
+  have hV : p.y.r^2 = inc (p.b*p.c) := by rw [sq,p.y.radical]
+  let e : Idx Q → ℂ := factor p.a p.b x y z p.x.r p.y.r
+  refine ⟨e,fun t => mul_ne_zero (pow_ne_zero _ (h₁ _ hU).2.2.2.1)
+    (pow_ne_zero _ (h₂ _ hV).2.2.2.1),?_⟩
+  apply hasOrder_iff_coeff.mpr
+  intro d f hdf
+  have hd := shifted_bound P hl p.x.i p.y.i
+  have hi := integral hac hbc hc p.nonzero hnc hx hy hz' hs ht hk hdf.le
+    (shifted p.x.i p.y.i P) (fun t => (hd t).outer) (fun t => (hd t).inner) ho₁ ho₂
+  have he := hi.zero_of_small (fun U V hU' hV' =>
+    small_value p hc P hl hcost hdf.le U V (h₁ U hU') (h₂ V hV')) _ _ hU hV
+  have hn' : inc n ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans_le (discrete p.nonzero))
+  have hc' : inc p.c ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans_le (discrete hc₀))
+  rw [_root_.div_eq_zero_iff, mul_eq_zero] at he
+  have he' := (he.resolve_right (pow_ne_zero _ hc')).resolve_left (pow_ne_zero _ hn')
+  have he₁ : u n p.x.t p.x.r = p.x.u := p.x.coord.symm
+  have he₂ : v n p.y.t p.y.r = p.y.u := p.y.coord.symm
+  rw [he₁,he₂] at he'
+  simp only [(dnCompat% finset_sum_coeff finsetSum_coeff),coeff_C_mul]
+  exact he'
+
+end Dn.Box
+end
+
+end
+
+section
+
+/-! ### Explicit choices for the sparse auxiliary polynomial estimates -/
+noncomputable section
+namespace D18.Uniform.Regime
+open Translate Real Dn
+variable {n : R} (p : Regime n)
+
+def numQ : ℕ := 10^8
+def numN : ℕ := (numQ+1)^2
+def numD : ℕ := 10^20
+def numL : ℕ := 10^70
+def numA := 2*(p.x.i+p.y.i)*numQ
+def numB := ⌈exp (10^100*p.U/p.k)⌉₊
+def numl := 4*numN*(p.k+1)^4*⌈‖inc p.c‖^(100*numQ)⌉₊*2^(p.numA+2*p.k)
+
+set_option exponentiation.threshold 1024 in
+theorem numK : 10^200 ≤ p.k := by
+  have h : 10^210 ≤ p.J :=
+    (Nat.pow_le_pow_right (by decide : 0 < 10) (by decide : 210 ≤ 500)).trans p.minOrder
+  rw [p.orders] at h
+  norm_num at h ⊢
+  omega
+
+theorem numK_pos : 0 < p.k := lt_of_lt_of_le (by norm_num) p.numK
+
+theorem numA_le : (p.numA:ℝ) ≤ 10^9*p.m := by
+  unfold numA numQ
+  push_cast
+  linarith only [p.x.range.1,p.x.range.2,p.y.range.2,Nat.cast_nonneg (α := ℝ) p.x.i]
+
+theorem numU : 10^100 ≤ p.U ∧ p.m ≤ p.U ∧ p.H ≤ p.U := by
+  have hp := p.J_pos.trans_le p.J_le
+  have h := mul_lt_mul_of_pos_left p.one hp
+  unfold U
+  constructor
+  · linarith only [h,hp,p.H_big]
+  constructor <;> linarith only [h,hp,p.H_big]
+
+theorem numSaving : 10^200*p.U < p.k*p.H := by
+  have h := p.saving
+  rw [p.orders] at h
+  push_cast at h
+  change 10^490*p.U < 100*(p.k:ℝ)*p.H at h
+  linarith only [h,p.numU.1]
+
+private theorem ceil_exp_est {x : ℝ} (hx : 1 ≤ x) :
+    (⌈exp x⌉₊:ℝ) ≤ exp (2*x) := by
+  have h₂ : 2 ≤ exp x := by linarith only [hx, Real.add_one_le_exp x]
+  rw [two_mul,exp_add]
+  have h := Nat.ceil_lt_add_one (exp_pos x).le
+  nlinarith only [h,h₂]
+
+private theorem numB_scale : 1 ≤ 10^100*p.U/p.k := by
+  rw [le_div_iff₀ (by exact_mod_cast p.numK_pos : (0:ℝ) < p.k)]
+  linarith only [p.k_le,p.J_le_U,p.numU.1]
+
+theorem numB_pos : 2 ≤ p.numB := by
+  suffices (2:ℝ) ≤ p.numB by exact_mod_cast this
+  unfold numB
+  refine le_trans ?_ (Nat.le_ceil _)
+  linarith only [p.numB_scale, Real.add_one_le_exp (10^100*p.U/p.k)]
+
+theorem numRoots :
+    (p.numB:ℝ)^(32*numD^2) < min ‖p.x.u‖ ‖p.y.u‖ - 1 := by
+  have hk : (0:ℝ) < p.k := by exact_mod_cast p.numK_pos
+  have hb : (p.numB:ℝ)^(32*numD^2) ≤ exp (p.H/4) := by
+    refine (pow_le_pow_left₀ (by positivity) (ceil_exp_est p.numB_scale) _).trans ?_
+    rw [← exp_nat_mul,exp_le_exp]
+    unfold numD
+    push_cast
+    rw [← mul_div_assoc,← mul_div_assoc,div_le_iff₀ hk]
+    linarith only [p.numSaving,p.numU.1]
+  have hh : exp (p.H/4) + 1 < exp (p.H/2) := by
+    rw [show p.H/2 = p.H/4+p.H/4 by ring,exp_add]
+    have h : 3 ≤ exp (p.H/4) := by linarith only [p.H_big,Real.add_one_le_exp (p.H/4)]
+    nlinarith only [h]
+  have hl (x : ℂ) (hx : p.H/2 ≤ Real.log ‖x‖) : exp (p.H/2) ≤ ‖x‖ := by
+    have h : 0 < ‖x‖ := (norm_nonneg _).lt_of_ne (by
+      intro he
+      rw [← he,Real.log_zero] at hx
+      linarith only [hx,p.H_big])
+    exact (Real.exp_le_exp.mpr hx).trans_eq (Real.exp_log h)
+  exact lt_sub_iff_add_lt.mpr ((add_le_add_right hb 1).trans_lt
+    (hh.trans_le (le_min (hl _ p.x.lo) (hl _ p.y.lo))))
+
+private theorem two_pow_exp (m : ℕ) : (2:ℝ)^m ≤ exp m := by
+  have h := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 2)
+    (show (2:ℝ) ≤ exp 1 by linarith only [Real.add_one_le_exp 1]) m
+  rw [← Real.exp_nat_mul,mul_one] at h
+  exact h
+
+theorem numl_le : (p.numl:ℝ) ≤ exp (10^20*p.U) := by
+  have hn : (4:ℝ)*numN ≤ exp p.U := by
+    unfold numN numQ
+    push_cast
+    linarith only [p.numU.1,Real.add_one_le_exp p.U]
+  have hk : (p.k:ℝ)+1 ≤ exp p.U := by
+    linarith only [p.k_le,p.J_le_U,Real.add_one_le_exp p.U]
+  have hc : (⌈‖inc p.c‖^(100*numQ)⌉₊:ℝ) ≤ exp (2*((↑(100*numQ : ℕ):ℝ)*p.H)) := by
+    rw [p.H_eq,← exp_nat_mul]
+    apply ceil_exp_est
+    unfold numQ
+    push_cast
+    linarith only [p.H_big]
+  unfold numl
+  push_cast
+  calc
+    _ ≤ exp p.U*(exp p.U)^4*exp (2*((↑(100*numQ : ℕ):ℝ)*p.H))*exp (↑(p.numA+2*p.k : ℕ)) := by
+      exact mul_le_mul (mul_le_mul (mul_le_mul hn (pow_le_pow_left₀ (by positivity) hk _)
+          (by positivity) (by positivity)) hc (by positivity) (by positivity))
+        (two_pow_exp _) (by positivity) (by positivity)
+    _ ≤ _ := by
+      rw [← exp_nat_mul,← exp_add,← exp_add,← exp_add,exp_le_exp]
+      unfold numQ
+      push_cast
+      linarith only [p.numU.1,p.numU.2.1,p.numU.2.2,p.numA_le,p.k_le,p.J_le_U]
+
+theorem numCheap : Box.Cheap n p.c numN numQ p.numA p.k p.numl := by
+  have hn : (numN:ℝ) ≤ exp p.U := by
+    unfold numN numQ
+    push_cast
+    linarith only [p.numU.1,Real.add_one_le_exp p.U]
+  have ht : (10:ℝ) ≤ exp p.U := by linarith only [p.numU.1,Real.add_one_le_exp p.U]
+  have hz : ‖inc n‖ ≤ exp p.L := by linarith only [p.L_le]
+  have hc : 0 < ‖inc p.c‖ := p.H_eq.symm ▸ exp_pos p.H
+  have hp := two_pow_exp (p.numA+2*p.k)
+  unfold Box.Cheap
+  rw [div_lt_div_iff₀ (by positivity) (by norm_num),one_mul]
+  calc
+    _ ≤ exp p.L ^ (2*(p.numA+p.k)) * (exp p.U * (exp (10^20*p.U) *
+         (‖inc p.c‖^(32*numQ)*‖inc p.c‖^(18*p.k)*exp (↑(p.numA+2*p.k : ℕ))))) * exp p.U := by
+       have hl := p.numl_le
+       gcongr
+    _ < _ := by
+      rw [p.H_eq,← exp_nat_mul,← exp_nat_mul,← exp_nat_mul,← exp_nat_mul,
+        ← exp_add,← exp_add,← exp_add,← exp_add,← exp_add,← exp_add,exp_lt_exp]
+      unfold numQ
+      push_cast
+      have hA := mul_le_mul_of_nonneg_right p.numA_le (by linarith only [p.one] : 0 ≤ p.L)
+      have hk := mul_le_mul_of_nonneg_right (p.k_le.trans p.J_le)
+        (by linarith only [p.one] : 0 ≤ p.L)
+      have he : p.m*p.L ≤ p.U := by unfold U; linarith only [p.H_big]
+      linarith only [hA,hk,he,p.numU.1,p.numU.2.1,p.numU.2.2,p.numA_le,p.k_le,p.J_le_U,p.numSaving]
+
+end D18.Uniform.Regime
+end
+
+end
+
+section
+
+noncomputable section
+namespace D18.Uniform.Regime
+open Translate Real Dn
+variable {n : R} (p : Regime n)
+theorem numl_pos : 1 ≤ p.numl := by
+  have hc : 0 < ‖inc p.c‖ := by rw [p.H_eq]; exact exp_pos _
+  unfold numl numN numQ
+  change 0 < _
+  positivity
+
+private theorem numExp {m x : ℕ} (hm : m ≤ numN) (hx : (x:ℝ) ≤ exp (4*p.U)) :
+    m*(x^m*(2^(8*p.k)*p.numl)) ≤ p.numB^p.k := by
+  have hm' : (m:ℝ) ≤ 10^17 := by
+    exact_mod_cast hm.trans (show numN ≤ 10^17 by norm_num [numN,numQ])
+  have he : (m:ℝ) ≤ exp p.U := by
+    linarith only [hm',p.numU.1,Real.add_one_le_exp p.U]
+  have hB : exp (10^100*p.U/p.k) ≤ (p.numB:ℝ) := Nat.le_ceil _
+  have ht : (2:ℝ)^(8*p.k) ≤ exp (↑(8*p.k : ℕ)) := by
+    rw [← mul_one (↑(8*p.k : ℕ) : ℝ),exp_nat_mul]
+    exact pow_le_pow_left₀ (by norm_num) (by linarith only [Real.add_one_le_exp 1]) _
+  have hl := p.numl_le
+  apply (Nat.cast_le (α := ℝ)).mp
+  simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+  calc
+    _ ≤ exp p.U*((exp (4*p.U))^m*(exp (↑(8*p.k : ℕ))*exp (10^20*p.U))) := by gcongr
+    _ ≤ exp (10^100*p.U/p.k)^p.k := by
+      rw [← exp_nat_mul,← exp_nat_mul,← exp_add,← exp_add,← exp_add,exp_le_exp,
+        mul_div_cancel₀ _ (by exact_mod_cast p.numK_pos.ne' : (p.k:ℝ) ≠ 0)]
+      push_cast
+      have hh := mul_le_mul_of_nonneg_right hm' (by linarith only [p.numU.1] : 0 ≤ p.U)
+      linarith only [hh,p.k_le,p.J_le_U,p.numU.1]
+    _ ≤ _ := pow_le_pow_left₀ (by positivity) hB _
+
+private theorem numExp_lit {m : ℕ} (hm : m ≤ numN) :
+    (m:ℝ) ≤ p.U ∧ (10^90:ℝ)*(p.U+1) ≤ exp (2*p.U) := by
+  have hm' : (m:ℝ) ≤ 10^17 := by
+    exact_mod_cast hm.trans (show numN ≤ 10^17 by norm_num [numN,numQ])
+  constructor
+  · linarith only [hm',p.numU.1]
+  rw [two_mul,exp_add]
+  have h := Real.add_one_le_exp p.U
+  exact mul_le_mul (by linarith only [p.numU.1,h]) h
+    (by linarith only [p.numU.1]) (by positivity)
+
+private theorem numEuler {m : ℕ} (hm : m ≤ numN) :
+    (Euler.eulerCost (p.numA+p.k+1) p.numA p.k m : ℝ) ≤ exp (4*p.U) := by
+  have hh := p.numExp_lit hm
+  have he : (10^15:ℝ)*(p.U+1) ≤ exp (2*p.U) := by linarith only [hh.2,p.numU.1]
+  have h₁ : (p.numA:ℝ)+p.k+1+1+1 ≤ exp (2*p.U) := by
+    linarith only [p.numA_le,p.numU.1,p.numU.2.1,p.k_le,p.J_le_U,he]
+  have h₂ : (p.numA:ℝ)+p.k+m+1 ≤ exp (2*p.U) := by
+    linarith only [p.numA_le,p.numU.1,p.numU.2.1,p.k_le,p.J_le_U,he,hh.1]
+  unfold Euler.eulerCost
+  push_cast
+  rw [show 4*p.U = 2*p.U+2*p.U by ring, Real.exp_add]
+  refine le_trans ?_ (mul_le_mul h₁ h₂ ?_ (Real.exp_pos _).le)
+  linarith only [Nat.cast_nonneg (α := ℝ) p.numA,Nat.cast_nonneg (α := ℝ) p.k,
+    Nat.cast_nonneg (α := ℝ) m]
+  linarith only [Nat.cast_nonneg (α := ℝ) p.numA,Nat.cast_nonneg (α := ℝ) p.k,
+    Nat.cast_nonneg (α := ℝ) m]
+
+private theorem numCost {m : ℕ} (hm : m ≤ numN) :
+    (Jet.cost m numD 1 p.k p.numA : ℝ) ≤ exp (4*p.U) := by
+  have hh := p.numExp_lit hm
+  apply le_trans _ (exp_le_exp.mpr (show 2*p.U ≤ 4*p.U by linarith only [p.numU.1]))
+  apply le_trans _ hh.2
+  unfold Jet.cost numD
+  push_cast
+  linarith only [hh.1,p.numA_le,p.numU.2.1,p.k_le,p.J_le_U,p.numU.1]
+
+private theorem numSizes {m : ℕ} (hm : m ≤ numN) : m*(2*numD+4) ≤ p.k ∧ 2*numD*m ≤ p.k := by
+  have hh := p.numK
+  unfold numN numQ at hm
+  unfold numD
+  norm_num at hm hh ⊢
+  omega
+
+private theorem numGap {m : ℕ} (hm : m ≤ numN) :
+    Curve.spread numD (Curve.degCost m numD p.k) ≤ numL*p.k := by
+  have hh := p.numSizes hm
+  have h₁ : Curve.degCost m numD p.k ≤ numN*(p.k+p.k) :=
+    Nat.mul_le_mul hm (Nat.add_le_add_left hh.1 _)
+  have hk := p.numK
+  unfold Curve.spread numD numL
+  unfold numN numQ numD at h₁
+  norm_num at h₁ hk ⊢
+  omega
+
+private theorem numHeight {m : ℕ} (hm : m ≤ numN) :
+    (m*(Euler.eulerCost (p.numA+p.k+1) p.numA p.k m ^ m * p.numl))^m ≤ p.numB^((numN+1)*p.k) := by
+  have h := p.numExp hm (p.numEuler hm)
+  have hl : p.numl ≤ 2^(8*p.k)*p.numl := Nat.le_mul_of_pos_left _ (by positivity)
+  have hh := Nat.mul_le_mul_left m (Nat.mul_le_mul_left
+    (Euler.eulerCost (p.numA+p.k+1) p.numA p.k m ^m) hl)
+  refine (Nat.pow_le_pow_left (hh.trans h) m).trans ?_
+  rw [← pow_mul,mul_comm p.k]
+  exact Nat.pow_le_pow_right (lt_of_lt_of_le (by decide) p.numB_pos)
+    (Nat.mul_le_mul_right _ (hm.trans (Nat.le_succ _)))
+
+private theorem numCost_b {m k A B : ℕ} (hb : 2 ≤ B) :
+    Jet.cost m numD (B^numD) k A ≤ B^(2*numD) * Jet.cost m numD 1 k A := by
+  have h : 1 ≤ B^(2*numD) := Nat.one_le_pow _ _ (by omega)
+  unfold Jet.cost
+  rw [mul_add _ _ 1,mul_one,mul_one,mul_pow,← pow_mul,mul_comm numD 2]
+  apply Nat.add_le_add _ h
+  exact le_of_eq (by ring)
+
+private theorem numSmall {m : ℕ} (hm : m ≤ numN) :
+    expense m numD (p.numB^numD) p.k (2^(8*p.k)*p.numl) p.numA <
+    (p.numB^(32*numD^2))^p.k := by
+  have hh := p.numExp hm (p.numCost hm)
+  have hc := numCost_b (m:=m) (k:=p.k) (A:=p.numA) p.numB_pos
+  have he : m*(Jet.cost m numD (p.numB^numD) p.k p.numA ^ m * (2^(8*p.k)*p.numl))
+      ≤ p.numB^(2*numD*m+p.k) := by
+    refine (Nat.mul_le_mul_left m (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hc m))).trans ?_
+    rw [mul_pow,pow_add,pow_mul _ _ m]
+    exact le_trans (le_of_eq (by ring)) (Nat.mul_le_mul_left ((p.numB^(2*numD))^m) hh)
+  unfold expense
+  refine lt_of_le_of_lt (Nat.mul_le_mul_left _
+    (Nat.pow_le_pow_left (Nat.pow_le_pow_left he m) numD)) ?_
+  rw [← pow_mul,← pow_mul,← pow_mul,←pow_add,← pow_mul]
+  apply Nat.pow_lt_pow_right p.numB_pos
+  have hs := p.numSizes hm
+  have h₁ := Nat.mul_le_mul_left numD (Nat.mul_le_mul hm (Nat.add_le_add_left hs.1 p.k))
+  have h₂ := Nat.mul_le_mul_right numD (Nat.mul_le_mul (Nat.add_le_add_right hs.2 p.k) hm)
+  rw [← Nat.mul_assoc _ m numD]
+  refine lt_of_le_of_lt (Nat.add_le_add h₁ h₂) ?_
+  unfold numD numN numQ
+  linarith only [p.numK_pos]
+
+theorem numBudget : Curve.Budget numN p.k p.numA p.numl numL p.numB numD where
+  positive := p.numB_pos
+  degree := by norm_num [numD,numN,numQ]
+  size := le_trans (by norm_num [numN,numQ]) p.numK
+  scale := p.numK_pos
+  coeff := p.numl_pos
+  wide := by norm_num [numL]
+  gap := fun _ h => p.numGap h
+  height := fun _ h => p.numHeight h
+  small := fun _ h => p.numSmall h
+
+end D18.Uniform.Regime
+end
+
+end
+
+section
+
+/-! The integer coefficient system over the two coordinates of the ring.
+The Boolean index selects the real or the radical coefficient. -/
+noncomputable section
+namespace D18.Uniform.Regime
+open Dn Dn.Box Dn.Jet Dn.Sylvester Polynomial Translate
+variable {n : R} (p : Regime n)
+
+theorem index_separation : numL * p.k < min p.x.i p.y.i := by
+  have hh := p.sep
+  rw [p.orders] at hh
+  push_cast at hh
+  have h : (numL:ℝ) * p.k < p.m/8 := by
+    unfold numL
+    push_cast
+    linarith only [hh,Nat.cast_nonneg (α := ℝ) p.k]
+  exact lt_min (by exact_mod_cast h.trans_le p.x.range.1)
+    (by exact_mod_cast h.trans_le p.y.range.1)
+
+theorem numCard : Fintype.card (Idx numQ) = numN := by
+  simp only [Idx, Fintype.card_prod, Fintype.card_fin, numN, sq]
+
+private def coordMatrix {Q : ℕ} (i : Idx Q) (w : Bool × Box.Row Q) : ℤ :=
+  let v := Anchor.matrix p.a p.b p.c n i w.2
+  if w.1 then v.re else v.im
+
+private theorem coordBound {Q : ℕ} (i : Idx Q) (w : Bool × Box.Row Q) :
+    |p.coordMatrix i w| ≤ (⌈‖inc p.c‖^(100*Q)⌉₊:ℤ) := by
+  obtain ⟨_,hc,hnc⟩ := Anchor.growth p
+  have h := AuxLinear.coordinate_bounds (Anchor.matrix_bound p.le_c.1 p.le_c.2
+    (by linarith) hnc i w.2)
+  apply le_trans _ (Int.ofNat_le.mpr (Nat.floor_le_ceil _))
+  unfold coordMatrix
+  dsimp only
+  split
+  · exact h.1
+  · exact h.2
+
+/-- Nonzero auxiliary polynomials of bounded degree and size,
+with all required low coefficients zero in both coordinates. -/
+theorem auxiliary :
+    ∃ P : Idx numQ → (ℤ[X])[X], (∃ i, P i ≠ 0) ∧
+      (∀ i, Bound (P i) p.k p.numl) ∧
+      ∀ w : Bool × Box.Row numQ, HasOrder X (100*p.k) (translate (RingHom.id ℤ) 1 1
+        (∑ i, C (C (p.coordMatrix i w)) *
+          ((C X)^(2*p.x.i*i.1.val)*X^(2*p.y.i*i.2.val)*P i))) := by
+  have hc : 1 ≤ ‖inc p.c‖ := discrete p.quad.1.2.2.1
+  have hH : 1 ≤ ⌈‖inc p.c‖^(100*numQ)⌉₊ :=
+    Nat.ceil_pos.mpr (pow_pos (zero_lt_one.trans_le hc) _)
+  have he (t : Idx numQ) : 2*p.x.i*t.1.val+2*p.y.i*t.2.val ≤ p.numA := by
+    unfold numA
+    rw [mul_add,add_mul]
+    exact Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.le_of_lt_succ t.1.isLt))
+      (Nat.mul_le_mul_left _ (Nat.le_of_lt_succ t.2.isLt))
+  have hs := Box.select (Q := numQ) le_rfl p.numK_pos hH
+    (fun t => 2*p.x.i*t.1.val) (fun t => 2*p.y.i*t.2.val) he p.coordMatrix p.coordBound
+  rw [numCard] at hs
+  exact hs
+
+end D18.Uniform.Regime
+end
+
+end
+
+section
+
+/-! ## Unconditional uniform power bound
+
+The direct auxiliary family uses integer polynomials and the two
+coordinates of the coefficient equations separately. Its high vanishing
+order contradicts the sparse polynomial estimate. This argument excludes
+the input to the earlier construction interface independently of that
+interface and of the proposed power bound.
+-/
+noncomputable section
+namespace D18.Uniform
+open Translate Dn
+variable {n : R}
+
+/-- The large-height data alone are inconsistent. The two order
+estimates below apply to precisely the same translated polynomial. -/
+theorem regime_empty (p : Regime n) : False := by
+  obtain ⟨hl,hc,hnc⟩ := Anchor.growth p
+  obtain ⟨P,hP,hsize,horder⟩ := p.auxiliary
+  have cheap := p.numCheap
+  have budget := p.numBudget
+  rw [← Regime.numCard] at cheap budget
+  obtain ⟨e,he,hhigh⟩ := Box.vanishing p (by linarith only [hc]) hnc P hsize
+    p.numK_pos cheap (fun w => horder (true,w)) (fun w => horder (false,w))
+  exact Box.sparse_order (p.hInv hl) p.index_separation budget p.numRoots P e hP he hsize hhigh
+
+/-- The original record has an empty input domain. The independent
+contradiction supplies the entire record without any further hypothesis. -/
+def construction (p : Regime n) : Construction p :=
+  (regime_empty p).elim
+
+theorem construction_exists (p : Regime n) : Nonempty (Construction p) :=
+  ⟨construction p⟩
+
+/-- At the integral norm threshold, no auxiliary hypothesis is required. -/
+theorem power_bound (hn : n ≠ 0) : PowerBound n (threshold n exponent) exponent :=
+  power_of_construction hn construction_exists
+
+/-- Zero is the unique exception, even allowing arbitrary finite choices
+of threshold and exponent. -/
+theorem power_bound_iff (n : R) : (∃ T M, PowerBound n T M) ↔ n ≠ 0 := by
+  constructor
+  · rintro ⟨T,M,h⟩ rfl
+    exact zero_exception T M h
+  · exact fun hn => ⟨_,_,power_bound hn⟩
+
+/-- The sharper version in terms of complex absolute values. -/
+theorem power_bound_complex {a b c d : R} (hn : n ≠ 0) (hq : Quad n a b c d)
+    (hs : Sorted a b c d) (hc : (3+‖inc n‖)^exponent < ‖inc c‖) :
+    ‖inc d‖ ≤ ‖inc c‖^exponent := by
+  by_contra! hd
+  obtain ⟨p⟩ := regime_of_violation hn hq hs hc hd
+  exact regime_empty p
+
+/-- Only the descent and extension estimates remain in the classifier. -/
+theorem complete_after_power (n : R) (H N : ℕ)
+    (bounds : ResidualInput n →
+      DescentBound n exponent H ∧ ExtensionBound n (max (threshold n exponent) H) N) :
+    classify n N = some true ↔ HasQuad n := by
+  apply complete_from_construction n H N
+  exact fun hr => ⟨construction_exists, bounds hr⟩
 
 end D18.Uniform
 end

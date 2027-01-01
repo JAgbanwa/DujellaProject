@@ -50,10 +50,11 @@ A pair of integers denotes the real coefficient and the coefficient of $w$.
 [Section-by-section Lean status](Lean%20formalisation/UniformPower.md) ·
 [Single-file project](Lean%20formalisation/Single%20file/README.md)
 
-The separate written argument treats the first estimate for every nonzero
-parameter with $M=10^{1000}$. Its Lean translation still requires the
-auxiliary construction. The general descent and extension bounds remain
-explicit hypotheses in the classifier.
+The [single-file Lean proof](Lean%20formalisation/Single%20file/Problem18.lean)
+proves the uniform power bound for every nonzero parameter with $M=10^{1000}$.
+Its [verification log](Lean%20formalisation/Single%20file/verification.txt)
+includes the theorem types and axiom audit. The unrestricted classifier
+still requires effective varying-triple descent and extension bounds.
 
 [Proofs and detailed verification instructions](Lean%20formalisation/README.md) ·
 [Build and axiom audit](Lean%20formalisation/verification.txt)

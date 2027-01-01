@@ -1,7 +1,7 @@
 # Problem 1.8 in one Lean file
 
 [Problem18.lean](Problem18.lean) contains the definitions, algorithms and
-proofs. It imports only mathlib modules. The sibling files in the parent
+proofs. It imports only Std and mathlib modules. The sibling files in the parent
 directory belong to the earlier modular project. Build these projects
 separately because they use some of the same declaration names.
 
@@ -9,28 +9,46 @@ separately because they use some of the same declaration names.
 The [verification transcript](verification.txt) includes the hypotheses of
 the principal theorems and a transitive axiom check.
 
-**The unrestricted classification remains conditional.** The single source
-includes the [uniform power argument](../UniformPower.md) from the
-[written proof](../UniformPower.pdf) with $M=10^{1000}$ and
-$T(n)=(18+2N(n))^M$. It uses the original `D18.PowerBound` definition.
-The other two general estimates in the [research draft](../../Problem_1_8_Height_Algorithm.pdf)
-also remain open in Lean.
-
 ## Uniform power bound
 
-`D18.Uniform.regime_of_failure` constructs two Pell coordinates and their
-balancing indices from a violation at the explicit cutoff. The later
-lemmas prove the bounded integer kernel step, Taylor vanishing under its
-input estimates, factor selection, finite graph lifting, the tangent
-recurrence and the resultant contradiction. The counterexample for the
-excluded input $n=0$ is proved by `D18.Uniform.zero_exception`.
+**The uniform power bound is proved for every nonzero parameter.**
+Write $N(x+y\sqrt{-2})=x^2+2y^2$. For a $D(n)$-quadruple sorted by
+nondecreasing norm, put $M=10^{1000}$. The theorem
+`D18.Uniform.power_bound` proves
 
-The `build` argument to `D18.Uniform.power_of_construction` still requires
-the actual coefficient table, the analytic estimates, the first determinant
-and the geometric argument showing that the retained determinant survives
-on the selected component. The [proof guide](../UniformPower.md) gives
-a section-by-section account. No unconditional proof of `PowerBound`
-for all nonzero inputs is claimed by this file.
+$$
+n\ne 0,\quad N(c)>(18+2N(n))^M
+\quad\Longrightarrow\quad N(d)\le N(c)^M.
+$$
+
+The result uses the original `D18.PowerBound` definition. The separate
+`D18.Uniform.power_bound_complex` gives the sharper cutoff
+$|c|>(3+|n|)^M$ and conclusion $|d|\le |c|^M$ in the complex embedding.
+The theorem `D18.Uniform.power_bound_iff` says that some finite threshold
+and exponent exist exactly when $n\ne0$. At zero,
+`D18.Uniform.zero_exception` rules out every choice.
+
+**The unrestricted classification remains conditional.**
+`D18.Uniform.complete_after_power` requires effective varying-triple descent
+and an effective extension bound on residual inputs. It has no auxiliary
+construction or power-bound hypothesis.
+
+### How the proof closes the construction obligation
+
+The [written proof](../UniformPower.pdf) motivates the two Pell coordinates.
+This file uses a different auxiliary family to exclude the entire
+counterexample regime. It adapts the integer-polynomial argument from the
+first proof of Problem 1.7(d) to two complex centers. It uses no abc
+hypothesis. Start with `D18.Uniform.regime_empty` near the end of the file.
+
+1. `D18.Uniform.regime_of_failure` produces a `Regime n` from any failure of the norm inequality. The two centers have balancing indices $i,j$ and a common positive scale $k$.
+2. `D18.Uniform.Regime.auxiliary` and `Dn.Box.select` construct a nonzero family of integer polynomials indexed by $0\le r,s\le 10^8$. Both integer coordinates of each coefficient equation are imposed. The equations give order at least $100k$ at $(1,1)$ for the weighted sums.
+3. `Dn.Anchor.arch` handles both signs of each radical. The product identity for $az-x\sqrt{ac}$ and $az+x\sqrt{ac}$ controls both factors after scaling. `Dn.Box.vanishing` combines integrality with smallness at all four choices of signs. It obtains order at least $4k$ at the two complex centers.
+4. `D18.Uniform.Regime.hInv` proves that polynomial relations persist on inverting the second center. The determinant and factor arguments in `Dn.Box.sparse_order` rule out that very same order for the nonzero family. `numCheap`, `numBudget` and `numRoots` verify the required inequalities.
+5. The contradiction proves `D18.Uniform.regime_empty` independently of `Construction`. Since there is no input $p$ of type `Regime n`, Lean can eliminate the contradiction to give `construction p : Construction p`, including all three fields. This supplies `construction_exists` to the original `power_of_construction` theorem. The file does not separately implement the paper's coefficient table and transfer maps on hypothetical counterexamples.
+
+The [proof guide](../UniformPower.md) distinguishes this direct proof from
+the earlier modular reduction.
 
 The [saved transcript](verification.txt) was generated with
 `bash verify.sh --direct` using an existing Mathlib installation in
@@ -68,7 +86,7 @@ All names in the table have prefix `D18.`.
 
 | Topic | Checked result | Missing step |
 | --- | --- | --- |
-| Uniform power bound | `Uniform.regime_of_failure`, `Uniform.Regime.solve`, `Uniform.Regime.vanish`, `Uniform.select_auto`, `Uniform.exclude_product` and the conditional `Uniform.power_of_construction`. | Construct `Uniform.Construction p` for every `p : Uniform.Regime n`. |
+| Uniform power bound | `Uniform.regime_empty`, `Uniform.construction_exists`, `Uniform.power_bound`, `Uniform.power_bound_complex` and `Uniform.power_bound_iff`. | None. The exception at zero is proved. |
 | Effective descent | `Gap.cubic_gap`, `Gap.subcubic` and `Gap.descent_le_two` prove a quantitative gap and effective descent in the range above. | Effective descent for arbitrary fixed exponents, including the draft's $10^{1000}$. |
 | Effective extension | `Small.extension` gives a bound for every fixed disk outside a computable finite list of parameters. `Small.three` and `Small.five` check specific small disks. `Extensions.DivisorPair.unit_equation` verifies the algebra of the unit equation with explicit denominators. | A computable height bound for its solutions in the remaining extension fields. `Extensions.extensionBound_of_divisors` takes such a bound as a hypothesis. |
 
@@ -189,12 +207,13 @@ set -o pipefail
 bash verify.sh --skip-cache 2>&1 | tee local-verification.txt
 ```
 
-The audit also checks the actual dependencies of
-`D18.Uniform.complete_from_construction`. It must reach 17 named
-declarations, including the integer kernel argument, center vanishing,
-factor selection, graph lifting, tangent rows and the final resultant.
-This check concerns the conditional theorem. The geometric inputs in
-`Construction` remain to be proved.
+The audit follows the dependencies of the earlier conditional reduction.
+It then checks that `regime_empty` uses the nonzero auxiliary family,
+the four-sign argument, the sparse order estimate and the numerical bounds.
+It rejects a dependency of that contradiction on the original construction
+interface or on the target power theorem. Finally it checks that the
+new theorems use this contradiction and type-checks examples with
+exactly the desired hypotheses.
 
 ### 4. Inspect the propositions directly
 
@@ -212,6 +231,14 @@ import Problem18
 #print D18.Uniform.exponent
 #print D18.Uniform.threshold
 #print D18.Uniform.Construction
+#check D18.Uniform.regime_empty
+#print D18.Uniform.construction
+#check D18.Uniform.construction_exists
+#check D18.Uniform.power_bound
+#check D18.Uniform.power_bound_complex
+#check D18.Uniform.power_bound_iff
+#print axioms D18.Uniform.power_bound
+#check D18.Uniform.complete_after_power
 #check D18.Uniform.regime_of_failure
 #check D18.Uniform.power_of_construction
 #check D18.Uniform.complete_from_construction

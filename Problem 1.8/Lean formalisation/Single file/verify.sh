@@ -26,17 +26,12 @@ case "$version" in
 esac
 lake --version
 if [ "$cache" -eq 1 ]; then
-  lake exe cache get Mathlib.Tactic.Ring Mathlib.Tactic.Linarith \
-    Mathlib.Tactic.NormNum Mathlib.Tactic.LinearCombination \
-    Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt \
-    Mathlib.Analysis.SpecialFunctions.Log.Basic Mathlib.Data.Nat.Choose.Sum \
-    Mathlib.Algebra.Polynomial.Roots Mathlib.Algebra.Order.Ring.Abs \
-    Mathlib.LinearAlgebra.LinearIndependent.Defs Mathlib.LinearAlgebra.Matrix.Adjugate \
-    Mathlib.Data.Complex.Basic Mathlib.Analysis.Complex.Basic Mathlib.Algebra.Polynomial.Div \
-    Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.BigOperators \
-    Mathlib.LinearAlgebra.Matrix.ToLinearEquiv Mathlib.LinearAlgebra.Matrix.Block \
-    Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Ring.Finset \
-    Mathlib.Tactic.Positivity Mathlib.Data.Fintype.Pigeonhole
+  # Only fetch the Mathlib imports used by this source.
+  modules=()
+  while IFS= read -r name; do modules+=("$name"); done < <(
+    awk '/^import Mathlib\./ {print $2}' Problem18.lean
+  )
+  lake exe cache get "${modules[@]}"
 fi
 if [ "$fresh" -eq 1 ] && [ "$direct" -eq 0 ]; then
   lake clean dujella18
@@ -121,12 +116,62 @@ private def checkPowerPath : CommandElabM Unit := do
 
 run_cmd checkPowerPath
 
+/-- Verify the direct contradiction independently of the earlier
+construction interface, then check its use in the final theorems. -/
+private def checkUniform : CommandElabM Unit := do
+  let env ← getEnv
+  let root := `D18.Uniform.regime_empty
+  let (_, deps) := ((CollectAxioms.collect root).run env).run {}
+  for name in #[`D18.Uniform.Regime.auxiliary, `Dn.Box.select,
+    `D18.AuxLinear.small_kernel, `Dn.Anchor.arch, `Dn.Anchor.matrix_bound,
+    `Dn.Box.vanishing, `Dn.Box.sparse_order, `D18.Uniform.Regime.hInv,
+    `D18.Power.center_conjugation, `D18.Uniform.Regime.numBudget,
+    `D18.Uniform.Regime.numCheap, `D18.Uniform.Regime.numRoots] do
+    unless deps.visited.contains name do
+      throwError "Missing direct proof dependency {name}"
+  for name in #[`D18.Uniform.Construction, `D18.Uniform.exclude_construction,
+    `D18.Uniform.power_of_construction, `D18.Uniform.power_bound] do
+    if deps.visited.contains name then
+      throwError "Unexpected dependency {name} in the direct contradiction"
+  logInfo "PASS independent exclusion of the large-height regime"
+  for name in #[`D18.Uniform.construction, `D18.Uniform.construction_exists,
+    `D18.Uniform.power_bound, `D18.Uniform.power_bound_complex,
+    `D18.Uniform.power_bound_iff, `D18.Uniform.complete_after_power] do
+    let (_, top) := ((CollectAxioms.collect name).run env).run {}
+    unless top.visited.contains root do
+      throwError "{name} does not use {root}"
+    logInfo m!"PASS {name} uses {root}"
+
+run_cmd checkUniform
+
 
 end D18Audit
 
 #print D18.PowerBound
 #print D18.Uniform.exponent
 #print D18.Uniform.threshold
+#check D18.Uniform.regime_empty
+#check D18.Uniform.construction
+#check D18.Uniform.construction_exists
+#check D18.Uniform.power_bound
+#check D18.Uniform.power_bound_complex
+#check D18.Uniform.power_bound_iff
+#check D18.Uniform.complete_after_power
+#print axioms D18.Uniform.regime_empty
+#print axioms D18.Uniform.construction
+#print axioms D18.Uniform.power_bound
+#print axioms D18.Uniform.power_bound_complex
+#print axioms D18.Uniform.power_bound_iff
+#print axioms D18.Uniform.complete_after_power
+
+example {n : D18.R} (hn : n ≠ 0) :
+    D18.PowerBound n (D18.Uniform.threshold n D18.Uniform.exponent) D18.Uniform.exponent :=
+  D18.Uniform.power_bound hn
+
+example {n : D18.R} (p : D18.Uniform.Regime n) :
+    Nonempty (D18.Uniform.Construction p) :=
+  D18.Uniform.construction_exists p
+
 #check D18.Uniform.regime_of_failure
 #check D18.Uniform.power_of_construction
 #check D18.Uniform.complete_from_construction

@@ -2,11 +2,11 @@
 
 **Uniform power bound.** [Read the written proof](UniformPower.pdf),
 [inspect the LaTeX](UniformPower.tex), or [compare the proof with Lean](UniformPower.md).
-Both builds now use the same $M=10^{1000}$ and $T(n)=(18+2N(n))^M$.
-[PowerArgument.lean](D18/PowerArgument.lean) connects the checked steps
-to the existing classifier. The general Lean theorem is conditional on
-constructing the auxiliary data. See the `build` argument of
-`D18.Uniform.power_of_construction` in the [audit](verification.txt).
+The [single-file project](Single%20file/README.md) proves
+`D18.Uniform.power_bound` for all $n\ne0$ with $M=10^{1000}$ and
+$T(n)=(18+2N(n))^M$. See the [single-file audit](Single%20file/verification.txt).
+The earlier modular [PowerArgument.lean](D18/PowerArgument.lean)
+retains its conditional theorem and [separate audit](verification.txt).
 
 **Single-file version.** The [self-contained Lean project](Single%20file/README.md)
 adds the quantitative cubic gap, effective descent below the cubic exponent,
@@ -25,7 +25,8 @@ The proposed global height algorithm in the [research draft](../Problem_1_8_Heig
 is partially formalised. `D18.complete_with_estimates` accepts three explicit
 height estimates. The specialised `D18.Uniform.complete_from_construction`
 takes the auxiliary construction, effective descent and extension bounds.
-A passing build does not prove these inputs.
+The single-file theorem `D18.Uniform.complete_after_power` removes the
+construction hypothesis. Descent and extension remain open in Lean.
 
 [Quick start](#quick-start) · [Manual verification](#manual-verification) ·
 [Check the statements](#check-the-statements) · [Scope](#scope-of-the-proofs) ·
@@ -195,8 +196,9 @@ The audit also checks the actual dependencies of
 `D18.Uniform.complete_from_construction`. It must reach 17 named
 declarations, including the integer kernel argument, center vanishing,
 factor selection, graph lifting, tangent rows and the final resultant.
-This check concerns the conditional theorem. The geometric inputs in
-`Construction` remain to be proved.
+This check concerns the conditional modular theorem. The single-file
+audit separately checks the independent contradiction used to supply
+`Construction` for every possible input.
 
 ## Check the statements
 
@@ -232,7 +234,7 @@ LEAN
 
 Read the `build` argument of `Uniform.power_of_construction` and the
 `bounds` argument of `complete_with_estimates` carefully. It packages
-three propositions that must still be proved for the residual inputs.
+three propositions in the modular project. The single file proves the first.
 Lean checks the deduction from those propositions. Axiom inspection
 does not remove the hypotheses in a theorem's type.
 
@@ -303,10 +305,9 @@ gives a finite test for the exceptional family without computing a period.
 
 The exact parametrization `global_iff` still allows three unbounded roots on
 residual inputs. The general effective height assertion would remove this
-remaining search. The uniform analytic power estimate, the termination
-of the proposed varying-triple descent and the effective S-unit extension
-estimate have not been formally proved in this project. The code does not
-claim a decision of the full residual list.
+remaining search. The single-file project proves the uniform power estimate.
+Effective varying-triple descent and the general effective S-unit extension
+estimate remain to be proved. The full residual list is still undecided here.
 
 ## Troubleshooting
 
