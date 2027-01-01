@@ -145,7 +145,107 @@ private def checkUniform : CommandElabM Unit := do
 run_cmd checkUniform
 
 
+/-- Trace the original search, the diagonal contradiction, and the composed bound. -/
+private def checkDescent : CommandElabM Unit := do
+  let env ← getEnv
+  let root := `D18.Descent.effective_descent
+  let (_, deps) := ((CollectAxioms.collect root).run env).run {}
+  let expected := #[
+    `D18.Descent.pointwise, `D18.Descent.level_spec, `D18.Descent.termination,
+    `D18.Algorithm.P_surjective, `D18.Algorithm.search_spec,
+    `D18.QE.decideFeasible_iff, `D18.QE.decideFormula_iff, `D18.QE.eliminate_good,
+    `D18.DescentLevel.tests_diagonal, `D18.Gr.Bridge.of_feasible,
+    `D18.Gr.Bridge.gap_or_conic, `D18.NewPair.exclude, `D18.RegularDescent.no_regular,
+    `D18.Gr.Bridge.Quad.impossible, `D18.Gr.Pair.reduce, `D18.Gr.Pair.split,
+    `D18.Gr.Tri.even_even, `D18.Gr.Tri.even_odd, `D18.Gr.Tri.common,
+    `D18.Gr.comparable_end, `D18.Gr.separated_end, `D18.Gr.ratio_odd]
+  for name in expected do
+    unless deps.visited.contains name do
+      throwError "Missing proof dependency of {root} on {name}"
+  for name in #[`D18.Uniform.power_bound, `D18.ExtensionBound, `D18.QE.Level] do
+    if deps.visited.contains name then
+      throwError "Unexpected dependency of {root} on {name}"
+  logInfo m!"PASS {root} uses all {expected.size} checked declarations in the descent argument"
+  let (_, third) := ((CollectAxioms.collect `D18.Uniform.third_bound).run env).run {}
+  unless third.visited.contains `D18.Uniform.power_bound &&
+         third.visited.contains `D18.Descent.pointwise do
+    throwError "Missing power or descent dependency of the third-member theorem"
+  let (_, last) := ((CollectAxioms.collect `D18.Uniform.complete_after_descent).run env).run {}
+  unless last.visited.contains root && last.visited.contains `D18.Uniform.power_of_construction &&
+         last.visited.contains `D18.Uniform.regime_empty do
+    throwError "Missing power or descent dependency of the residual classifier"
+  logInfo "PASS combination of uniform power and effective varying-triple descent"
+
+run_cmd checkDescent
+
 end D18Audit
+
+#print D18.DescentBound
+#check D18.QE.decideFormula_iff
+#check D18.QE.decideFeasible_iff
+#check D18.Descent.termination
+#print D18.Descent.level
+#check D18.Descent.level_spec
+#print D18.Descent.bound
+#check D18.Descent.pointwise
+#check D18.Descent.effective_descent
+#print D18.Uniform.thirdBound
+#check D18.Uniform.third_bound
+#check D18.Uniform.complete_after_descent
+#print axioms D18.QE.decideFeasible_iff
+#print axioms D18.Descent.termination
+#print axioms D18.Descent.pointwise
+#print axioms D18.Descent.effective_descent
+#print axioms D18.Uniform.third_bound
+#print axioms D18.Uniform.complete_after_descent
+
+example (n : D18.R) (M : ℕ) : D18.DescentBound n M (D18.Descent.bound n M) :=
+  D18.Descent.effective_descent n M
+
+example {n a b c d : D18.R} (hn : ¬ D18.Square n) (hq : D18.Quad n a b c d)
+    (hs : D18.Sorted a b c d) (hc : ¬ D18.ConicWitness n a b c d) :
+    D18.norm c ≤ D18.Uniform.thirdBound n :=
+  D18.Uniform.third_bound hn hq hs hc
+
+-- Match the five explicit equalities in (1) of the descent paper.
+section
+open D18
+example {n a b c d : R} (M : ℕ) (hn : ¬Square n) (hq : Quad n a b c d)
+    (hs : Sorted a b c d)
+    (hnc : ¬∃ r s t : R, r^2 = a*b+n ∧ s^2 = a*c+n ∧ t^2 = b*c+n ∧
+                           d = b+c+2*t ∧ a*d+n = (r+s)^2)
+    (hpow : D18.norm d ≤ D18.norm c ^ M) : D18.norm c ≤ Descent.bound n M := by
+  refine Descent.pointwise M hn hq hs ?_ hpow
+  rintro ⟨hv, r, s, t, he, hr, hsc, hd, ht⟩
+  have ha := hv.1
+  apply hnc
+  refine ⟨r,s,t,by rw [sq,hr],by rw [sq,hsc],?_,?_,by rw [sq,hd]⟩
+  · apply mul_left_cancel₀ (show (4*a*a : R) ≠ 0 from
+      mul_ne_zero (mul_ne_zero (by decide) ha) ha)
+    calc
+      _ = (2*a*t)*(2*a*t) := by ring
+      _ = (2*r*s+n)*(2*r*s+n) := by rw [ht]
+      _ = 4*(r*r-n)*(s*s-n)+4*a*a*n := by linear_combination n*he
+      _ = _ := by rw [hr,hsc]; ring
+  · apply mul_left_cancel₀ ha
+    linear_combination hr + hsc - hd - ht
+#guard Algorithm.search (fun i => decide (i < 3)) ⟨3,rfl⟩ == 3
+end
+
+-- Small executable tests of real feasibility and the outside-domain branch.
+namespace DescentTests
+open D18.QE
+def x : Term 1 := .var 0
+def y : Term 2 := .var 0
+def z : Term 2 := .var 1
+#guard decideFormula (.eq x (.const 5)) == true
+#guard decideFormula (.lt (.mul x x) (.const 0)) == false
+#guard decideFormula (.eq (.mul x x) (.const 2)) == true
+#guard decideFormula (.conj (.lt x (.const 0)) (.lt (.const 1) x)) == false
+#guard decideFormula (.conj (.lt x (.const 2)) (.lt (.const 1) x)) == true
+#guard decideFormula (.eq (.add y z) (.const 0)) == true
+#guard D18.Descent.bound 0 3 == 0
+end DescentTests
 
 #print D18.PowerBound
 #print D18.Uniform.exponent

@@ -28,18 +28,13 @@ The theorem `D18.Uniform.power_bound_iff` says that some finite threshold
 and exponent exist exactly when $n\ne0$. At zero,
 `D18.Uniform.zero_exception` rules out every choice.
 
-**The unrestricted classification remains conditional.**
-`D18.Uniform.complete_after_power` requires effective varying-triple descent
-and an effective extension bound on residual inputs. It has no auxiliary
-construction or power-bound hypothesis.
-
 ### How the proof closes the construction obligation
 
 The [written proof](../UniformPower.pdf) motivates the two Pell coordinates.
 This file uses a different auxiliary family to exclude the entire
 counterexample regime. It adapts the integer-polynomial argument from the
 first proof of Problem 1.7(d) to two complex centers. It uses no abc
-hypothesis. Start with `D18.Uniform.regime_empty` near the end of the file.
+hypothesis. Start with `D18.Uniform.regime_empty` in the uniform power section.
 
 1. `D18.Uniform.regime_of_failure` produces a `Regime n` from any failure of the norm inequality. The two centers have balancing indices $i,j$ and a common positive scale $k$.
 2. `D18.Uniform.Regime.auxiliary` and `Dn.Box.select` construct a nonzero family of integer polynomials indexed by $0\le r,s\le 10^8$. Both integer coordinates of each coefficient equation are imposed. The equations give order at least $100k$ at $(1,1)$ for the weighted sums.
@@ -56,7 +51,79 @@ The [saved transcript](verification.txt) was generated with
 errors and runs the same transitive axiom audit as the standard mode.
 Use the standard commands below for a new checkout.
 
-## What the decision theorem says
+## Effective varying-triple descent
+
+**The search terminates for every nonsquare parameter and every natural exponent.**
+Fix $n\in\mathbb Z[\sqrt{-2}]$ and $M\in\mathbb N$. The computable
+function `D18.Descent.bound n M` returns $H(n,M)$. For every sorted
+$D(n)$-quadruple with $n$ nonsquare and no conic witness for that
+particular ordering, `D18.Descent.pointwise` proves
+
+$$
+N(d)\le N(c)^M \quad\Longrightarrow\quad N(c)\le H(n,M).
+$$
+
+The pointwise condition allows a different quadruple at the same parameter
+to be exceptional. The theorem `D18.Descent.effective_descent` gives the
+original project statement with no external estimate or stopping assumption.
+
+```lean
+example (n : D18.R) (M : ℕ) :
+    D18.DescentBound n M (D18.Descent.bound n M) :=
+  D18.Descent.effective_descent n M
+```
+
+The definition of `DescentBound` places the nonsquare and no-conic
+conditions inside the proposition. The executable function returns zero
+for square inputs, which lie outside the theorem's domain.
+
+### How the cutoff is computed
+
+1. `D18.Algorithm.P` enumerates expressions in ten coordinates using natural-number pairing. `P_surjective` proves that every expression occurs. Repetitions are harmless.
+2. At positive level $j$, `D18.DescentLevel.Feasible` asks for ten complex coordinates satisfying the ordered size bounds, the six square equations, the sign exclusions and the first $j$ polynomial tests. The third member must satisfy $N(c)>j^2$. No cubic gap is imposed in these tests.
+3. `D18.QE.decideFeasible_iff` proves that a Boolean computation decides this exact proposition. It encodes the coordinates as twenty real variables and eliminates them using sign tables, derivatives and polynomial remainders. The remaining closed expressions are evaluated over the integers.
+4. `D18.Descent.termination` proves that *every* surjective enumeration has an infeasible positive level. The proof uses classical reasoning. The search executes the Boolean tests in increasing order and uses the existence proof to justify termination.
+5. `D18.Descent.level_spec` proves rejection at the returned level and feasibility at every earlier positive level. The cutoff is the square of that first rejected level. `D18.DescentLevel.pointwise_of_infeasible` proves its validity by embedding a hypothetical larger counterexample into the rejected system.
+
+### How to follow the termination proof
+
+All names in this table have prefix `D18.`.
+
+| Step | Where to look |
+| --- | --- |
+| Select one subsequence for all expression tests | `DescentLevel.tests_diagonal`, `Gr.Bridge.diagonal` |
+| Derive the cubic gap from the original tests and obtain a model of growth rates | `Gr.Bridge.gap_or_conic`, `Gr.Bridge.plain_model`, `Gr.Bridge.of_feasible` |
+| Exclude a fixed first pair and a regular first triple | `NewPair.exclude`, `Gr.Bridge.Quad.bp`, `RegularDescent.no_regular` |
+| Reduce both Pell systems with bounded indices and handle both signs | `Gr.Pair.reduce`, `Gr.Pair.split`, `Gr.Reduced.row`, `Gr.Odd.row` |
+| Compare the two reduced systems | `Gr.Tri.common`, `Gr.Tri.compareEven`, `Gr.Tri.compareOdd`, `Gr.Tri.even_even`, `Gr.Tri.even_odd` |
+| Exclude separated and comparable middle members | `Gr.separated_end`, `Gr.comparable_end`, `Gr.ratio_odd` |
+| Finish the contradiction | `Gr.Bridge.Quad.impossible`, `Descent.termination` |
+
+The formal proof compares growth by taking logarithms of sequences modulo
+bounded differences along an ultrafilter. The resulting ordered quantities
+retain differences in growth even when a ratio of logarithms tends to one.
+This part of the proof does not enter the executable feasibility test.
+
+### Application at the uniform exponent
+
+For $M=10^{1000}$, `D18.Uniform.third_bound` removes the power assumption
+from the pointwise theorem and gives
+
+$$
+N(c)\le\max\{(18+2N(n))^M,H(n,M)\}.
+$$
+
+The right side is `D18.Uniform.thirdBound n`. The bound is effective in
+the sense of provable termination. The sign tables can be extremely large.
+Verification checks the proof for all exponents and runs small examples of
+the decision procedure. It does not evaluate the cutoff at $10^{1000}$.
+
+**The unrestricted classification remains conditional.**
+`D18.Uniform.complete_after_descent` still takes a bound on the fourth
+members extending the bounded triples on residual inputs. The general
+effective $S$-unit extension estimate is a separate problem.
+
+## The separate subcubic decision theorem
 
 Put $R=\mathbb Z[\sqrt{-2}]$ and $N(x+y\sqrt{-2})=x^2+2y^2$. A
 $D(n)$-quadruple consists of four distinct nonzero ring elements such that
@@ -87,7 +154,7 @@ All names in the table have prefix `D18.`.
 | Topic | Checked result | Missing step |
 | --- | --- | --- |
 | Uniform power bound | `Uniform.regime_empty`, `Uniform.construction_exists`, `Uniform.power_bound`, `Uniform.power_bound_complex` and `Uniform.power_bound_iff`. | None. The exception at zero is proved. |
-| Effective descent | `Gap.cubic_gap`, `Gap.subcubic` and `Gap.descent_le_two` prove a quantitative gap and effective descent in the range above. | Effective descent for arbitrary fixed exponents, including the draft's $10^{1000}$. |
+| Effective descent | `Descent.termination`, `Descent.level_spec`, `Descent.pointwise` and `Descent.effective_descent` for every $M$. | None. The cutoff is computable, though the search can be very expensive. |
 | Effective extension | `Small.extension` gives a bound for every fixed disk outside a computable finite list of parameters. `Small.three` and `Small.five` check specific small disks. `Extensions.DivisorPair.unit_equation` verifies the algebra of the unit equation with explicit denominators. | A computable height bound for its solutions in the remaining extension fields. `Extensions.extensionBound_of_divisors` takes such a bound as a hypothesis. |
 
 For a nonsquare parameter and $C>64000000 F^4$, `Gap.cubic_gap` proves
@@ -95,7 +162,7 @@ that either the sorted quadruple belongs to the exceptional conic or
 
 $$A^2 C^3\le 10^9 F^4 D.$$
 
-This is a **lower** bound on $D$. To see what the upper estimate needs,
+A separate upper estimate uses a signed combination of roots. To state it,
 choose $s^2=ac+n$, $t^2=bc+n$, $x^2=ad+n$, $y^2=bd+n$ and $z^2=cd+n$.
 Put $W=sx-ty+(b-a)z$. For $n\ne0$,
 $H=\max(C,F)$ and $G=\max(1,N(W))$, `Four.upper` proves
@@ -211,9 +278,18 @@ The audit follows the dependencies of the earlier conditional reduction.
 It then checks that `regime_empty` uses the nonzero auxiliary family,
 the four-sign argument, the sparse order estimate and the numerical bounds.
 It rejects a dependency of that contradiction on the original construction
-interface or on the target power theorem. Finally it checks that the
-new theorems use this contradiction and type-checks examples with
-exactly the desired hypotheses.
+interface or on the target power theorem.
+
+The descent audit follows 22 dependencies, including the original level
+test, quantifier elimination, the diagonal selection and the case split
+for both Pell systems. It rejects a dependency of the descent theorem on
+the uniform power theorem, the extension estimate or the stronger test
+with a cubic gap added. It then verifies the combination of the two bounds.
+The audit instantiates the result with equation (1) of the descent paper.
+In that test the exception means that some $r,s,t\in R$ satisfy
+$r^2=ab+n$, $s^2=ac+n$, $t^2=bc+n$, $d=b+c+2t$, and $ad+n=(r+s)^2$.
+It also runs small executable tests of real feasibility and of the
+first-rejection search.
 
 ### 4. Inspect the propositions directly
 
@@ -243,6 +319,18 @@ import Problem18
 #check D18.Uniform.power_of_construction
 #check D18.Uniform.complete_from_construction
 #print D18.DescentBound
+#print D18.DescentLevel.Feasible
+#check D18.QE.decideFeasible_iff
+#check D18.Descent.termination
+#print D18.Descent.level
+#check D18.Descent.level_spec
+#print D18.Descent.bound
+#check D18.Descent.pointwise
+#check D18.Descent.effective_descent
+#print axioms D18.Descent.termination
+#print axioms D18.Descent.effective_descent
+#check D18.Uniform.third_bound
+#check D18.Uniform.complete_after_descent
 #print D18.ExtensionBound
 #check D18.complete_with_estimates
 #eval D18.search 2 3

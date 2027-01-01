@@ -2,8 +2,8 @@ Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
 Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
 PASS source scan
 PASS compilation with warnings as errors
-PASS Problem18 (2244 theorem entries)
-PASS 1 modules, 2244 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+PASS Problem18 (3783 theorem entries)
+PASS 1 modules, 3783 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
 PASS D18.Uniform.complete_from_construction uses all 17 required declarations in the power argument
 PASS independent exclusion of the large-height regime
 PASS D18.Uniform.construction uses D18.Uniform.regime_empty
@@ -12,6 +12,43 @@ PASS D18.Uniform.power_bound uses D18.Uniform.regime_empty
 PASS D18.Uniform.power_bound_complex uses D18.Uniform.regime_empty
 PASS D18.Uniform.power_bound_iff uses D18.Uniform.regime_empty
 PASS D18.Uniform.complete_after_power uses D18.Uniform.regime_empty
+PASS D18.Descent.effective_descent uses all 22 checked declarations in the descent argument
+PASS combination of uniform power and effective varying-triple descent
+def D18.DescentBound : D18.R → ℕ → ℕ → Prop :=
+fun n M H =>
+  ¬D18.Square n →
+    ¬D18.HasConic n →
+      ∀ (a b c d : D18.R), D18.Quad n a b c d → D18.Sorted a b c d → D18.norm d ≤ D18.norm c ^ M → D18.norm c ≤ ↑H
+D18.QE.decideFormula_iff {n : ℕ} (f : D18.QE.Formula n) : D18.QE.decideFormula f = true ↔ ∃ v, D18.QE.Formula.Holds v f
+D18.QE.decideFeasible_iff (n : D18.R) (M j : ℕ) (P : ℕ → D18.DescentLevel.Expr) :
+  D18.QE.decideFeasible n M j P = true ↔ D18.DescentLevel.Feasible n M j P
+D18.Descent.termination (n : D18.R) (M : ℕ) (P : ℕ → D18.DescentLevel.Expr) (hn : ¬D18.Square n)
+  (hp : Function.Surjective P) : ∃ j, ¬D18.DescentLevel.Feasible n M (j + 1) P
+def D18.Descent.level : D18.R → ℕ → ℕ :=
+fun n M => if hn : D18.squareB n = true then 0 else D18.Algorithm.search (D18.Descent.test n M) ⋯ + 1
+D18.Descent.level_spec (n : D18.R) (M : ℕ) (hn : ¬D18.Square n) :
+  0 < D18.Descent.level n M ∧
+    ¬D18.DescentLevel.Feasible n M (D18.Descent.level n M) D18.Algorithm.P ∧
+      ∀ (i : ℕ), 0 < i → i < D18.Descent.level n M → D18.DescentLevel.Feasible n M i D18.Algorithm.P
+def D18.Descent.bound : D18.R → ℕ → ℕ :=
+fun n M => D18.Descent.level n M ^ 2
+D18.Descent.pointwise {n a b c d : D18.R} (M : ℕ) (hn : ¬D18.Square n) (hq : D18.Quad n a b c d)
+  (hs : D18.Sorted a b c d) (hc : ¬D18.ConicWitness n a b c d) (hd : D18.norm d ≤ D18.norm c ^ M) :
+  D18.norm c ≤ ↑(D18.Descent.bound n M)
+D18.Descent.effective_descent (n : D18.R) (M : ℕ) : D18.DescentBound n M (D18.Descent.bound n M)
+def D18.Uniform.thirdBound : D18.R → ℕ :=
+fun n => max (D18.Uniform.threshold n D18.Uniform.exponent) (D18.Descent.bound n D18.Uniform.exponent)
+D18.Uniform.third_bound {n a b c d : D18.R} (hn : ¬D18.Square n) (hq : D18.Quad n a b c d) (hs : D18.Sorted a b c d)
+  (hc : ¬D18.ConicWitness n a b c d) : D18.norm c ≤ ↑(D18.Uniform.thirdBound n)
+D18.Uniform.complete_after_descent (n : D18.R) (N : ℕ)
+  (ext : D18.ResidualInput n → D18.ExtensionBound n (D18.Uniform.thirdBound n) N) :
+  D18.classify n N = some true ↔ D18.HasQuad n
+'D18.QE.decideFeasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Descent.termination' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Descent.pointwise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Descent.effective_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.third_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.complete_after_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
 def D18.PowerBound : D18.R → ℕ → ℕ → Prop :=
 fun n T M =>
   ∀ (a b c d : D18.R), D18.Quad n a b c d → D18.Sorted a b c d → ↑T < D18.norm c → D18.norm d ≤ D18.norm c ^ M

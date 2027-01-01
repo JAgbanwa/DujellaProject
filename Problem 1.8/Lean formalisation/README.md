@@ -9,8 +9,10 @@ The earlier modular [PowerArgument.lean](D18/PowerArgument.lean)
 retains its conditional theorem and [separate audit](verification.txt).
 
 **Single-file version.** The [self-contained Lean project](Single%20file/README.md)
-adds the quantitative cubic gap, effective descent below the cubic exponent,
-several extension bounds and an exact decision procedure in that range.
+proves effective varying-triple descent for every natural exponent.
+`D18.Descent.termination` proves that the original feasibility search stops.
+`D18.Descent.effective_descent` gives a computable cutoff and
+`D18.Uniform.third_bound` combines it with the uniform power theorem.
 Its [one Lean source file](Single%20file/Problem18.lean) and
 [verification transcript](Single%20file/verification.txt) are separate from
 the modular build below. Both include the power argument.
@@ -25,8 +27,8 @@ The proposed global height algorithm in the [research draft](../Problem_1_8_Heig
 is partially formalised. `D18.complete_with_estimates` accepts three explicit
 height estimates. The specialised `D18.Uniform.complete_from_construction`
 takes the auxiliary construction, effective descent and extension bounds.
-The single-file theorem `D18.Uniform.complete_after_power` removes the
-construction hypothesis. Descent and extension remain open in Lean.
+The single-file theorem `D18.Uniform.complete_after_descent` requires only
+the effective extension bound on residual inputs.
 
 [Quick start](#quick-start) · [Manual verification](#manual-verification) ·
 [Check the statements](#check-the-statements) · [Scope](#scope-of-the-proofs) ·
@@ -234,7 +236,7 @@ LEAN
 
 Read the `build` argument of `Uniform.power_of_construction` and the
 `bounds` argument of `complete_with_estimates` carefully. It packages
-three propositions in the modular project. The single file proves the first.
+three propositions in the modular project. The single file proves the first two.
 Lean checks the deduction from those propositions. Axiom inspection
 does not remove the hypotheses in a theorem's type.
 
@@ -305,9 +307,9 @@ gives a finite test for the exceptional family without computing a period.
 
 The exact parametrization `global_iff` still allows three unbounded roots on
 residual inputs. The general effective height assertion would remove this
-remaining search. The single-file project proves the uniform power estimate.
-Effective varying-triple descent and the general effective S-unit extension
-estimate remain to be proved. The full residual list is still undecided here.
+remaining search. The single-file project proves the uniform power estimate
+and effective varying-triple descent. The general effective S-unit extension
+estimate remains to be proved. The full residual list is still undecided here.
 
 ## Troubleshooting
 
