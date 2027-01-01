@@ -26,7 +26,15 @@ lake --version
 if [ "$cache" -eq 1 ]; then
   lake exe cache get Mathlib.Tactic.Ring Mathlib.Tactic.Linarith \
     Mathlib.Tactic.NormNum Mathlib.Tactic.LinearCombination \
-    Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt
+    Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt \
+    Mathlib.Analysis.SpecialFunctions.Log.Basic Mathlib.Data.Nat.Choose.Sum \
+    Mathlib.Algebra.Polynomial.Roots Mathlib.Algebra.Order.Ring.Abs \
+    Mathlib.LinearAlgebra.LinearIndependent.Defs Mathlib.LinearAlgebra.Matrix.Adjugate \
+    Mathlib.Data.Complex.Basic Mathlib.Analysis.Complex.Basic Mathlib.Algebra.Polynomial.Div \
+    Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.BigOperators \
+    Mathlib.LinearAlgebra.Matrix.ToLinearEquiv Mathlib.LinearAlgebra.Matrix.Block \
+    Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Ring.Finset \
+    Mathlib.Tactic.Positivity Mathlib.Data.Fintype.Pigeonhole
 fi
 if [ "$fresh" -eq 1 ]; then
   lake clean dujella18

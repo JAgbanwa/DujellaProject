@@ -2,13 +2,15 @@
 # Run from any working directory. Rebuild only this package when requested.
 set -euo pipefail
 cd "$(dirname "$0")"
+direct=0
 fresh=0
 cache=1
 for arg in "$@"; do
   case "$arg" in
+    --direct) direct=1; cache=0 ;;
     --fresh) fresh=1 ;;
     --skip-cache) cache=0 ;;
-    --help) printf '%s\n' 'Usage: bash verify.sh [--fresh] [--skip-cache]'; exit 0 ;;
+    --help) printf '%s\n' 'Usage: bash verify.sh [--fresh] [--skip-cache | --direct]'; exit 0 ;;
     *) printf 'Unknown option %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
@@ -26,9 +28,17 @@ lake --version
 if [ "$cache" -eq 1 ]; then
   lake exe cache get Mathlib.Tactic.Ring Mathlib.Tactic.Linarith \
     Mathlib.Tactic.NormNum Mathlib.Tactic.LinearCombination \
-    Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt
+    Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt \
+    Mathlib.Analysis.SpecialFunctions.Log.Basic Mathlib.Data.Nat.Choose.Sum \
+    Mathlib.Algebra.Polynomial.Roots Mathlib.Algebra.Order.Ring.Abs \
+    Mathlib.LinearAlgebra.LinearIndependent.Defs Mathlib.LinearAlgebra.Matrix.Adjugate \
+    Mathlib.Data.Complex.Basic Mathlib.Analysis.Complex.Basic Mathlib.Algebra.Polynomial.Div \
+    Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.BigOperators \
+    Mathlib.LinearAlgebra.Matrix.ToLinearEquiv Mathlib.LinearAlgebra.Matrix.Block \
+    Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Ring.Finset \
+    Mathlib.Tactic.Positivity Mathlib.Data.Fintype.Pigeonhole
 fi
-if [ "$fresh" -eq 1 ]; then
+if [ "$fresh" -eq 1 ] && [ "$direct" -eq 0 ]; then
   lake clean dujella18
 fi
 if grep -nE '(^|[^[:alnum:]_])(sorry|admit|sorryAx|axiom|native_decide)([^[:alnum:]_]|$)|set_option[[:space:]]+(linter|warningAsError)' Problem18.lean; then
@@ -36,8 +46,17 @@ if grep -nE '(^|[^[:alnum:]_])(sorry|admit|sorryAx|axiom|native_decide)([^[:alnu
   exit 1
 fi
 printf '%s\n' 'PASS source scan'
-lake build Problem18
-lake env lean -DwarningAsError=true --stdin <<'LEAN_AUDIT'
+if [ "$direct" -eq 1 ]; then
+  : "${LEAN_PATH:?Set LEAN_PATH to the built Mathlib and dependency directories for --direct}"
+  export LEAN_PATH="$PWD:$LEAN_PATH"
+  lean -DwarningAsError=true -o Problem18.olean Problem18.lean
+  printf '%s\n' 'PASS compilation with warnings as errors'
+  audit=(lean)
+else
+  lake build Problem18
+  audit=(lake env lean)
+fi
+"${audit[@]}" -DwarningAsError=true --stdin <<'LEAN_AUDIT'
 import Lean
 import Problem18
 
@@ -79,7 +98,50 @@ private def auditModules (mods : Array Name) : CommandElabM Unit := do
 
 run_cmd auditModules #[`Problem18]
 
+
+/-- Check the actual dependency graph of the specialised classifier.
+A standalone lemma elsewhere in the project cannot pass this test. -/
+private def checkPowerPath : CommandElabM Unit := do
+  let env ← getEnv
+  let root := `D18.Uniform.complete_from_construction
+  let (_, deps) := ((CollectAxioms.collect root).run env).run {}
+  let expected := #[
+    `D18.complete_with_estimates, `D18.Uniform.power_of_construction,
+    `D18.Uniform.regime_of_failure, `D18.Uniform.center_exists, `D18.Uniform.scales,
+    `D18.Uniform.Regime.solve, `D18.AuxLinear.small_kernel,
+    `D18.Uniform.Regime.vanish, `D18.Translate.center_vanish,
+    `D18.Uniform.exclude_product, `D18.Uniform.select_auto,
+    `D18.LocalMultiplicity.selected_factor, `D18.LocalMultiplicity.graph_lift,
+    `D18.Uniform.Restriction.on_graph, `D18.Uniform.Jet.row_vanishing,
+    `D18.Uniform.last_resultant, `D18.LocalMultiplicity.graph_exclusion]
+  for decl in expected do
+    unless deps.visited.contains decl do
+      throwError "Missing dependency of {root} in the power argument: {decl}"
+  logInfo m!"PASS {root} uses all {expected.size} required declarations in the power argument"
+
+run_cmd checkPowerPath
+
+
 end D18Audit
+
+#print D18.PowerBound
+#print D18.Uniform.exponent
+#print D18.Uniform.threshold
+#check D18.Uniform.regime_of_failure
+#check D18.Uniform.power_of_construction
+#check D18.Uniform.complete_from_construction
+#print axioms D18.Uniform.zero_exception
+#print axioms D18.Uniform.regime_of_failure
+#print axioms D18.AuxLinear.auxiliary_from_majorant
+#print axioms D18.Uniform.Regime.solve
+#print axioms D18.Uniform.Regime.vanish
+#print axioms D18.Width.monomial_bound
+#print axioms D18.Uniform.select_auto
+#print axioms D18.LocalMultiplicity.selected_graph
+#print axioms D18.Uniform.Jet.row_vanishing
+#print axioms D18.Uniform.exclude_product
+#print axioms D18.Uniform.power_of_construction
+#print axioms D18.Uniform.complete_from_construction
 
 #check D18.Subcubic.test_iff
 #check D18.Gap.cubic_gap

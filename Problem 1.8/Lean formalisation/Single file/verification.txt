@@ -1,17 +1,46 @@
-Fresh local project build using the pinned dependencies already in the mathlib cache
-$ LEAN_NUM_THREADS=2 lake build Problem18
-Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
-Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
-✔ [836/837] Built Problem18
-Build completed successfully.
-
-$ bash verify.sh --skip-cache
+Whole-source build using preinstalled Mathlib and dependencies (Lean 4.19.0)
+$ bash verify.sh --direct
 Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
 Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
 PASS source scan
-Build completed successfully.
-PASS Problem18 (1058 theorem entries)
-PASS 1 modules, 1058 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+PASS compilation with warnings as errors
+
+Axiom and dependency audit repeated against this build with the final verification script
+PASS Problem18 (1509 theorem entries)
+PASS 1 modules, 1509 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+PASS D18.Uniform.complete_from_construction uses all 17 required declarations in the power argument
+def D18.PowerBound : D18.R → ℕ → ℕ → Prop :=
+fun n T M =>
+  ∀ (a b c d : D18.R), D18.Quad n a b c d → D18.Sorted a b c d → ↑T < D18.norm c → D18.norm d ≤ D18.norm c ^ M
+def D18.Uniform.exponent : ℕ :=
+10 ^ 1000
+def D18.Uniform.threshold : D18.R → ℕ → ℕ :=
+fun n M => (18 + 2 * (D18.norm n).toNat) ^ M
+D18.Uniform.regime_of_failure {n : D18.R} (hn : n ≠ 0)
+  (h : ¬D18.PowerBound n (D18.Uniform.threshold n D18.Uniform.exponent) D18.Uniform.exponent) :
+  Nonempty (D18.Uniform.Regime n)
+D18.Uniform.power_of_construction {n : D18.R} (hn : n ≠ 0)
+  (build : ∀ (p : D18.Uniform.Regime n), Nonempty (D18.Uniform.Construction p)) :
+  D18.PowerBound n (D18.Uniform.threshold n D18.Uniform.exponent) D18.Uniform.exponent
+D18.Uniform.complete_from_construction (n : D18.R) (H N : ℕ)
+  (bounds :
+    D18.ResidualInput n →
+      (∀ (p : D18.Uniform.Regime n), Nonempty (D18.Uniform.Construction p)) ∧
+        D18.DescentBound n D18.Uniform.exponent H ∧
+          D18.ExtensionBound n (max (D18.Uniform.threshold n D18.Uniform.exponent) H) N) :
+  D18.classify n N = some true ↔ D18.HasQuad n
+'D18.Uniform.zero_exception' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.regime_of_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.AuxLinear.auxiliary_from_majorant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.Regime.solve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.Regime.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Width.monomial_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.select_auto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.LocalMultiplicity.selected_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.Jet.row_vanishing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.exclude_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.power_of_construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Uniform.complete_from_construction' depends on axioms: [propext, Classical.choice, Quot.sound]
 D18.Subcubic.test_iff (n : D18.R) {k : ℕ} (hk : 0 < k) : D18.Subcubic.test n k = true ↔ D18.Subcubic.ExistsInRange n k
 D18.Gap.cubic_gap {n a b c d : D18.R} (hn : ¬D18.Square n) (hq : D18.Quad n a b c d) (hs : D18.Sorted a b c d)
   (hc : 64000000 * D18.norm n ^ 4 < D18.norm c) :
@@ -40,6 +69,3 @@ D18.complete_with_estimates (n : D18.R) (T M H N : ℕ)
 'D18.Subcubic.test_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'D18.complete_with_estimates' depends on axioms: [propext, Classical.choice, Quot.sound]
 Build completes successfully
-
-$ sha256sum Problem18.lean
-b8ac63cc349fcec8a4cdbc8fdea2795c92cc4f008a994575a6868f8062e6416d  Problem18.lean

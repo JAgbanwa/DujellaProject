@@ -1,0 +1,599 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,top=27mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,mathpazo,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{172D40}
+\definecolor{teal}{HTML}{006862}
+\definecolor{tint}{HTML}{ECF6F4}
+\definecolor{muted}{HTML}{405B6B}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{teal}DIOPHANTINE QUADRUPLES}
+\fancyhead[R]{\small\sffamily\color{muted}PROBLEM 1.8 \quad / \quad PART I}
+\fancyfoot[L]{\small\color{muted}The uniform power bound}
+\fancyfoot[R]{\small\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\linespread{1.07}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\tit}[1]{\par{\color{ink}\fontsize{18}{22}\selectfont\bfseries #1\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{2pt}{\color{teal}\large\bfseries #1}\par\nopagebreak}
+\newcommand{\note}[1]{\par\begingroup\setlength\fboxsep{9pt}\colorbox{tint}{\parbox{\dimexpr\linewidth-18pt\relax}{#1}}\endgroup\par}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\C}{\mathbb C}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\norm}[1]{\left\|#1\right\|_1}
+\newcommand{\M}{\mathfrak M}
+\newcommand{\la}{\lambda}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\finish}{\hfill\(\square\)}
+\begin{document}
+\color{ink}
+\tit{A uniform power bound over $\Z[\sqrt{-2}]$}
+Put $R=\Z[\sqrt{-2}]\subset\C$ and $K=\Q(\sqrt{-2})$. Fix $n\in R$.
+A $D(n)$-quadruple consists of four distinct nonzero members of $R$ such that
+each of the six pair products plus $n$ is a square in $R$. Zero is a permitted
+square. Label the entries so that
+\[
+  1\le A=|a|\le B=|b|\le C=|c|\le D=|d|.
+\]
+All logarithms are natural. We use absolute values until the norm conversion below.
+
+\note{\textbf{Theorem.} Let $M=10^{1000}$. For every $n\ne0$ and every
+$D(n)$-quadruple,
+\[
+                 C>(3+|n|)^M \quad\Longrightarrow\quad D\le C^M .
+\]
+The same exponent works for all parameters and all first triples.}
+
+\sub{What this gives in the coordinate ring}
+Write $N(x+y\sqrt{-2})=x^2+2y^2$. An integer threshold is
+\[
+       T(n)=(18+2N(n))^M .
+\]
+Indeed $(3+|n|)^2\le18+2N(n)$. If $N(c)>T(n)$, the theorem gives
+$N(d)\le N(c)^M$ after squaring. Thus the theorem proves the mathematical
+statement denoted by \texttt{D18.PowerBound} at these parameters.
+For $n=0$ no such pair of finite constants exists. Take $1,4,h^2,k^2$
+with $h$ large enough to exceed the proposed threshold in the third norm,
+then take $k$ arbitrarily large.
+
+\sub{How the argument works}
+The Pell equations attached to $ac$ and $bc$ supply two independent
+variables. An auxiliary polynomial has high divisibility at the origin
+in those variables. After translation, this divisibility and an archimedean
+bound force high-order vanishing at a point with large coordinates.
+A determinant of logarithmic derivatives then gives a curve of bounded
+degree and small coefficients through the point.
+
+To finish, we count intersections of that curve with translates of a
+monomial equation. This shows that the widely separated monomials in the
+auxiliary polynomial remain independent on the curve. A second determinant
+has large vanishing order, contradicting a univariate resultant bound.
+
+\sub{Scope}
+This is a written proof of the first estimate in \emph{A height algorithm
+for $D(n)$-quadruples over $\Z[\sqrt{-2}]$}, using the auxiliary-polynomial
+approach of J.~Agbanwa's work on integer quadruples. It uses no $abc$
+inequality or effective unit-equation theorem. Bounding $C$ in the remaining
+power range and bounding extensions of small triples are separate problems.
+\newpage
+\tit{1. The two large algebraic coordinates}
+Assume the theorem fails. Write
+\[
+ \nu=|n|\ge1,\quad L=\log(3+\nu),\quad H=\log C,\quad
+ m=\frac{\log D}{H},\quad U=mL+H.
+\]
+Then $H>ML$, $m>M$ and $L>1$. Write $P_0=ac$, $Q_0=bc$, and choose roots
+\[
+ s^2=ac+n,\quad t^2=bc+n,\quad x^2=ad+n,\quad y^2=bd+n,\quad z^2=cd+n.
+\]
+All five products have modulus at least $C$. Choose square roots of the
+four entries once. For a product $p q$ use the root
+$\sqrt p\sqrt q\,(1+n/(pq))^{1/2}$ with the branch taking $1$ to $1$.
+These choices only change signs of ring elements.
+
+\sub{The independent sign changes}
+Every nonzero member of $R$ has modulus at least one. Rounding both
+coordinates of any element of $K$ gives squared error at most $3/4$, so
+$R$ is Euclidean, hence factorial and integrally closed. If $ab=h^2$ in $K$,
+then $h\in R$. The factors of $n$ given by $\sqrt{ab+n}\pm h$ have
+modulus at most $\nu$, so $|h|\le\nu$ and $A,B\le\nu^2$. Now
+\[
+                  (bs-ht)(bs+ht)=bn(b-a)\ne0.
+\]
+Taking the half-sum of these two factors gives
+$|s|\le \nu|b-a|\le2\nu^3$. Thus $C\le |ac|\le4\nu^6+\nu$, impossible.
+If $ac$ or $bc$ is a square, the first factorization alone gives
+$C\le\nu^2$. The classes of $P_0,Q_0$ are therefore independent modulo
+squares, since $P_0Q_0=ab c^2$.
+
+\sub{Pell coordinates and indices}
+For $P$ near $P_0$, and independently for $Q$ near $Q_0$, put
+\[
+ u=u(P)=\frac{P}{n}(1+\sqrt{1+n/P})^2,\quad v=u(Q),\quad
+ P=\frac n4(u+u^{-1}-2),\quad Q=\frac n4(v+v^{-1}-2).
+\]
+Write $u_0=u(P_0),\,v_0=u(Q_0)$. Changing either radical in
+$K(\sqrt{P_0},\sqrt{Q_0})$ independently inverts the corresponding
+coordinate, because $u_0=(s+\sqrt{P_0})^2/n$, and likewise for $v_0$.
+
+On $|P-P_0|\le |P_0|/2$ one has $|n/P|\le1/8$ and
+$|\sqrt{1+n/P}-1|\le1/8$. Thus $|u/u_0|$ and its reciprocal are at most
+$2(17/15)^2<5$. The same holds for $v$. Since $C\le |P_0|,|Q_0|\le C^2$,
+both center logarithms $\log|u_0|,\log|v_0|$ lie in $[H/2,3H]$.
+Choose integers $i,j$ by
+\[
+ |u_0|^i\le\sqrt D<|u_0|^{i+1},\qquad
+ |v_0|^j\le\sqrt D<|v_0|^{j+1}.
+\]
+It follows that $m/8\le i,j\le2m$, since $m/6-1\ge m/8$.
+
+\newpage
+\tit{2. Balancing the two Pell expressions}
+For a polynomial let $\norm{F}$ be the sum of the moduli of its coefficients.
+Put $e^2=P(P+n)$, with $e=P\sqrt{1+n/P}$ on the first disk. Define
+\[
+  C_i(P)=\frac{u^i+u^{-i}}2,\qquad
+  D_i(P)=\frac{u^i-u^{-i}}{2e}.
+\]
+The two polynomials $n^i C_i,n^i D_i$ belong to $R[P]$ and have degree
+at most $i$. They are the two coordinates of $(2P+n+2e)^i$ in the basis
+$1,e$, since $nu^{\pm1}=2P+n\pm2e$. The norm
+$\norm{A_0}+\sqrt{1+\nu}\norm{A_1}$ on $A_0+A_1e$ is submultiplicative
+because $\norm{P(P+n)}=1+\nu$. Each polynomial thus has norm at most
+$(20(1+\nu))^i$. Use $C_j(Q),D_j(Q)$ for the second disk.
+
+\sub{A free algebra with three square roots}
+For $p=a,b,c$ let $\xi_p=n/p$. Over $K[P,Q,X]$ adjoin $Z,H_a,H_b$
+subject only to
+\[
+ Z^2=X+\xi_c,\qquad H_a^2=(X+\xi_a)P(P+n),\quad
+ H_b^2=(X+\xi_b)Q(Q+n).
+\]
+The eight squarefree monomials form a basis, by division by three
+successive monic polynomials. Put
+\[
+ V_a=ZC_i(P)-H_aD_i(P),\qquad V_b=ZC_j(Q)-H_bD_j(Q).
+\]
+At $X=d$ use the analytic determinations with center values
+$Z=z/\sqrt c$, $H_a=sx\sqrt c$, $H_b=ty\sqrt c$. In particular
+$H_a/e=x/\sqrt a$ throughout its disk. Therefore
+\[
+ \begin{aligned}
+ V_a&=A_+u^i+A_-u^{-i},&
+ A_\pm&=\tfrac12\left(z/\sqrt c\mp x/\sqrt a\right),\\
+ V_b&=B_+v^j+B_-v^{-j},&
+ B_\pm&=\tfrac12\left(z/\sqrt c\mp y/\sqrt b\right).
+ \end{aligned}
+\]
+The products $A_+A_-=(\xi_c-\xi_a)/4$ and
+$B_+B_-=(\xi_c-\xi_b)/4$ are nonzero. All three normalized roots are
+within $\nu/\sqrt D$ of the same $\sqrt d$, by the branch choice.
+In particular $|A_+|,|B_+|\le 2\nu/\sqrt D$ and
+$|A_-|,|B_-|\le2\sqrt D$.
+
+Since $|u_0|^{-i}<|u_0|/\sqrt D$ and $|u_0|^i\le\sqrt D$,
+throughout the product of disks
+\[
+        |V_a|+|V_b|\le 5^{2m}(4\nu+4\exp(3H))<\exp(100U).
+        \tag{1}
+\]
+Choosing $|u_0|^i$ near $\sqrt D$ is essential. Taking $|u_0|^i$ near $D$ instead would leave a factor of order $\sqrt D$ in the bound for $A_+u^i$. This would overwhelm the divisibility gain below.
+
+\newpage
+\tit{3. An auxiliary polynomial of small height}
+Choose the integers
+\[
+ q=10^7,\qquad k=\left\lfloor\frac{m}{10^{497}}\right\rfloor,
+ \qquad J=100k.
+\]
+Then
+\[
+ J\ge10^{500},\qquad J/m<10^{-490},\qquad U/(JH)<10^{-490}.
+ \tag{2}
+\]
+Indeed $10^{495}J\le m<2\cdot10^{495}J$, since $k\ge 10^{503}$.
+Further, $mL+H<2mH/10^{1000}$ by $H>10^{1000}L$ and $m>10^{1000}$.
+
+\sub{The linear system}
+For nonnegative $p,l$ with $p+l\le q$ even, take unknown polynomials
+$P_{pl}(P,Q)$ of degree at most $k$ in each variable and form
+\[
+                 \mathcal A=\sum_{p,l} P_{pl}(P,Q)V_a^p V_b^l .
+\]
+In the free algebra of Section 2 only the coordinates on
+$1,ZH_a,ZH_b,H_aH_b$ can occur. Each has $X$-degree at most $q/2$.
+Impose that each coordinate belongs to $(P,Q)^J$. This means killing the
+coefficients of $P^rQ^sX^t$ with $r+s<J$. Clearing denominators by
+\[
+              D_0=n^{q(i+j)}(abc)^q
+\]
+gives equations over $R$. Take ordinary integer unknowns, and split each
+equation into its two integer coordinates. The number of unknowns and
+the upper bound on the number of equations are respectively
+\[
+ S=(q/2+1)^2(k+1)^2,\qquad E=4(q/2+1)J(J+1).
+\]
+Here $\sum_{r=0}^{q/2}(2r+1)=(q/2+1)^2$ and $S/E>124$.
+
+\sub{Coefficient sizes}
+Since $i,j\le2m$, we have $\log|D_0|\le10^9U$. Each factor in a
+monomial contributes a sum of two Pell polynomials, and a reduced square
+costs at most $(1+\nu)^2$ in coefficient norm. There are at most $q/2$
+such reductions. Thus each integer matrix entry is bounded by
+\[
+ |D_0|\,2^q [20(1+\nu)]^{2mq}(1+\nu)^q < B_0:=\exp(10^{11}U).
+\]
+Here we used $|a|,|b|,|c|\ge1$, and both integer coordinates of an
+element of $R$ are at most its modulus in absolute value.
+
+Put $T_0=\lceil(4SB_0)^2\rceil$. The $(T_0+1)^S$ integer vectors in
+$[0,T_0]^S$ have at most $(2SB_0T_0+1)^E$ images, strictly fewer
+since $2SB_0T_0+1\le T_0^2$ and $S>2E$. Taking a difference produces a
+nonzero family with $\log\sum_{p,l}\norm{P_{pl}}\le10^{13}U$,
+using $k\le m$ and $\log m\le U$.
+
+\newpage
+\tit{4. Common factors and divisibility at the center}
+For a nonzero polynomial $G$ in one or two complex variables let
+$\M(G)$ denote the exponential of the normalized torus average of
+$\log|G|$. The one-variable formula
+\[
+ \M(G)=|\operatorname{lc}(G)|\prod_{\alpha}\max(1,|\alpha|)
+\]
+follows by integrating the logarithm of each linear factor. It implies
+$|[X^j]G|\le\binom{\deg G}{j}\M(G)$. In two variables, apply this first
+in one variable with the other on its unit circle. Averaging the logarithm
+bounds the measure of each coefficient polynomial. Applying the same
+estimate again and summing yields
+\[
+     \norm{G}\le 2^{\deg_P G+\deg_Q G}\M(G).
+     \tag{3}
+\]
+Measure is multiplicative and at most $\norm{G}$. It is at least one
+for every nonzero $R$-polynomial, by taking successive leading
+coefficients. In particular a nonzero univariate $R$-polynomial with a
+root $\alpha$ of multiplicity at least $r$ satisfies
+$\log\norm{G}\ge r\log|\alpha|$ for $|\alpha|>1$.
+
+\sub{Removing a common factor}
+Divide all $P_{pl}$ by a common primitive gcd over $K$, using the same
+notation for the quotients. Gauss's lemma gives integral quotients in $R[P,Q]$.
+Their bidegrees remain at most $(k,k)$, and (3) bounds the sum of their
+norms by $2^{2k}$ times the old sum. Thus the new log sum is $\le10^{14}U$.
+The new family has gcd one over $K[P,Q]$.
+
+Each old coordinate of $\mathcal A$ was the gcd times its new coordinate.
+Order in $(P,Q)$ adds on products by multiplication of the lowest nonzero
+homogeneous parts over $K[X]$. The gcd has degree at most $2k$, so after
+clearing by the same $D_0$ all four coordinates are in
+$(P,Q)^{J-2k}R[P,Q,X]$.
+
+\sub{Translation}
+Let $\Phi(P,Q)$ be the resulting analytic expression at $X=d$, and
+$L_{r,s}$ its ordinary Taylor coefficient at $(P_0,Q_0)$ of bidegree
+$(r,s)$. Set $h=r+s$ and
+$D_1=4P_0(P_0+n)Q_0(Q_0+n)$. For $h\le J-2k$,
+\[
+                 D_0 D_1^h L_{r,s}\in c^{J-2k-h}R .             \tag{4}
+\]
+Indeed the translated coefficient of degree $h'$ of any cleared coordinate
+is divisible by $c^{J-2k-h'}$, since $P_0=ac$, $Q_0=bc$.
+The four basis values at the center are $1,zsx,zty,cstxy$.
+To translate $H_a$ divide by its center value and expand
+$(1+T/P_0)^{1/2}(1+T/(P_0+n))^{1/2}$, and likewise for $H_b$.
+For $l\ge1$, $4^l\binom{1/2}{l}=2(-1)^{l-1}\mathrm{Cat}_{l-1}$,
+where $\mathrm{Cat}_j=\binom{2j}{j}/(j+1)$ is an integer.
+This clears the basis denominators by $D_1^h$ and proves (4).
+\newpage
+\tit{5. Vanishing and separated Laurent supports}
+The two radii are greater than one and $|P|,|Q|\le2C^2$ on the respective
+disks. By Cauchy's inequality, (1) and the coefficient bound,
+\[
+ |L_{r,s}|\le(2C^2)^{2k}\exp(10^{14}U+100qU)
+             \le\exp(4kH+10^{16}U).
+\]
+Since $|D_1|\le16C^8\le C^9$, a nonzero coefficient with $h=r+s\le k$
+would give, by (4) and discreteness of $R$,
+\[
+ (J-2k-h)H\le(4k+9h)H+10^{17}U.
+\]
+This is impossible by (2), since $6k+10h\le0.16J$.
+Thus $\Phi$ has order at least $k+1>J/100$. Both inverse maps in
+Section 1 have nonzero derivatives at the center, so this order persists
+in the coordinates $u,v$.
+
+\sub{Removing the large scalar coefficients}
+Expand $\Phi$ in $u^{i\ell}v^{jh}$ for signed indices $|\ell|+|h|\le q$.
+For each index take out the nonzero scalar
+$A_{\operatorname{sgn}\ell}^{|\ell|}B_{\operatorname{sgn} h}^{|h|}$, omitting
+zero powers. The remaining polynomial $G_{\ell h}(P,Q)$ is over $K$.
+For example for $\ell,h\ge0$ it equals
+\[
+ \sum_{r,s\ge0}
+ \binom{\ell+2r}{r}\binom{h+2s}{s}
+ \left(\frac{\xi_c-\xi_a}{4}\right)^r
+ \left(\frac{\xi_c-\xi_b}{4}\right)^s P_{\ell+2r,h+2s},
+\]
+with missing indices interpreted as zero. On the nonnegative indices
+of even total degree this transformation is triangular with diagonal one,
+so the $G_{\ell h}$ have gcd one. Negative indices use the same formula
+with absolute indices.
+
+Substitute the inverse maps and multiply by the common factor
+$u^k v^k4^{2k}(4abc)^q$. The resulting polynomial multipliers
+$L_{\ell h}\in R[u,v]$ have bidegrees at most $(2k,2k)$ and, when nonzero, log norms
+at most $10^{16}U$. Indeed the substituted Laurent polynomials $P,Q$
+have norm $\nu$ each, the binomial factors cost at most $2^q$, the paired
+products at most $(1+\nu)^q$, and the displayed scalar clears all
+denominators. The substitution is injective by algebraic independence.
+
+Discard identically zero multipliers. There remain $1\le N_0\le(2q+1)^2
+<10^{15}$ columns
+\[
+        g_{\ell h}=u^{i\ell}v^{jh} L_{\ell h}(u,v).                 \tag{5}
+\]
+Their supports are disjoint translates of subsets of $[0,2k]^2$ because
+$\min(i,j)>2k$. Hence they are linearly independent over $\C$.
+A constant combination with every coefficient nonzero has order $>J/100$
+at $(u_0,v_0)$, by the construction of $\Phi$.
+
+\newpage
+\tit{6. A small polynomial with a large zero}
+Form rows of the functions (5) using all mixed derivatives in
+$u\partial_u,v\partial_v$ of total order at most $N_0-1$. Some $N_0$
+rows have nonzero determinant over $\C(u,v)$. To prove it, let $E_l$
+be the row span through order $l$. If $E_l=E_{l+1}$, the span is
+stable under both derivations by the product rule. Normalize a basis
+to give an identity matrix in its pivot columns. Each differentiated
+basis row still belongs to the span and vanishes in all pivot columns,
+so is zero. Both derivatives kill each entry of the normalized rows,
+which must therefore be constants. If the rank were less than $N_0$,
+a nonzero constant vector would annihilate the original row, contrary
+to independence. Since $E_0$ has rank one, the asserted order suffices.
+
+\sub{The first determinant}
+Factor the monomial from each column of a nonzero determinant. The
+resulting $W\in R[u,v]$ satisfies
+\[
+  W\ne0,\qquad \deg W\le10^{16}J,\qquad
+  \log\norm{W}\le10^{35}U,\qquad
+  \ord_{(u_0,v_0)}W\ge J/200 .                                   \tag{6}
+\]
+Indeed each differentiation after factoring multiplies the coefficient
+norm by at most $1+2k+2qm$ and preserves the degree bound $4k$. Thus
+the log norm is at most
+\[
+ \log(N_0!)+N_0\,10^{16}U+N_0^2\log(1+2k+2qm)<10^{35}U.
+\]
+For the order, before factoring replace one column by the same combination
+of columns as in Section 5. This multiplies the determinant by a nonzero
+constant. Each entry in the new column has order at least $J/100-N_0$.
+The monomial factors are units at the center.
+
+\sub{Selecting a factor without losing the order}
+Factor $W$ over $K$ with primitive polynomial factors $F_i\in R[u,v]$,
+listing repeated factors repeatedly. The content has modulus at least one.
+By (3), multiplicativity and (6),
+\[
+ \sum_i\log\norm{F_i}\le\log\norm{W}+2\deg W\log 2\le10^{36}U .
+\]
+Give each factor weight $\deg F_i+10^{250}\log\norm{F_i}/H$.
+Their sum is at most $10^{17}J$ by (2), and their orders add to at least
+$J/200$. Hence some irreducible $F$ of positive order $r$ satisfies
+\[
+       f=\deg F\le10^{21}r,\qquad \log\norm{F}\le10^{-229}rH .
+       \tag{7}
+\]
+This selection controls degree and coefficient size simultaneously.
+
+\newpage
+\tit{7. The center is a smooth point}
+We show that $r=1$. Suppose $r\ge2$. If $F(u_0,v)$ were identically zero,
+the minimal polynomial of $u_0$ over $K$ would divide all the coefficients
+of $F$ in $v$. By irreducibility $F$ would be a scalar multiple of that
+separable polynomial, with order one. Thus $b_0=\deg_v F\ge r$.
+The resultant $T=\Res_v(F,F_v)\in R[u]$ is nonzero by irreducibility,
+Gauss's lemma and characteristic zero.
+
+\sub{Multiplicity in the Sylvester determinant}
+Translate $(u_0,v_0)$ to the origin, writing $x=u-u_0$, $y=v-v_0$.
+Translation in $v$ leaves the resultant unchanged. In a row $y^j F$
+the entry at column $y^l$ has $x$-order at least $r+j-l$.
+For $y^j F_v$ the bound is $r-1+j-l$. The row weights before subtracting
+$l$ are $r+j$ for $0\le j\le b_0-2$ and $r-1+j$ for $0\le j\le b_0-1$.
+In any determinant term the first $2r-1$ columns use distinct rows, so
+their total order is at least
+\[
+ (r-1)+2\sum_{j=r}^{2r-2} j-\sum_{l=0}^{2r-2}l=r(r-1).
+\]
+All other entries have nonnegative order. Thus $T$ vanishes at $u_0$
+to order at least $r(r-1)$.
+
+The product of the sums of coefficient norms in the Sylvester rows bounds
+the determinant norm by expansion. Hence
+\[
+ \begin{split}
+ \tfrac12 r(r-1)H
+ &\le \log\norm{T}\\
+ &\le(2b_0-1)\log\norm F+b_0\log b_0
+ <10^{-190}r^2 H .
+ \end{split}
+\]
+For the last inequality use (7), $\log r\le r$ and $H>10^{1000}$.
+The lower bound follows from Section 4. This contradiction proves $r=1$.
+
+\sub{The local graph}
+A nonzero univariate polynomial in either variable satisfying (7) for
+$r=1$ could not vanish at the corresponding center coordinate. Thus $F$
+involves both variables. Now the same upper bound with $r=1$ gives
+$\log\norm T<10^{-190}H$. In particular $T(u_0)\ne0$.
+If $F_v(u_0,v_0)=0$, the common root would force $T(u_0)=0$, by the
+resultant identity. We obtain a smooth analytic graph $v=\phi(u)$ near
+the center, with $\phi(u_0)=v_0$. Write $\Gamma$ for its irreducible
+complex plane component and $G$ for an irreducible defining polynomial.
+We have $\deg G\le f\le10^{21}$.
+
+\newpage
+\tit{8. The monomial estimate on the curve}
+If a polynomial over $K$ vanishes on the graph, $F$ divides it over $K$.
+Otherwise a B\'ezout identity in $K(u)[v]$ would give, after clearing
+denominators, a nonzero polynomial in $u$ vanishing on an open set.
+The same reasoning applies to Laurent polynomials after clearing monomials. Here both coordinates are nonzero on a neighborhood of the center.
+
+\sub{The support of $G$ is not collinear}
+If the support of $F$ were collinear, it would be a Laurent monomial
+times $P(u^p v^q)$ for a nonzero integer pair $(p,q)$ and a univariate
+$P\in R[X]$ with $\norm P=\norm F$. Its root $u_0^p v_0^q$ has a
+$K$-conjugate of modulus $|u_0|^{|p|}|v_0|^{|q|}\ge e^{H/2}$
+by the independent inversions. This contradicts (7) and Section 4.
+
+If $G$ had collinear support, some nonconstant monomial $u^p v^q$
+would be constant on the graph, by the univariate representation just used.
+Its constant value is $u_0^p v_0^q$, algebraic over $K$. Substitution of
+$u^p v^q$ into its minimal polynomial gives a nonzero Laurent polynomial
+divisible by $F$. Its support has width zero perpendicular to $(p,q)$.
+Such widths add on products since the highest and lowest weight parts
+multiply in a domain. This would give collinear support for $F$, a contradiction.
+
+\sub{Counting the intersections}
+Suppose on $\Gamma$ we have $u^\alpha v^\beta=P_1/P_2$, with $P_1,P_2$
+complex polynomials of degree at most $b$ and neither vanishing identically.
+Then
+\[
+                       |\alpha|+|\beta|\le4 f^2 b.              \tag{8}
+\]
+For a nonzero exponent pair, write $(\alpha,\beta)=g(p,q)$ with $g>0$
+and $\gcd(p,q)=1$. Choose $e,l\in\Z$ with $pe+ql=1$. Put
+$u=s^e t^q$, $v=s^l t^{-p}$. This is an automorphism of the two-dimensional
+torus and $u^\alpha v^\beta=s^g$. The range $w$ of the weights $qi-pj$
+on the exponents $(i,j)$ of $G$ is positive. Two independent support
+differences have entries bounded by $f$ and give a matrix of determinant
+of modulus at least one. Its product with $(q,-p)^{\mathsf T}$ has entries
+bounded by $w$, so $|p|+|q|\le4fw$.
+
+After a monomial is removed, the transform of $G$ is irreducible in
+$\C(s)[t]$ of degree $w$, with nonzero constant term. This follows by the
+torus automorphism and localization, since $w>0$. By separability, outside
+finitely many $s$ it has $w$ distinct nonzero roots. For generic
+$\lambda\in\C^\times$, all $g$ roots of $s^g=\lambda$ are good.
+Cross-multiplying the original identity in the Laurent coordinate ring
+shows that all $gw$ points satisfy $P_1-\lambda P_2=0$, even at common zeros.
+At most one $\lambda$ can give a common component with $G$, since $P_2$
+does not vanish identically on $\Gamma$.
+B\'ezout's theorem gives $gw\le fb$, proving (8).
+\newpage
+\tit{9. Independence after restriction}
+At least one multiplier $L_{\ell h}$ is nonzero on the graph. Otherwise
+all $G_{\ell h}(P,Q)$ from Section 5 would vanish there, since the
+common multiplier is nonzero at the center. Their gcd is one, so they
+generate the unit ideal over $K(P)[Q]$ by Gauss's lemma. Clearing the
+denominators gives a nonzero polynomial in $P$ in their ideal.
+This is impossible because $P=n(u+u^{-1}-2)/4$ is nonconstant on the graph.
+Retain exactly those columns with nonzero restriction.
+
+\sub{A derivation with polynomial coefficients}
+Use the tangent derivation
+\[
+          \delta=uv(F_v\partial_u-F_u\partial_v).
+\]
+On the graph this equals $uvF_v\,d/du$, with multiplier nonzero at
+the center. For any column $g=u^\alpha v^\beta L_*$ in (5) write
+$\delta^r g=u^\alpha v^\beta P_r$. The product rule gives
+\[
+    P_0=L_*,\qquad P_{r+1}=\delta P_r+
+                         (\alpha vF_v-\beta uF_u)P_r .            \tag{9}
+\]
+Here the index $0$ in $P_0$ denotes the initial polynomial of the
+recurrence only. All $P_r$ belong to $R[u,v]$. Their degrees increase
+by at most $f$ per step. Their coefficient norms increase by a factor at most
+\[
+             f(2\deg P_r+|\alpha|+|\beta|+1)\norm F
+\]
+when $P_r\ne0$. Indeed each partial derivative costs at most the
+total degree, and multiplication by a monomial preserves the norm.
+
+Every nonzero determinant of size at most $N_0$ made from these polynomial
+columns at orders $0,\ldots,N_0-1$ has
+\[
+        \deg\le10^{16}J,\qquad \log\norm{\cdot}\le10^{40}U.        \tag{10}
+\]
+To see this, $\deg P_r\le4k+N_0 f\le J$ by (2), and
+$|\alpha|+|\beta|\le2qm$. The log of the step factor is at most
+$\log f+\log(2J+2qm+1)+10^{-229}H\le 100U$.
+Use $\log\norm{L_*}\le10^{16}U$, multiply the column bounds,
+and allow a factor $N_0!$.
+
+\sub{A Wronskian fact}
+For $l$ analytic germs, the determinant of their $\delta$ rows of orders
+$0,\ldots,l-1$ is the ordinary Wronskian times $(uvF_v)^{l(l-1)/2}$,
+by triangular change of rows. Independent germs over $\C$ have nonzero
+Wronskian. Indeed constant elimination on the Taylor coefficients gives
+a basis of distinct orders $e_1,\ldots,e_l$. The lowest possible term
+in the determinant has coefficient equal to the product of the leading
+coefficients times the Vandermonde determinant on the $e_i$, since the
+falling factorials are monic of consecutive degrees.
+
+\newpage
+\tit{10. The final resultant}
+Suppose some retained columns were dependent on the graph. Choose a
+minimal constant relation of length $l\ge2$. The $l$ maximal minors of the
+first $l-1$ derivative rows are nonzero as germs by minimality and the
+Wronskian fact. Their signed vector spans the one-dimensional kernel over
+the field of meromorphic germs. It is therefore proportional to the
+constant relation vector, so the ratio of any two minors is constant.
+
+After factoring the monomials, this expresses
+$u^{i(\ell-\ell')}v^{j(h-h')}$ as a constant times a quotient of two
+polynomials of degrees at most $10^{16}J$ by (10), for different
+indices. The identity on the graph holds on $\Gamma$ by irreducibility,
+or directly by B\'ezout after clearing denominators. Applying (8) gives
+\[
+   m/8\le |i(\ell-\ell')|+|j(h-h')|
+            \le 4\cdot10^{42}\cdot10^{16}J <m/8 .
+\]
+This proves independence of the retained columns.
+
+\sub{The order contradiction}
+Write $t_0\ge1$ for their number. The determinant of the first $t_0$
+derivative rows is nonzero on the graph. Factoring off the monomials
+leaves $W_1\in R[u,v]$ satisfying (10). Restriction to the graph
+preserves the lower bound on the order of the high-order combination,
+since each centered variable vanishes at the center.
+The discarded columns restrict to zero. Replace one retained column by
+this combination before factoring, which multiplies the determinant by a
+nonzero constant. Each application of $\delta$ lowers the order by at most
+one. Consequently
+\[
+              \ord_{u_0} W_1(u,\phi(u))\ge J/100-t_0.
+\]
+
+Since $W_1$ is nonzero on the graph, $F$ does not divide it. Thus
+$T_1=\Res_v(F,W_1)\in R[u]$ is nonzero. The Sylvester adjugate identity
+writes $T_1$ as a polynomial combination of $F,W_1$, even if $W_1$
+has degree zero in $v$. Evaluating on the graph yields
+$\ord_{u_0}T_1\ge J/100-t_0$. On one hand, Section 4 gives
+\[
+         \log\norm{T_1}\ge (J/100-t_0)H/2 > JH/300.
+\]
+On the other hand, the product of the row sums in the Sylvester determinant
+gives, by (2), (7) with $r=1$, and (10),
+\[
+ \begin{split}
+ \log\norm{T_1}
+ &\le(\deg_v W_1)\log\norm F+(\deg_v F)\log\norm{W_1}\\
+ &\le10^{16}J\,10^{-229}H+10^{21}\,10^{40}U
+ <10^{-150}JH .
+ \end{split}
+\]
+The two inequalities contradict each other. This proves the theorem.
+\finish
+\end{document}

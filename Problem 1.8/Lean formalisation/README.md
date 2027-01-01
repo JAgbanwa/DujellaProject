@@ -1,11 +1,19 @@
 # Problem 1.8 · Lean formalisation
 
+**Uniform power bound.** [Read the written proof](UniformPower.pdf),
+[inspect the LaTeX](UniformPower.tex), or [compare the proof with Lean](UniformPower.md).
+Both builds now use the same $M=10^{1000}$ and $T(n)=(18+2N(n))^M$.
+[PowerArgument.lean](D18/PowerArgument.lean) connects the checked steps
+to the existing classifier. The general Lean theorem is conditional on
+constructing the auxiliary data. See the `build` argument of
+`D18.Uniform.power_of_construction` in the [audit](verification.txt).
+
 **Single-file version.** The [self-contained Lean project](Single%20file/README.md)
 adds the quantitative cubic gap, effective descent below the cubic exponent,
 several extension bounds and an exact decision procedure in that range.
 Its [one Lean source file](Single%20file/Problem18.lean) and
 [verification transcript](Single%20file/verification.txt) are separate from
-the modular build below. The unrestricted height estimates remain unproved.
+the modular build below. Both include the power argument.
 
 **Build completes successfully** with Lean 4.19.0 and mathlib v4.19.0.
 The [verification transcript](verification.txt) records the Linux build
@@ -14,8 +22,10 @@ and the axiom audit. The build treats Lean warnings in this project as errors.
 **Proof status.** Lean proves the classification outside the residual set,
 the exceptional-conic decision procedure, and several other results below.
 The proposed global height algorithm in the [research draft](../Problem_1_8_Height_Algorithm.pdf)
-is only partially formalised. Its three remaining estimates are explicit
-hypotheses of the last theorem. A passing build leaves those obligations open.
+is partially formalised. `D18.complete_with_estimates` accepts three explicit
+height estimates. The specialised `D18.Uniform.complete_from_construction`
+takes the auxiliary construction, effective descent and extension bounds.
+A passing build does not prove these inputs.
 
 [Quick start](#quick-start) · [Manual verification](#manual-verification) ·
 [Check the statements](#check-the-statements) · [Scope](#scope-of-the-proofs) ·
@@ -114,17 +124,17 @@ Successful output contains these lines, with possible differences in
 the order of axioms and Lake progress counters.
 
 ```text
-PASS 22 modules, 883 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+PASS 30 modules, 1393 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
 Build completed successfully.
 Build completes successfully
 ```
 
 The last line is printed by the script only after all commands return zero.
 The count includes private and automatically generated theorem entries.
-It is a count of the compiled environment, not a count of independent
-mathematical results. The [saved transcript](verification.txt) was produced
-in a fresh local project directory with the pinned dependencies and cache
-already available, using `bash verify.sh --fresh --skip-cache`.
+The [saved transcript](verification.txt) records a fresh compilation of
+each module with `lean -DwarningAsError=true` against preinstalled Mathlib
+and dependency objects, followed by the same audit. This run used the
+direct compiler. The Lake commands above are for a fresh checkout.
 
 ### 4. Repeat or save the log
 
@@ -152,7 +162,15 @@ step at a time. Stop if any command fails.
 export LEAN_NUM_THREADS=2
 lake exe cache get Mathlib.Tactic.Ring Mathlib.Tactic.Linarith \
   Mathlib.Tactic.NormNum Mathlib.Tactic.LinearCombination \
-  Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt
+  Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Data.Int.ModEq Mathlib.Data.Nat.Sqrt \
+  Mathlib.Analysis.SpecialFunctions.Log.Basic Mathlib.Data.Nat.Choose.Sum \
+  Mathlib.Algebra.Polynomial.Roots Mathlib.Algebra.Order.Ring.Abs \
+  Mathlib.LinearAlgebra.LinearIndependent.Defs Mathlib.LinearAlgebra.Matrix.Adjugate \
+  Mathlib.Data.Complex.Basic Mathlib.Analysis.Complex.Basic Mathlib.Algebra.Polynomial.Div \
+  Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.BigOperators \
+  Mathlib.LinearAlgebra.Matrix.ToLinearEquiv Mathlib.LinearAlgebra.Matrix.Block \
+  Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Ring.Finset \
+  Mathlib.Tactic.Positivity Mathlib.Data.Fintype.Pigeonhole
 lake clean dujella18
 lake build D18.Cover
 lake build D18.CollisionCheck
@@ -165,13 +183,20 @@ the package. You can omit it for an incremental build. The pinned mathlib
 commit is `c44e0c8ee63ca166450922a373c7409c5d26b00b`. To inspect the resolved
 revision, run `git -C .lake/packages/mathlib rev-parse HEAD`.
 
-[Audit.lean](Audit.lean) checks that the 22 expected mathematical modules
+[Audit.lean](Audit.lean) checks that the 30 expected mathematical modules
 are present. It traverses dependencies of their safe declarations, rejects
 unexpected axioms, and reports the axioms used by the main theorems.
 Compiler-generated unsafe runtime specialisations are excluded as starting
 points. The permitted axioms are `propext`, `Classical.choice` and
 `Quot.sound`. The finite certificates use kernel reduction. There are no
 admitted proof steps or extra mathematical axioms in these modules.
+
+The audit also checks the actual dependencies of
+`D18.Uniform.complete_from_construction`. It must reach 17 named
+declarations, including the integer kernel argument, center vanishing,
+factor selection, graph lifting, tangent rows and the final resultant.
+This check concerns the conditional theorem. The geometric inputs in
+`Construction` remain to be proved.
 
 ## Check the statements
 
@@ -193,6 +218,11 @@ open D18
 #check search_iff
 #check classify_unknown_iff
 #print PowerBound
+#print Uniform.exponent
+#print Uniform.threshold
+#check Uniform.regime_of_failure
+#check Uniform.power_of_construction
+#check Uniform.complete_from_construction
 #print DescentBound
 #print ExtensionBound
 #check complete_with_estimates
@@ -200,7 +230,7 @@ open D18
 LEAN
 ```
 
-The first group of results is unconditional. Read the
+Read the `build` argument of `Uniform.power_of_construction` and the
 `bounds` argument of `complete_with_estimates` carefully. It packages
 three propositions that must still be proved for the residual inputs.
 Lean checks the deduction from those propositions. Axiom inspection
@@ -259,6 +289,10 @@ Membership in this set does not imply nonexistence. For example,
 | [Search](D18/Search.lean), [Divisors](D18/Divisors.lean) | Exact square recognition, bounded graph search, and the three-root divisor parametrization. |
 | [Recovery](D18/Recovery.lean) | Algebraic recovery of the fourth entry and the gap identities. |
 | [Bounds](D18/Bounds.lean), [Classification](D18/Classification.lean) | Ordering, assembly of the bounds, unconditional classification off the residual set and the precise conditional conclusion on it. |
+
+The [uniform power guide](UniformPower.md) lists the eight additional
+modules from `D18.UniformPower` through `D18.PowerArgument`. It also
+shows which hypotheses remain in the Lean translation of the paper.
 
 The integral orbit proof uses a direct invariant for each step. For a
 fixed nonzero pivot $a$ and $n=4m$, the three divisibilities needed for

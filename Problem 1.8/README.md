@@ -46,6 +46,15 @@ A pair of integers denotes the real coefficient and the coefficient of $w$.
 
 ## Lean formalisation
 
+[Uniform power bound](Lean%20formalisation/UniformPower.pdf) ·
+[Section-by-section Lean status](Lean%20formalisation/UniformPower.md) ·
+[Single-file project](Lean%20formalisation/Single%20file/README.md)
+
+The separate written argument treats the first estimate for every nonzero
+parameter with $M=10^{1000}$. Its Lean translation still requires the
+auxiliary construction. The general descent and extension bounds remain
+explicit hypotheses in the classifier.
+
 [Proofs and detailed verification instructions](Lean%20formalisation/README.md) ·
 [Build and axiom audit](Lean%20formalisation/verification.txt)
 

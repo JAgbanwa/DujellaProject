@@ -9,10 +9,34 @@ separately because they use some of the same declaration names.
 The [verification transcript](verification.txt) includes the hypotheses of
 the principal theorems and a transitive axiom check.
 
-**The unrestricted classification remains conditional.** The new result
-decides a height-restricted existence question for every input. The three
-general estimates in the [research draft](../../Problem_1_8_Height_Algorithm.pdf)
-remain open in this formalisation.
+**The unrestricted classification remains conditional.** The single source
+includes the [uniform power argument](../UniformPower.md) from the
+[written proof](../UniformPower.pdf) with $M=10^{1000}$ and
+$T(n)=(18+2N(n))^M$. It uses the original `D18.PowerBound` definition.
+The other two general estimates in the [research draft](../../Problem_1_8_Height_Algorithm.pdf)
+also remain open in Lean.
+
+## Uniform power bound
+
+`D18.Uniform.regime_of_failure` constructs two Pell coordinates and their
+balancing indices from a violation at the explicit cutoff. The later
+lemmas prove the bounded integer kernel step, Taylor vanishing under its
+input estimates, factor selection, finite graph lifting, the tangent
+recurrence and the resultant contradiction. The counterexample for the
+excluded input $n=0$ is proved by `D18.Uniform.zero_exception`.
+
+The `build` argument to `D18.Uniform.power_of_construction` still requires
+the actual coefficient table, the analytic estimates, the first determinant
+and the geometric argument showing that the retained determinant survives
+on the selected component. The [proof guide](../UniformPower.md) gives
+a section-by-section account. No unconditional proof of `PowerBound`
+for all nonzero inputs is claimed by this file.
+
+The [saved transcript](verification.txt) was generated with
+`bash verify.sh --direct` using an existing Mathlib installation in
+`LEAN_PATH`. This compiles the entire source with warnings treated as
+errors and runs the same transitive axiom audit as the standard mode.
+Use the standard commands below for a new checkout.
 
 ## What the decision theorem says
 
@@ -44,7 +68,7 @@ All names in the table have prefix `D18.`.
 
 | Topic | Checked result | Missing step |
 | --- | --- | --- |
-| Uniform power bound | `Power.square_edge_bound` gives $D\le 32F^6+2F$ for $n\ne0$ if any unshifted pair product is a square in the fraction field. `Power.center_multiplicative_independence` handles the two Pell bases for large $C$. `Four.power_of_form` gives an explicit power estimate when a signed form is small. | An upper estimate valid for every sufficiently large first triple, including those for which no small form has been established. |
+| Uniform power bound | `Uniform.regime_of_failure`, `Uniform.Regime.solve`, `Uniform.Regime.vanish`, `Uniform.select_auto`, `Uniform.exclude_product` and the conditional `Uniform.power_of_construction`. | Construct `Uniform.Construction p` for every `p : Uniform.Regime n`. |
 | Effective descent | `Gap.cubic_gap`, `Gap.subcubic` and `Gap.descent_le_two` prove a quantitative gap and effective descent in the range above. | Effective descent for arbitrary fixed exponents, including the draft's $10^{1000}$. |
 | Effective extension | `Small.extension` gives a bound for every fixed disk outside a computable finite list of parameters. `Small.three` and `Small.five` check specific small disks. `Extensions.DivisorPair.unit_equation` verifies the algebra of the unit equation with explicit denominators. | A computable height bound for its solutions in the remaining extension fields. `Extensions.extensionBound_of_divisors` takes such a bound as a hypothesis. |
 
@@ -165,6 +189,13 @@ set -o pipefail
 bash verify.sh --skip-cache 2>&1 | tee local-verification.txt
 ```
 
+The audit also checks the actual dependencies of
+`D18.Uniform.complete_from_construction`. It must reach 17 named
+declarations, including the integer kernel argument, center vanishing,
+factor selection, graph lifting, tangent rows and the final resultant.
+This check concerns the conditional theorem. The geometric inputs in
+`Construction` remain to be proved.
+
 ### 4. Inspect the propositions directly
 
 After building, run these commands from the same directory. The printed
@@ -178,6 +209,12 @@ import Problem18
 #check D18.Subcubic.test_iff
 #print axioms D18.Subcubic.test_iff
 #print D18.PowerBound
+#print D18.Uniform.exponent
+#print D18.Uniform.threshold
+#print D18.Uniform.Construction
+#check D18.Uniform.regime_of_failure
+#check D18.Uniform.power_of_construction
+#check D18.Uniform.complete_from_construction
 #print D18.DescentBound
 #print D18.ExtensionBound
 #check D18.complete_with_estimates
