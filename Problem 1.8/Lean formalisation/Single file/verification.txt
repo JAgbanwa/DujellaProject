@@ -1,0 +1,45 @@
+Fresh local project build using the pinned dependencies already in the mathlib cache
+$ LEAN_NUM_THREADS=2 lake build Problem18
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
+✔ [836/837] Built Problem18
+Build completed successfully.
+
+$ bash verify.sh --skip-cache
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
+PASS source scan
+Build completed successfully.
+PASS Problem18 (1058 theorem entries)
+PASS 1 modules, 1058 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+D18.Subcubic.test_iff (n : D18.R) {k : ℕ} (hk : 0 < k) : D18.Subcubic.test n k = true ↔ D18.Subcubic.ExistsInRange n k
+D18.Gap.cubic_gap {n a b c d : D18.R} (hn : ¬D18.Square n) (hq : D18.Quad n a b c d) (hs : D18.Sorted a b c d)
+  (hc : 64000000 * D18.norm n ^ 4 < D18.norm c) :
+  D18.ConicWitness n a b c d ∨ D18.norm a ^ 2 * D18.norm c ^ 3 ≤ 1000000000 * D18.norm n ^ 4 * D18.norm d
+D18.Gap.descent_le_two (n : D18.R) {M : ℕ} (hm : M ≤ 2) : D18.DescentBound n M (D18.Gap.coeff n).toNat
+D18.Small.extension {n : D18.R} {C : ℕ} (hn : n ≠ 0) (h : n ∉ D18.Small.parameters C false) :
+  D18.ExtensionBound n C (32 * (D18.norm n).natAbs ^ 6 + 2 * (D18.norm n).natAbs)
+D18.Four.power_of_form {n a b c d s t x y z : D18.R} {k : ℕ} (hn : n ≠ 0) (hq : D18.Quad n a b c d)
+  (ho : D18.Sorted a b c d) (hc : 2 ≤ D18.norm c) (hf : D18.norm n ≤ D18.norm c) (hs : s * s = a * c + n)
+  (ht : t * t = b * c + n) (hx : x * x = a * d + n) (hy : y * y = b * d + n) (hz : z * z = c * d + n)
+  (hw : D18.norm (s * x - t * y + (b - a) * z) ≤ D18.norm c ^ k) : D18.norm d ≤ D18.norm c ^ (63 + k * 2)
+D18.Extensions.extensionBound_of_divisors {f : D18.R → D18.R → D18.R → D18.R → D18.R → D18.R → ℕ}
+  (hf : D18.Extensions.DivisorBound f) {n : D18.R} (hn : n ≠ 0) (C : ℕ) :
+  D18.ExtensionBound n C (D18.Extensions.cutoff f n C)
+D18.complete_with_estimates (n : D18.R) (T M H N : ℕ)
+  (bounds : D18.ResidualInput n → D18.PowerBound n T M ∧ D18.DescentBound n M H ∧ D18.ExtensionBound n (max T H) N) :
+  D18.classify n N = some true ↔ D18.HasQuad n
+'D18.conicSearch_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.search_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.outside_residual_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Gap.cubic_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Power.center_multiplicative_independence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Four.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Extensions.DivisorPair.unit_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Small.residual_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.Subcubic.test_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.complete_with_estimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completes successfully
+
+$ sha256sum Problem18.lean
+b8ac63cc349fcec8a4cdbc8fdea2795c92cc4f008a994575a6868f8062e6416d  Problem18.lean

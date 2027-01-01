@@ -1,5 +1,12 @@
 # Problem 1.8 · Lean formalisation
 
+**Single-file version.** The [self-contained Lean project](Single%20file/README.md)
+adds the quantitative cubic gap, effective descent below the cubic exponent,
+several extension bounds and an exact decision procedure in that range.
+Its [one Lean source file](Single%20file/Problem18.lean) and
+[verification transcript](Single%20file/verification.txt) are separate from
+the modular build below. The unrestricted height estimates remain unproved.
+
 **Build completes successfully** with Lean 4.19.0 and mathlib v4.19.0.
 The [verification transcript](verification.txt) records the Linux build
 and the axiom audit. The build treats Lean warnings in this project as errors.
