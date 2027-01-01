@@ -1,0 +1,1288 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=24mm,top=24mm,bottom=25mm]{geometry}
+\usepackage{amsmath,amssymb,mathpazo,microtype,booktabs,xcolor,amsthm}
+\definecolor{ink}{HTML}{182B41}
+\definecolor{teal}{HTML}{006863}
+\definecolor{pale}{HTML}{EBF5F3}
+\pagestyle{empty}
+\linespread{1.04}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\newcommand{\head}[1]{{\color{ink}\fontsize{19}{23}\selectfont\bfseries #1\par}\vspace{2pt}}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\color{teal}\large\bfseries #1}\par\nopagebreak}
+\newcommand{\tagline}[1]{{\color{teal}\bfseries #1}\enspace}
+\newcommand{\note}[1]{\par\begingroup\setlength\fboxsep{9pt}\colorbox{pale}{\parbox{\dimexpr\linewidth-18pt\relax}{#1}}\endgroup\par}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\C}{\mathbb C}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\I}{\mathcal I}
+\newcommand{\F}{\mathcal F}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\sq}{\hfill\ensuremath{\square}}
+\newcommand{\tht}{\vartheta}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\color{ink}
+\head{A height algorithm for $D(n)$-quadruples over $\Z[\sqrt{-2}]$}
+\textit{Research draft. The parameter called $z$ in Problem 1.8 is denoted by $n$ here.}
+
+Write $w=\sqrt{-2}$, $R=\Z[w]$, $K=\Q(w)$ and $|x+yw|^2=x^2+2y^2$. A quadruple
+has four distinct nonzero entries in $R$ and all six pair products increased by $n$
+are squares in $R$, with zero permitted. The question is whether at least one exists.
+
+\note{\textbf{Proposed effective criterion.} The procedure below returns a finite search
+bound for a witness whenever one exists. More precisely, for nonsquare $n$ there
+is a computable bound on all quadruples outside the conic family (1). Membership in
+that family is separately decidable. No hypothesis on $abc$ is required. The bound is
+algorithmic and very large. The proof does not give a short list of all failures.}
+
+For a nonsquare $n$, distinguish the following family, allowing any permutation.
+For $a\ne0$ take $x,y\in R$ and put
+\begin{equation}
+ x^2+xy+y^2=a^2+3n/4,\qquad
+ (b,c,d)=\frac1a\big(x^2-n,\ y^2-n,\ (x+y)^2-n\big).
+ \tag{1}
+\end{equation}
+Require $b,c,d,(xy+n/2)/a\in R$ and four distinct nonzero members. This family
+makes a bound on \emph{every} quadruple false even with $n$ nonsquare.
+
+\sub{Decision procedure}
+\textbf{1.} For $n=0$ use $(1,4,9,16)$. For $n=t^2\ne0$ use $t(1,3,8,120)$.
+Otherwise test (1) by the finite procedure on page 2. Return any witness found.
+
+\textbf{2.} Order the members by modulus $A=|a|\le B=|b|\le C=|c|\le D=|d|$.
+Set $M=10^{1000}$ and $C_0=(3+|n|)^M$. Part I proves that $C>C_0$ implies
+$D\le C^M$. Part II gives a terminating algorithm to find an integer $H(n,M)$
+such that every quadruple outside (1) with $D\le C^M$ has $C\le H(n,M)$.
+
+\textbf{3.} Enumerate the first triples through $C\le\max(C_0,H(n,M))$.
+For each, page 3 gives an effective finite procedure for the fourth member using
+the classical effective $S$-unit equation theorem. Check the original six square
+conditions. If no witness is found, the answer is negative. Page 26 gives
+a formula for the bound and a finite criterion using only the input $n$.
+
+\sub{Scope and provenance}
+This is an adaptation of the descent and auxiliary-polynomial method in J. Agbanwa,
+\textit{Finiteness of $D(n)$-quadruples for nonsquare $n$} (26 December 2026),
+especially Sections 1, 4--6 and 8. That manuscript treats positive integers.
+The reported formal verification does not cover this extension. The complex cases, the
+exceptional family, the effectivity argument and the quantitative estimates below
+require separate scrutiny. No numerical evaluation of $H(n,M)$ is claimed.
+\newpage
+\head{The unbounded family and how to decide it}
+In (1), put $h=(xy+n/2)/a$. Expansion gives $h^2=bc+n$ and $d=b+c+2h$.
+The six roots in pair order $ab,ac,ad,bc,bd,cd$ are
+$x,y,x+y,h,b+h,c+h$. Necessarily $4\mid n$ and $a\mid3n^2$. Indeed
+$4\mid3n$ by (1), and modulo $a$ we have $x^2\equiv y^2\equiv n$ and
+$2xy\equiv-n$. Squaring the last relation gives the divisibility.
+
+\sub{A concrete counterexample to an all-member bound}
+Take $n=8$ and $a=1$. From $(x,y)=(1,2)$ iterate
+\[
+  (x',y')=((5-2w)x-4wy,\ 4wx+(5+2w)y).
+\]
+The first step gives $(5-10w,10+8w)$ and the quadruple
+\[
+ (1,\ -183-100w,\ -36+160w,\ 209-60w).
+\]
+To see why this continues, let $\omega=(1+\sqrt{-3})/2$, and write a prime on a
+field element for the involution fixing $K$ and sending $\omega$ to $1-\omega$.
+The form $x^2+xy+y^2$ is the relative norm of $v=x+y\omega$.
+The matrix multiplies $v$ by $5+2w(2\omega-1)$, a relative unit of norm one
+with absolute value $5-2\sqrt6$ in the indicated embedding. Hence $v\to0$ and
+$|v'|\to\infty$. We have $x/y\to-\omega$, so all three squares grow with distinct
+leading ratios $\omega^2,1,(1-\omega)^2$. All sufficiently late iterates work.
+The number 8 is not a square in $K$, since a real square in $K$ is a rational
+square or $-2$ times a rational square.
+
+\sub{Finite conic test}
+For each divisor $a\mid3n^2$ let $L=a^2+3n/4$. If $L=0$, the norm equation gives
+$x=y=0$, which cannot work. Otherwise choose the inverse unit $\epsilon$ of
+modulus $E=5+2\sqrt6$. Every orbit of $v$ has a representative with
+$1\le |v|<E$, $|v'|\le |L|$. Solving the two linear equations for $x,y$
+bounds both moduli by $(E+|L|)/\sqrt3$. Enumerate these finite possibilities.
+
+The matrix over $R$ has determinant one, so it is invertible modulo $a$, so the three integrality conditions
+for $b,c,h$ repeat with a computable period. If any residue in an orbit works,
+arbitrarily large powers in that residue give distinct nonzero entries by the
+same leading-ratio argument, using either direction of iteration. One can thus
+iterate until an actual witness appears. This also proves that one witness in
+(1) implies infinitely many. In view of Parts I and II, a bound on all witnesses is
+equivalent, for nonsquare $n$, to absence of the conic family.
+
+\sub{Square parameters}
+For $n=t^2\ne0$, multiply the following quadruples by $t$, for integers $k\ge2$,
+\[
+  \big(1,k^2-1,k(k+2),4k(k+1)(k^2+k-1)\big).
+\]
+Before scaling, the first three roots at parameter 1 are $k,k+1,k^2+k-1$.
+The three at the last entry are $2k^2+2k-1$, $2k^3+2k^2-2k-1$ and
+$2k^3+4k^2-1$. At zero use any four distinct nonzero squares.
+Thus square parameters also admit infinitely many quadruples.
+\newpage
+\head{Where a uniform $abc$ estimate would enter}
+For distinct nonzero $a,b,c$ put $\xi_p=n/p$ for $p=a,b,c$. Let $r_p^2=pd+n$
+and $X_p=r_p/\sqrt p$ in $L=K(\sqrt a,\sqrt b,\sqrt c)$, of degree at most 16 over
+$\Q$. Thus $X_p^2=d+\xi_p$. Include the archimedean places and the prime
+ideals dividing
+\[
+ 2nabc(a-b)(a-c)(b-c)
+\]
+in $S$. At all places outside $S$, the quantities $X_p$ are integral, and
+$(X_p-X_q)(X_p+X_q)=\xi_p-\xi_q$ is a unit. Consequently
+\[
+ U=\frac{X_a-X_b}{X_a-X_c},\qquad
+ 1-U=\frac{X_b-X_c}{X_a-X_c}
+\]
+are $S$-units. With $T=X_a-X_c$ and $\Delta_{pq}=\xi_p-\xi_q$, one recovers
+\[
+ T^2=\frac{\Delta_{ab}-U\Delta_{ac}}{U(1-U)},\qquad
+ d=\frac{T^2+2\Delta_{ac}+\Delta_{ac}^2/T^2}{4}-\xi_a.
+\]
+For a genuine quadruple all denominators are nonzero. Discard any candidate
+$U=\Delta_{ab}/\Delta_{ac}$ before division by $T^2$. The formulas follow from
+$\Delta_{ab}=2X_aUT-U^2T^2$ and $\Delta_{ac}=2X_aT-T^2$.
+
+\sub{Fixed triple}
+We use the classical effective $S$-unit equation theorem in its standard form.
+For a specified number field and finite set of places containing the infinite
+ones, the solutions $u,v\in\OO_{L,S}^{\times}$ of $u+v=1$ can be effectively
+bounded in height and enumerated. One may use the height bounds of
+Gy\H{o}ry and Yu, \textit{Bounds for the solutions of $S$-unit equations and
+decomposable form equations} (2006). This applies to each of
+the finitely many triples in Step 3. The displayed formula for $d$ eliminates
+the need to choose a sign for $T$. Test membership in $R$ and the six products.
+Taking the ceiling of the largest modulus over the surviving quadruples,
+or 1 for an empty list, gives a computable bound. Page 26 gives a version using heights alone.
+
+\sub{Varying triple}
+A uniform effective number-field $abc$ inequality of the form
+\[
+ h(U)\le c_1\big(\log|\mathrm{Disc}(L)|+\sum_{\mathfrak p\in S_{\rm fin}}\log N\mathfrak p\big)+c_2
+\]
+for these fields would give $\log D=O(1+\log C+\log|n|)$ via the same formula.
+Indeed the relative discriminants at the quadratic steps divide the ideals of
+$4a,4b,4c$ in the respective base fields, and the degree is bounded.
+The announcement by Alp\"oge and a collaborator summarized in Dujella's
+list under Problem 1.6 does not specify this uniform inequality or its constants. We do not assume it.
+Part I supplies the large-$C$ bound directly. Part II is needed even if that
+uniform inequality is available.
+\newpage
+\head{I. A uniform bound for the fourth member}
+\tagline{Proposition 1.} For $n\ne0$, $C>(3+|n|)^M$ implies $D\le C^M$,
+where $M=10^{1000}$. No nonsquareness of $n$ is used in this part.
+
+Suppose otherwise. Write $H=\log C$, $L_0=\log(3+|n|)$, $m=\log D/H$.
+Thus $m>M$, $H>ML_0$. Write $R_0=ac,S_0=bc$, and
+$s^2=ac+n$, $t^2=bc+n$, $x^2=ad+n$, $y^2=bd+n$, $\zeta^2=cd+n$.
+Throughout, choose square roots of products plus $n$ close to the products of
+preselected square roots of the entries. More precisely, for $|u|>2|n|$ use
+$\sqrt{u+n}=\sqrt u(1+n/u)^{1/2}$ with the binomial branch.
+
+The three products $ab,ac,bc$ are nonsquares in $K$. In fact $R$ is integrally
+closed since it is Euclidean by rounding the two coordinates (squared error
+at most $3/4$). If $ab=h^2$ then $h\in R$, and the two factors of $n$ given by
+$\sqrt{ab+n}\pm h$ have modulus at most $|n|$. Thus $A,B\le |n|^2$.
+The identity $(bs-ht)(bs+ht)=bn(b-a)$ then gives
+$|s|\le |n||b-a|$ and $C\le 4|n|^6+|n|$. The other two cases follow directly.
+
+\sub{Moving two variables independently}
+Use variables $P,Q$ near $R_0,S_0$. Define
+\[
+ u(P)=\frac{(\sqrt{P+n}+\sqrt P)^2}{n},\qquad
+ P=\frac n4(u+u^{-1}-2),\qquad v=u(Q).
+\]
+Let $u_0=u(R_0)$ and $v_0=u(S_0)$. Choose $i,j$ by
+$|u_0|^i\le\sqrt D<|u_0|^{i+1}$ and $|v_0|^j\le\sqrt D<|v_0|^{j+1}$.
+Both logarithms of the bases are between $H/2$ and $3H$, so
+$m/8\le i,j\le 2m$. Put
+\[
+ C_i(P)=(u^i+u^{-i})/2,\qquad D_i(P)=\frac{u^i-u^{-i}}{2\sqrt{P(P+n)}}.
+\]
+After multiplication by $n^i$ these are polynomials in $R[P]$ of degree
+at most $i$ and coefficient sum norm at most $(20(1+|n|))^i$. Expand
+$nu^{\pm1}=2P+n\pm2\sqrt{P(P+n)}$ to see this.
+
+Keep $\xi_a,\xi_b,\xi_c$ fixed. In the formal variables $P,Q,X$ adjoin
+\[
+ Z^2=X+\xi_c,\quad H_a^2=(X+\xi_a)P(P+n),\quad
+ H_b^2=(X+\xi_b)Q(Q+n).
+\]
+Set $V_a=ZC_i(P)-H_aD_i(P)$, $V_b=ZC_j(Q)-H_bD_j(Q)$.
+At $X=d$ use the branches with center values $Z=\zeta/\sqrt c$,
+$H_a=sx\sqrt c$, $H_b=ty\sqrt c$. Here $\sqrt{P(P+n)}=\sqrt P\sqrt{P+n}$
+with $\sqrt{R_0}=\sqrt a\sqrt c$. Thus $H_a/\sqrt{P(P+n)}=x/\sqrt a$
+at the center. Use the same convention for $Q$.
+\newpage
+\head{Divisibility and small Taylor coefficients}
+On $|P-R_0|\le|R_0|/2$, $|Q-S_0|\le|S_0|/2$ one has
+\[
+ V_a=A_+u^i+A_-u^{-i},\quad
+ A_\pm=(\sqrt{d+\xi_c}\mp\sqrt{d+\xi_a})/2
+\]
+and similarly $V_b=B_+v^j+B_-v^{-j}$. All four constants are nonzero.
+The ratios $u/u_0,v/v_0$ and their inverses have modulus at most 5 by
+$u=P(1+\sqrt{1+n/P})^2/n$. Also $|A_+|\le 2|n|/\sqrt D$ and
+$|A_-|\le2\sqrt D$, and similarly for $B_\pm$.
+The chosen indices therefore give $|V_a|+|V_b|\le\exp(100U)$ for
+$U=mL_0+H$. This choice balances the two summands.
+
+Put $q=10^7$, $J=\lfloor\sqrt m+m\sqrt{L_0/H}\rfloor$, $k=\lfloor J/100\rfloor$.
+Then $J\ge10^{500}$, $J/m<10^{-490}$ and $U/(JH)<10^{-490}$. Seek
+\[
+ \mathcal P=\sum_{p+l\le q,\ p+l\ {\rm even}} P_{pl}(P,Q)Y_1^pY_2^l,
+ \qquad \deg_P P_{pl},\deg_Q P_{pl}\le k.
+\]
+Substitute $Y_1=V_a,Y_2=V_b$ and reduce the three squares. The four
+coefficients of $1,ZH_a,ZH_b,H_aH_b$ are in $K[P,Q,X]$, of $X$-degree
+at most $q/2$. Impose that all four lie in $(P,Q)^J$ by setting the low
+coefficients equal to zero. This uses at most
+$2(q/2+1)J(J+1)$ equations over $K$ for $(q/2+1)^2(k+1)^2$ unknowns.
+Separate real and $w$ parts and use ordinary integer unknowns. There are
+at least $(q/2+1)(k+1)^2/(4J(J+1))>124$ unknowns per equation.
+
+\sub{Sizes and cancellation of a common factor}
+The multiplier $D_0=n^{q(i+j)}(abc)^q$ clears all denominators and
+$\log|D_0|\le10^9 U$. The integer matrix entries are at most $\exp(10^{11}U)$.
+Indeed each of at most $q$ factors contributes the preceding binomial norm
+and each reduced pair costs at most $4(1+|n|)^2$ before clearing, in addition
+to the denominators. For $s_0$ unknowns and entry bound $B_0$, the box
+$[0,\lceil(4s_0 B_0)^2\rceil]^{s_0}$ contains two integer points with equal image,
+by counting images coordinatewise. We get a nonzero polynomial with log
+coefficient sum at most $10^{13}U$.
+
+Divide the $P_{pl}$ by their common primitive polynomial factor over $K$, using
+Gauss's lemma over $R$. This loses at most $2k$ orders at $(0,0)$ and leaves
+integral coefficients of log norm at most $10^{14}U$. The factor bound used
+here is given on the following page.
+\newpage
+\head{From high order to a determinant}
+For a polynomial $F$ let $\|F\|$ denote the sum of absolute coefficients and
+$\mathfrak M(F)$ its Mahler measure, the exponential of the torus average
+of $\log|F|$. The one-variable formula
+\[
+  \mathfrak M(F)=|\operatorname{lc}(F)|\prod_\alpha\max(1,|\alpha|)
+\]
+gives the coefficient bound $\binom{\deg F}j\mathfrak M(F)$. Applying it in
+one variable, averaging logarithms in the other, then applying it again gives
+$\|F\|\le 2^{\deg_P F+\deg_Q F}\mathfrak M(F)$.
+The measure is multiplicative, at most $\|F\|$ and at least one for nonzero
+$R$-polynomials by successive leading coefficients. This proves the factor bound.
+
+Let $F=\mathcal P(P,Q,V_a,V_b)$ at $X=d$, after removing the factor.
+The disc bounds and Cauchy's estimate give every Taylor coefficient $L_h$
+of total order $h$ at the center modulus at most
+$\exp(4kH+10^{16}U)$, since both radii exceed one and $|P|,|Q|\le 2C^2$
+(the factors $2^{2k}$ are absorbed in the error). For $h\le J-2k$,
+\[
+ D_0 D_1^h L_h\in c^{J-2k-h}R,\qquad
+ D_1=4R_0(R_0+n)S_0(S_0+n).
+\]
+Indeed translating a polynomial in $(P,Q)^{J-2k}$ to multiples of $c$ loses
+at most one power per derivative. The basis values are $1,\zeta sx,\zeta ty,cstxy$.
+Taylor expansion of $H_a/H_a(R_0)$ uses $(1+T/R_0)^{1/2}$
+and $(1+T/(R_0+n))^{1/2}$, and similarly for $H_b$.
+The order-$r$ binomial coefficients have denominators dividing $4^r$.
+This proves the assertion term by term. Since $|D_1|\le C^9$ and a nonzero
+element of $R$ has modulus at least one, all coefficients with $h\le J/100$
+are zero. Indeed $4k+10h\le0.14J$ while $J-2k\ge0.98J$ and
+$10^{17}U<10^{-470}JH$. The order is preserved in coordinates $u,v$ by local invertibility.
+
+\sub{Separated Laurent supports}
+Expand in $u^{i\ell}v^{jh}$ for $|\ell|+|h|\le q$. After removing a nonzero
+scalar $A_{\sgn\ell}^{|\ell|}B_{\sgn h}^{|h|}$ from each coefficient (omit zero
+exponents), the remaining polynomial $G_{\ell h}(P,Q)$ uses only
+$A_+A_-=(\xi_c-\xi_a)/4$ and $B_+B_-=(\xi_c-\xi_b)/4$.
+For nonnegative indices of even total degree the change from $P_{pl}$ to
+$G_{\ell h}$ is triangular with diagonal one, since $p\ge\ell$, $l\ge h$.
+There is no common nonconstant factor.
+
+Substitute the inverse formulas for $P,Q$, multiply by $u^kv^k$ and clear
+denominators with $4^{2k}(4abc)^q$. We now have a constant linear combination
+of at most $N<10^{15}$ nonzero columns
+$g_{\ell h}=u^{i\ell}v^{jh} L_{\ell h}(u,v)$, with $L_{\ell h}\in R[u,v]$,
+bidegrees at most $(2k,2k)$ and log norms at most $10^{16}U$.
+The translates of $[0,2k]^2$ are disjoint, giving independence over $\C$.
+The combination has order at least $J/100$ at $(u_0,v_0)$.
+\newpage
+\head{A bounded-degree curve through the center}
+Use mixed logarithmic derivatives $u\partial_u,v\partial_v$ of total order
+at most $N-1$, where $N$ now denotes the number of columns. Some $N$ rows
+have nonzero determinant. Indeed if the row span stops increasing before full
+rank, it is stable under both derivations. Normalize a basis to have an identity
+block in the pivot columns. Its derivatives lie in the same span and vanish at
+the pivots, hence are zero rows. The resulting constant row basis would imply
+a nontrivial constant relation among the original columns.
+
+Factor the Laurent monomial out of each column to get a nonzero polynomial
+$W\in R[u,v]$. Its degree is at most $10^{16}J$, its log norm at most
+$10^{35}U$. Each differentiation of a column after factoring costs at most
+$1+2k+2qm$ in norm and does not increase degree. Use the product of column
+bounds times $N!$. Replacing a column before factoring by the high-order
+combination changes the determinant by a nonzero scalar, so
+$\ord_{(u_0,v_0)}W\ge J/100-N\ge J/200$.
+
+\sub{Multiplicity}
+Factor $W$ over $K$ with primitive factors in $R[u,v]$. The sum of log norms
+with multiplicity is $\le10^{36}U$ by the measure estimate. Use weights
+$\deg F+10^{250}\log\|F\|/H$ for these factors. Their sum is at most
+$10^{17}J$. By averaging, a factor $F$ of positive order $r$ satisfies
+\[
+ \deg F\le 10^{21}r,\qquad \log\|F\|\le 10^{-229}rH .
+\]
+If $r\ge2$, then $F(u_0,v)$ is not identically zero, since otherwise the
+minimal polynomial of $u_0$ divides $F$, forcing order one. Put
+$f=\deg_v F\ge r$. The resultant $\Res_v(F,F_v)$ is nonzero and has order
+at least $r(r-1)$ at $u_0$. To see this translate the point to the origin and use
+the Sylvester rows $v^jF$ and $v^jF_v$. Their entries in column $v^l$ have
+orders at least $r+j-l$ and $r-1+j-l$. In the first $2r-1$ columns the smallest
+possible sum of row weights uses $r-1$ once and $r,\ldots,2r-2$ twice.
+Subtracting the column indices gives $r(r-1)$.
+
+The log norm of this resultant is bounded above by
+$(2f-1)\log\|F\|+f\log f < 10^{-190}r^2 H$.
+The product of the row sums bounds the Sylvester determinant, and
+$\log r\le r$. But the univariate measure bound gives a lower bound
+$r(r-1)\log|u_0|\ge r(r-1)H/2$, a contradiction. Thus $r=1$.
+
+The usual root bound now excludes univariate $F$. Its leading coefficient
+in $v$ and its resultant with $F_v$ are nonzero at $u_0$ by the same norm
+bounds with $r=1$. Hence there is a smooth graph $v=v(u)$ through the point.
+Let $\Gamma$ be its irreducible complex component. Both coordinates are
+nonconstant, since a coordinate line through this algebraic point would force
+a univariate factor over $K$.
+\newpage
+\head{Independence on the curve}
+Write $f_0=\deg F\le10^{21}$. The functions $u,v$ on $\Gamma$ are
+multiplicatively independent modulo constants. Otherwise a primitive relation
+$u^pv^l=\kappa$ holds with $p,l\ne0$. Its Laurent binomial is irreducible
+by completing the exponent vector to a unimodular basis. It divides $F$,
+so $|p|,|l|\le f_0$ by additivity of widths. Choose an integer $j_0$ between
+1 and $f_0+1$ with $F(j_0,v)\ne0$. A root $v_*$ of $v^l=\kappa j_0^{-p}$
+is a root of that polynomial. The ordinary root bound for it and its reciprocal,
+after removing zero roots, bounds the log modulus of each conjugate over $K$
+of $v_*$ in absolute value by
+$2+\log\|F\|+f_0\log(f_0+1)$. Thus each $K$-conjugate of
+$\kappa=j_0^p v_*^l$ has log modulus less than $H/4$.
+But $\kappa=u_0^pv_0^l$, and $ac,bc,ab$ are nonsquares in $K$.
+Conjugation in $K(\sqrt{ac},\sqrt{bc})$ independently inverts the two bases.
+One conjugate has log modulus at least $H/2$, which is impossible.
+
+Some $L_{\ell h}$ is nonzero on $\Gamma$. Otherwise the $G_{\ell h}$ would
+all vanish under the inverse formulas for $P,Q$, contradicting their gcd.
+A B\'ezout identity in $K(P)[Q]$ specializes in the function field since $P$
+is nonconstant. Retain the nonzero restrictions. On the smooth projective
+model of $\Gamma$ the two coordinates have pole divisors of degrees at most
+$f_0$ by intersection with generic lines. Two points have linearly independent
+rows of orders of $u,v$, since dependence of the divisors would make a nontrivial
+monomial constant. Entries of the inverse order matrix have modulus at most
+$f_0$. A ratio of nonvanishing restrictions of polynomials of degree $b_0$ has
+each order bounded by $4f_0 b_0$, by counting poles and zeros.
+
+\sub{Wronskians with polynomial coefficients}
+For a column $u^\alpha v^\beta L$ set $B_0=uvF_v$,
+$\partial=uv(F_v\partial_u-F_u\partial_v)$, $Q_0=\alpha vF_v-\beta uF_u$.
+Along the graph, $d/du=\partial/B_0$ and the derivative of order $r$ is
+$u^\alpha v^\beta P_r/B_0^{2r}$, where
+\[
+ P_0=L,\qquad P_{r+1}=B_0\partial P_r+(B_0Q_0-2r\partial B_0)P_r.
+\]
+For $r\le N$ the degrees increase by at most $2f_0+2$ per step. The norm
+factor at each step is at most
+$100(f_0+2)^2(1+\deg P_r+2qm+N(f_0+2))\|F\|^2$ by the product rule.
+Consequently any determinant of up to $N$ such polynomial columns and rows
+has degree $\le10^{16}J$ and log norm $\le10^{40}U$ when nonzero.
+Here $J\ge10^{500}$, $N<10^{15}$, $\log m\le m$ and $\log\|F\|<U$.
+\newpage
+\head{The final order comparison}
+The retained functions are independent over $\C$ on $\Gamma$. If a minimal
+relation among $s_0\ge2$ of them existed, the Wronskians obtained by omitting
+one column and using derivative orders $0,\ldots,s_0-2$ would be nonzero
+and proportional by constants. Indeed independent analytic germs have nonzero
+Wronskian by replacing them with a basis of distinct orders and using the
+Vandermonde determinant. The signed minors span the one-dimensional kernel
+of the matrix over the function field and the relation gives a constant kernel
+vector.
+
+Cancel the common derivative denominators in two such minors. Their ratio
+would express $u^{i(\ell-\ell')}v^{j(h-h')}$ for different pairs as a constant
+times a ratio of polynomials of degree at most $10^{16}J$. The two independent
+order rows just found imply
+\[
+ |i(\ell-\ell')|+|j(h-h')|\le16f_0^2\,10^{16}J <m/8,
+\]
+contradicting $i,j\ge m/8$.
+
+Let $t_0$ be the number of retained columns. Their full Wronskian of orders
+$0,\ldots,t_0-1$ is nonzero. Its order at $u_0$ is at least $J/100-t_0$,
+by replacing one column by the high-order combination and using that all
+discarded columns vanish identically on the graph. The original polynomial
+determinant $W_1=\det(P_{r,\nu})$ has the same order there since
+$u_0 v_0F_v(u_0,v_0)\ne0$. In particular $W_1$ is nonzero on the graph.
+
+The resultant $T_1=\Res_v(F,W_1)$ is nonzero. Otherwise $F$, irreducible
+over $K(u)$ up to a scalar, would divide $W_1$ and the restriction would
+vanish. A polynomial B\'ezout identity for the resultant, evaluated on the graph,
+gives order at least $J/100-t_0$ at $u_0$. The Sylvester bound and the
+univariate measure lower bound give the incompatible inequalities
+\[
+ \begin{split}
+ \log\|T_1\|&\le 10^{16}J\log\|F\|+f_0\log\|W_1\|<10^{-150}JH,\\
+ \log\|T_1\|&\ge (J/100-t_0)H/2.
+ \end{split}
+\]
+This proves Proposition 1.\sq
+
+\note{\textbf{Why the index matters.} The coefficient of $u^i$ in $V_a$ has
+size $O(|n|/\sqrt D)$, while that of $u^{-i}$ has size $O(\sqrt D)$.
+Choosing $|u_0|^i$ near $\sqrt D$ keeps both contributions small uniformly.
+Choosing it near $D$ instead would leave an uncontrolled factor $\sqrt D$.
+The square-root choice agrees with Agbanwa's Section 8, page 19.}
+\newpage
+\head{II. Making a fixed-exponent descent effective}
+\tagline{Proposition 2.} Given nonsquare $n\in R$ and an integer $M\ge1$, the
+following algorithm terminates and bounds $C$ for quadruples with $D\le C^M$
+outside (1). The integer $M$ is now arbitrary.
+
+\sub{The algorithm}
+The ten complex variables are the entries and one square root for each pair.
+Impose the six equations, nonzero distinct entries, modulus ordering, entries
+of modulus at least one, $D\le C^M$ and exclusion of (1). For the latter, for
+each choice of distinguished entry and permutation of the others exclude the
+equalities in (1) with either sign of the two relevant pair roots. The condition
+on $h$ follows automatically for actual ring points, since $h^2=bc+n$ and
+$R$ is integrally closed.
+
+At level $j=1,2,\ldots$ impose $C>j$. Use all polynomials $P$ in the ten
+variables over $R$ of degree at most $j$ and coefficient coordinates bounded by
+$j$ in absolute value. Impose
+\[
+  |P|>j\quad\text{or}\quad P\in\{v\in R: |v|\le j\}.
+\]
+For each pair of these polynomials additionally require
+$P^2=nQ^2\Rightarrow Q=0$. Every ring solution under consideration with $C>j$ passes,
+since $n$ is not a square even in $K$. These are finite semialgebraic tests
+over the rationals using the basis $1,w$ as on page 27. Decide
+feasibility by quantifier elimination for real closed fields. Stop at the first
+infeasible level and output $H(n,M)=j$.
+
+\sub{Why sequence arguments here give a terminating algorithm}
+If every level passes, choose one complex point at each level. Along a diagonal
+subsequence, each fixed $R$-polynomial in the ten coordinates is either constant
+in $R$ or tends to infinity in modulus. Indeed every bounded subsequence
+eventually takes values in a fixed finite set. Select a constant subsequence if
+one exists. Otherwise the modulus tends to infinity. Diagonalize over the
+countable family and identify sequences equal eventually. Every nonzero
+polynomial sequence is eventually nonzero. Thus these sequences form a
+domain $\I$. Its fraction field excludes $\sqrt n$ since every fixed polynomial
+pair is eventually included in the second tests.
+Put $\LL=K\I$, meaning the localization by nonzero constants in $R$.
+Each element of $\LL$ has a fixed denominator. If bounded it is constant
+in $K$, and if $o(1)$ it is zero. Congruences modulo $v$ here mean membership
+of the difference in $v\LL$.
+
+We may repeatedly take subsequences and change signs of roots, passing to
+fixed sign choices relative to the original coordinates. All resulting
+polynomial identities and discreteness statements remain valid. The estimates
+below are ordinary complex estimates on this sequence, with $n,M$ fixed.
+The aim is to contradict $C\to\infty$ without assuming the points are actual
+ring points. This last distinction is essential for effectiveness.
+\newpage
+\head{A cubic gap with one exceptional family}
+Choose compatible roots, using products of fixed square roots at large products.
+Write $s_p^2=pc+n$, $x_p^2=pd+n$ for $p=a,b$, and $\zeta^2=cd+n$.
+Set $v=\sqrt D/\sqrt C$ and $X_p=s_px_p-p\zeta$. Then
+\[
+ 2\zeta X_p=n(c+d-p)+(n^2-X_p^2)/p,
+ \qquad |X_p|=O(v).
+\]
+The estimate follows by rationalization with $s_px_p+p\zeta\sim2p\sqrt c\sqrt d$.
+If $X_a=X_b=X$, subtraction gives $X^2=n(ab+n)$. Since $ab+n$ is a
+square in $\I$, we would have $ab=-n$ and $X=0$, so $c+d=a+b$.
+But then $(ac+n)/(bd+n)=-a/b=a^2/n$ is a nonzero square, again impossible.
+Therefore $|X_a-X_b|\gg1$. Subtraction yields
+\[
+ Cv\ll B+v^2/A.
+ \tag{2}
+\]
+If $v$ is unbounded, take it tending to infinity. Absorbing $B$ gives
+$D\gg A^2 C^3$. The same conclusion holds if $B=o(C)$.
+The argument also works for an ordered quadruple with entries and roots in
+$\LL$ when their nonzero moduli are bounded below. Only discreteness,
+nonsquareness in the fraction field, and fixed denominators were used.
+
+\sub{The bounded-ratio case}
+If $v$ stays bounded, (2) forces $B\asymp C\asymp D$. For $h^2=bc+n$,
+$y^2=bd+n$ and the chosen $\zeta$, take signs with $hy\zeta\sim bcd$.
+Then
+\[
+ E_\pm=n(b+c+d)+2bcd\pm2hy\zeta,\qquad
+ E_+E_-=n^2((d-b-c)^2-4bc-4n).
+\]
+Since $|E_+|\asymp C^3$, we get $E_-=O(1/C)$, hence $E_-=0$.
+Choose $h$ anew to have $d=b+c+2h$.
+Choose $x^2=ab+n$, $y_1^2=ac+n$ with $xy_1\sim ah$. Then
+\[
+ (xy_1)^2-a^2h^2=n\{a(b+c-a)+n\}
+\]
+gives $xy_1-ah=O(1)$. Thus $(x+y_1)^2-(ad+n)=O(1)$. Since a root of
+$ad+n$ grows, one of the two linear factors tends to zero, after choice of sign.
+Discreteness forces equality. Now $ah=xy_1+n/2$ and $h^2=bc+n$ give (1)
+exactly, which was excluded. Hence in the rest of the proof
+\[
+ \boxed{D\gg A^2 C^3.}\tag{3}
+\]
+\newpage
+\head{The second member cannot grow too slowly}
+We show that $B=C^{o(1)}$ is impossible. In estimates of this type, call an
+element of $\LL$ small if its modulus is $\le C^{o(1)}$. Such elements form
+a ring, and their fractions form a field $\F$. More precisely one may first
+pass to a diagonal subsequence making every nonzero polynomial's logarithmic
+growth rate relative to $C$ converge in $[0,\infty]$. Nonzero elements of
+$\F$ have modulus $C^{o(1)}$ in both directions. The element $c$ is transcendental
+over $\F$ by dominance of the highest power in any proposed relation.
+
+Put
+\[
+ L=n(b-a),\quad \lambda=L/(4ab),\quad h=(a+b)/(b-a),
+\]
+\[
+ u=\frac{\sqrt b\,s_a+\sqrt a\,s_b}{\sqrt L},\qquad
+ v=\frac{\sqrt b\,x_a+\sqrt a\,x_b}{\sqrt L}.
+\]
+The inverses use minus instead of plus. Consequently
+\[
+ c=\lambda(u^2+u^{-2}-2h),\qquad d=\lambda(v^2+v^{-2}-2h).
+\]
+Here $a,b,h,\lambda\in\F$ and $h^2\ne1$. After passage to a subsequence
+$D=C^{p+o(1)}$ with $3\le p\le M$ by (3). Thus $|u|=C^{1/2+o(1)}$ and
+$|v|=C^{p/2+o(1)}$. In particular $u$ is transcendental over $\F$.
+For any fixed integers $r,s$ with $r+s$ even,
+$u^rv^s+u^{-r}v^{-s}$ is in $\LL$ after multiplication by a nonzero small
+element. Indeed expand using the two sign formulas. Odd total occurrences
+of $\sqrt a$ cancel, leaving also even occurrences of $\sqrt b$, with only a
+fixed power of $L$ in the denominator. This argument uses no independence
+of the radicals. Consequently a combination of such traces over $\F$ and
+elements of $\LL$ that is $O(C^{-\epsilon})$ for fixed $\epsilon>0$ must vanish.
+Clear the finitely many small denominators first. Their product has size
+$C^{o(1)}$, so the resulting element of $\LL$ still tends to zero.
+
+\sub{Forcing an integer exponent}
+Let $f(T)=\sqrt{1-2hT+T^2}=\sum f_iT^i$ at zero. Then
+$f_0=1$, $f_1=-h$, $f_2=(1-h^2)/2\ne0$ and
+$i f_i=(2i-3)h f_{i-1}-(i-3)f_{i-2}$ for $i\ge2$ by differentiation.
+In particular no two consecutive coefficients from $f_2$ onward vanish.
+Choose the sign of $\zeta$ so that
+\[
+ \zeta/\lambda=uv f(u^{-2}) f(v^{-2})+O(C^{-(p+1)/2+o(1)}).
+\]
+This follows from $\zeta^2=cd+n$ by rationalization. At fixed truncation order
+$r$ the Taylor remainder at $T=u^{-2}$ is $O(C^{-r-1+o(1)})$ after degree $r$,
+and similarly for $v$. This follows by binomial expansion since $h\in\F$.
+\newpage
+\head{Excluding a Laurent polynomial identity}
+If $2k-1<p<2k+1$ for $k\ge2$, subtract
+$\sum_{i=0}^k f_i(vu^{1-2i}+v^{-1}u^{2i-1})$ from $\zeta/\lambda$.
+The two leading terms of the difference are
+\[
+ f_{k+1}vu^{-2k-1}-f_kv^{-1}u^{2k-1}.
+\]
+The error is at most $C^{-1+o(1)}$ times the larger of the two monomial
+moduli before coefficients. This includes the $O(C^{o(1)}|u/v|)$ from the
+second Taylor series since $k\ge2$. Both monomials are power-small, so the
+difference is zero by the trace argument. Their exponents differ by less
+than one. Since not both coefficients vanish, only $p=2k$ is possible.
+Thus $p=j$ is an integer at least 3, including the endpoints.
+
+Let $\gamma=v/u^j$. The trace $\gamma^2+\gamma^{-2}$ belongs to $\F$ by its
+size, so $\gamma$ is algebraic over $\F$. The expression
+\[
+ S(U)=\sum_{j+1-2i>0,\ i\ge0}f_i
+   (\gamma U^{j+1-2i}+\gamma^{-1}U^{-j-1+2i})
+\]
+gives $\theta=\zeta/\lambda-S(u)\in\F$ by the trace argument and Taylor
+expansion. These identities can be read in a field by taking a further diagonal
+subsequence for the zero sets of the countably many polynomials in the
+adjoined radicals. Transcendence of $u$ now gives the identity
+\[
+ (S(U)+\theta)^2=(U^2+U^{-2}-2h)
+  (\gamma^2U^{2j}+\gamma^{-2}U^{-2j}-2h)+n/\lambda^2 .
+\]
+When $j$ is even, parity forces $\theta=0$. Thus $Q(W)=U^{j+1}(S(U)+\theta)$,
+$W=U^2$, is a polynomial with leading coefficient $\gamma$ and constant
+$\gamma^{-1}$. Its square is
+\[
+ (W^2-2hW+1)(\gamma^2W^{2j}-2hW^j+\gamma^{-2})+
+ (n/\lambda^2)W^{j+1}.
+\]
+At either end the first $j$ coefficients come from the binomial series $f$.
+Thus $\gamma f_{j+1-r}=\gamma^{-1} f_r$ for $2\le r\le j-1$.
+For $j\ge5$ insert $r=2,3,4$ into the recurrence at $j-1$. This gives
+\[
+ 0=(j-1)f_2-(2j-5)hf_3+(j-4)f_4=3j(1-h^2)^2/8,
+\]
+impossible. For $j=4$ the two relations and $f_3=hf_2$ give $h^2=1$.
+For $j=3$ we obtain $\gamma^2=1$. The degree-three coefficient of $Q$
+from its leading end is $-\gamma h$. Comparing the degree-three coefficient
+of $Q^2$ from zero gives $f_3=0$, hence $h=0$. The middle coefficient
+then gives $n/\lambda^2=9/4$, contradicting nonsquareness in the fraction
+field. We conclude that $B\to\infty$ and may take $B\ge C^\eta$ for a fixed
+$\eta>0$.
+\newpage
+\head{A regular first triple cannot persist}
+Suppose $c=a+b+2r$ with $r^2=ab+n$. Choose $v^2=b$, $l^2=c$ so that
+$H=b+r\sim vl$ since $H^2=bc+n$. Put
+\[
+ t=l-v,\quad q=l+v,\quad E=H-vl,\quad J=H+vl.
+\]
+Then $EJ=n$, $t^2=a+2E$, $tq=c-b$ and $C\asymp B$ by regularity.
+Choose $u^2=a$ with $t\sim u$ and signs $x\sim u\sqrt d$, $y\sim v\sqrt d$,
+$\zeta\sim l\sqrt d$ for the three roots at $d$.
+Write $\kappa=u/v$, $K_0=\kappa^2/(1+\kappa)$.
+We have $|\kappa|\le1$, $|1+\kappa|\ge1-o(1)$, $|q|\asymp\sqrt B$.
+With $R_*=\sqrt{D/A}$ use (3) and $D\le C^M$ to take a fixed $m\ge2$
+such that
+\[
+ B^{m-3/4}\le R_*\le B^{m+1/4}.
+\]
+The intervals cover the range since $R_*\gg B^{3/2}$.
+
+\sub{Two simultaneous small forms}
+Let $C_j=\binom{2j}{j}$, $e_j=(-1)^j C_j/2^j$ and define
+\[
+ L_j=-a^j u+t\sum_{i=0}^j e_i a^{j-i}E^i,\qquad
+ G_m=(c-b)L_{m-1}+e_m q E^m.
+\]
+Reduce using the formal relations $u^2=a,v^2=b,l^2=c$. Each is a linear form
+$F=\alpha u+\beta v+\gamma l$ with coefficients in $\LL$. Use its formal
+coefficients even when numerical radicals are dependent. Write
+$F^*=\alpha x+\beta y+\gamma\zeta$. Then
+\[
+ aG_m-(c-b)L_m=-2e_m q E^{m+1},
+ \qquad
+ \Delta(F):=F^*-(\zeta/l)F
+ =n\left(\frac{\alpha(c-a)}{cx+ul\zeta}+
+           \frac{\beta(c-b)}{cy+vl\zeta}\right).
+\]
+The first identity is coefficientwise by $tq=c-b$ and $t^2=a+2E$.
+The second follows by rationalization. The $v$ coefficients of $tE^j,qE^j$
+are $(tE^j-qJ^j)/(2v),(qE^j-tJ^j)/(2v)$ by negating $v$.
+Consequently the $u,v$ coefficient sizes are $A^m,O(B^m)$ for $L_m$
+and $O(\sqrt{AB}A^{m-1}),O(|\kappa|B^m)$ for $G_m$.
+Since $|c-b|=O(\sqrt{AB})$, both errors are $O(B^{m-1}/R_*)$.
+
+Expand $u=t(1+2E/a)^{-1/2}$ through the first omitted term. For fixed $j$,
+\[
+ L_j\sim-e_{j+1}tE^{j+1}/a
+ \sim\frac{(-1)^j B_j n^{j+1}}{2\cdot4^j u(vl)^{j+1}},
+ \qquad B_j=\binom{2j+1}{j}.
+\]
+\newpage
+\head{The complex phases in the regular case}
+The coefficient identity gives $G_m=O(\sqrt B/(A B^{m+1}))$.
+The two starred forms therefore have total modulus
+\[
+ O\left(\frac{R_*}{|\kappa|B^{m+1}}+\frac{B^{m-1}}{R_*}\right)=o(1)
+\]
+since $|\kappa|\ge B^{-1/2}$. Both vanish by discreteness. For $Q=qE^{m+1}$ we obtain
+$-2e_mQ^*=aG_m^*-(c-b)L_m^*=0$ coefficientwise. Its $u$ coefficient
+is zero and its $v$ coefficient
+is asymptotic to $-t(2vl)^{m+1}/(2v)$. Substituting into
+$0=(\zeta/l)Q+\Delta(Q)$ gives
+\[
+ \frac{n^m d}{4^m a(vl)^{2m}}=1+o(1).\tag{4}
+\]
+Indeed the two terms are asymptotic to
+$\sqrt d\,q(n/(2vl))^{m+1}$ and $-nt^2q(2vl)^{m+1}/(4v^2c\sqrt d)$,
+respectively.
+
+\sub{A second evaluation}
+For $1\le j\le m$ we have
+\[
+ \Delta(L_j)=\frac{(-1)^{j+1}nu(vl)^{j-1}}{2\sqrt d}(T_j+o(1)),
+\]
+\[
+ T_1=3,\quad T_j=-K_0T_{j-1}+(2+K_0/2)C_j\quad(j\ge2).
+\]
+For $j=1$ the form is $-au+(2b+3r)v+(a-2b-r)l$.
+The normalized main term is
+\[
+ -\frac{c-a}{c}+\frac{(2b+3r)(c-b)}{cuv}
+ =\frac{-(1+2\kappa)+(2+3\kappa)(2+\kappa)}{(1+\kappa)^2}+o(1)=3+o(1).
+\]
+Here $r=vt+E$, which also controls the case $\kappa\to0$.
+In $L_j=aL_{j-1}+e_jtE^j$, the first term contributes
+$-K_0T_{j-1}+o(1)$. The second contributes $C_j q^2/(2vl)+o(1)$
+by the coefficient formula. These estimates are uniform for the indicated
+phases. Now $L_m^*=0$ yields the left side of (4) equal to $T_m/B_m+o(1)$.
+
+Write $P_j=C_j/(j+1)$, $D_j=2C_j-T_j$. Then $D_2=0$ and
+$D_j=K_0(P_{j-1}-D_{j-1})$. As $|K_0|\le1+o(1)$, for fixed $m\ge2$
+we have
+\[
+ |D_m|\le\sum_{i=2}^{m-1}P_i+o(1)\le(2/3)P_m+o(1),
+\]
+using $P_{i+1}/P_i\ge5/2$ for $i\ge2$. Hence
+$|T_m-B_m|=|P_m-D_m|\ge P_m/3-o(1)$. This contradicts (4)
+without a real-order assumption on the entries.
+\newpage
+\head{Reduction of the two Pell systems}
+We now have $B\to\infty$ and a nonregular first triple. Take compatible roots
+$r^2=ab+n$, $s^2=ac+n$, $t^2=bc+n$, and let
+\[
+ E_\pm=a+b+c+2(abc\pm rst)/n,\qquad E=E_- .
+\]
+Then $E_+E=(c-a-b)^2-4(ab+n)$, $|E_+|\asymp ABC$,
+$0<|E|\ll C/(AB)$. Thus $C\gg AB$, and if $B=o(C)$ we have
+$|E|\asymp C/(AB)$. In particular $B=o(C)$ if $A\to\infty$.
+
+For $p=a,b$ use $s_p^2=pc+n$, $x_p^2=pd+n$ as above. Define
+\[
+ T_p=\frac1{\sqrt n}\begin{pmatrix}s_p&p\\c&s_p\end{pmatrix},\qquad
+ \binom{U_j}{W_j}=T_p^{-j}\binom{x_p}{\zeta},\qquad
+ e_j=\frac{W_j^2-n}{c}=\frac{U_j^2-n}{p}.
+\]
+The matrix preserves $cU^2-pW^2$. For fixed $j$, $U_j,W_j$ belong to $\LL$
+for even $j$ and $\sqrt n\LL$ for odd $j$. Also $e_j\in\LL$ by $e_0=d$ and
+\[
+ e_{j+1}=p+c+e_j+2(pce_j-s_p U_jW_j)/n.
+\]
+With $\rho=(s_p+\sqrt p\sqrt c)/\sqrt n$,
+$A_\pm=(\zeta\pm(\sqrt c/\sqrt p)x_p)/2$,
+we have $W_j=A_+\rho^{-j}+A_-\rho^j$ and
+$A_+A_-=n(1-c/p)/4$. Thus $|A_+|\asymp\sqrt{CD}$ and
+$|\rho|\asymp\sqrt{|p|C}$. At any index the inverse formula is
+\[
+ \zeta=\tfrac12(W_j+(\sqrt c/\sqrt p)U_j)\rho^j+
+        \tfrac12(W_j-(\sqrt c/\sqrt p)U_j)\rho^{-j}.\tag{5}
+\]
+Choose the smallest even $j\ge0$ with $X=|A_+\rho^{-j}|\le C$.
+It is positive by (3), and bounded since $D\le C^M$. Then $X\gg1/|p|$
+and $Y=|A_-\rho^j|\ll C$ since $XY\ll C/|p|$.
+When $|p|\to\infty$, either $X,Y=o(C)$ or one is comparable to $C$
+on a subsequence. In the latter case shift $j$ by $+1$ for large $X$, $-1$
+for large $Y$. The new $W$ is $O(\sqrt{C/|p|})$, so its $e$ is $O(1/|p|)$
+and vanishes. We thus have an even index with $W=o(C)$ or an odd index
+with $e=0$. For fixed $a$ retain the original even reduction with $W=O(C)$.
+All indices can be made constant.
+\newpage
+\head{Congruences and a common reduced member}
+For an even index $2|k|$, write $w_0^2=ce+n$, $u_p^2=pe+n$.
+Relative signs can be encoded in the nonzero signed integer $k$ since changing
+the sign of $U$ is equivalent in the lower coordinate to reversing the index.
+For an odd index $2j+1$ with $e=0$, the coordinates are $\pm\sqrt n$.
+The two formulas modulo $c^2$ in $\LL$ are
+\[
+ \begin{aligned}
+ \pm\zeta&\equiv w_0+(2c/n)(k^2p w_0+k s_p u_p), &&\text{even},\\
+ \pm\zeta&\equiv s_p+(2c/n)j(j+1)p s_p+\sigma(2j+1)c, &&\text{odd},
+ \end{aligned}\tag{6}
+\]
+where $\sigma=\pm1$. Expand the matrix binomially using that the off-diagonal
+matrix squares to $pc$ times the identity. In the even diagonal coefficient
+the linear term in $pc/n$ is $|k|+\binom{2|k|}{2}=2k^2$ and in the odd case
+it is $j+\binom{2j+1}{2}=2j(j+1)$. The signs in (5) are taken consistently.
+
+If both reductions are even and $W=o(C)$ for each, their coordinates agree
+up to sign by (6) modulo $c$. They give the same $e\in\LL$ with $e=o(C)$,
+$e\ne0$ by nonsquareness. It cannot equal an unbounded $p$, since
+$u_p^2=p^2+n$ would contradict discreteness by differencing squares.
+
+\sub{A common seed distinct from both entries}
+Assume $e\ne a,b$. Then $a,b,e,c$ form a quadruple over $\LL$.
+Its second smallest modulus is $o(C)$ since $e=o(C)$ and either $B=o(C)$
+or $a$ is fixed. For clarity, if $B\asymp C$ its third modulus is $B$ and
+(2) applied to this new quadruple forces $C\gg B^3$, impossible.
+If $B=o(C)$, the largest modulus $C$ dominates the other three, so the
+same gap gives $C\gg\max(B,|e|)^3$.
+
+Choose $u_p$ in (6) so that $F(p)=s_p u_p/w_0\sim p$ whenever $|pe|\to\infty$.
+The overall signs in (6) agree after matching $w_0$, since opposite signs
+would give $2w_0\in c\LL$ with $0<|w_0|=o(C)$. Subtraction gives
+\[
+ (k^2a-l^2b)+kF(a)-lF(b)=Jc/w_0,\qquad J\in\LL.\tag{7}
+\]
+We have $J=O(B\sqrt{|e|/C})=O(1)$, so $J\in K$ is fixed. If $|e|\to\infty$,
+then $F(p)=p+n/(2e)+o(1/|e|)$ by expanding
+$F(p)^2=p^2(1+n/(pc))(1+n/(pe))/(1+n/(ce))$.
+Multiplication by $e$ and discreteness give
+\[
+ Jw_0=k(k+1)ae-l(l+1)be+(k-l)n/2 .
+\]
+Squaring modulo $e$ gives $J^2n=(k-l)^2n^2/4$ exactly, since $|e|\to\infty$.
+Thus $J=0$ and $k=l$.
+\newpage
+\head{Completion of the common and mixed reductions}
+If $e$ is fixed, $J=0$ by the cubic gap for $a,b,e,c$, and for unbounded $p$
+\[
+ F(p)=p+n/(2e)-n^2/(8pe^2)+O(1/|p|^2+|p|/C).
+\]
+If $a$ is fixed as well, choose the sign so
+$F(a)=\sqrt{a(ae+n)/e}+O(1/C)$, allowing a zero root.
+The coefficient of $b$ in (7) forces $l=-1$, and after the constants agree
+the nonzero term of order $1/b$ is impossible. Otherwise both entries grow.
+Discreteness first gives
+$k(k+1)a-l(l+1)b=(l-k)n/(2e)$.
+Subtract this in (7). The next terms give $k/a-l/b=o(1/A)$, so
+$b/a\to l/k$. Therefore $k^2(k+1)=l^2(l+1)$ and $k=l$ since the function
+is strictly increasing on nonzero integers.
+
+In either case $k=l$ in (7) forces $k=l=-1$ by the exact linear relations and
+$a\ne b$. Then $F(a)-a=F(b)-b=L$.
+The quadratic $(ce+n)(X+L)^2-(Xc+n)(Xe+n)$ has leading coefficient $n$
+and roots $a,b$. Its constant term gives $(Lw_0)^2=n(ab+n)$, impossible
+since $ab+n\ne0$ and $n$ is nonsquare in the fraction field.
+
+\sub{An odd and an even index when $B=o(C)$}
+Suppose $p$ has odd index $2j+1$ and the other entry $q$ an even index
+$2|l|$ with $W=o(C)$. Here $p,q$ denote $a,b$ in either order. The reduced
+even coordinate is $s_p$ up to sign by (6), so its seed is $p$. Two odd
+indices are impossible by (6) since $s,t=o(C)$ and $s^2\ne t^2$.
+Put $P=j(j+1)$ and orient $r$ compatibly. Again $0<|s_p|=o(C)$ aligns
+the overall signs after matching the seeds. We get
+\[
+ (Pp-l^2q)s_p-ls_qr+n\sigma(2j+1)/2=Jc,\qquad J\in\LL.\tag{8}
+\]
+Multiply by $s_p$ and use $s_ps_qr=pqc+n(p+q+c-E)/2$.
+Reduction modulo $c$ gives the exact equality
+\[
+ lE=(l-2P)p+l(2l+1)q-\sigma(2j+1)s_p,\tag{9}
+\]
+since all terms are $o(C)$, including $E=O(C/(AB))$.
+Also $s_qr/s_p=q+n/(2p)+o(1/|p|)$, with error
+$O(1/C+|q|/(|p|C)+1/(|p|^2|q|))$. Since
+$J/s_p=O((|p|+|q|)/C)$ and $p/s_p=o(1)$, multiplication of (8) by
+$p/s_p$ gives exactly
+\[
+ Js_p=Pp^2-l(l+1)pq-ln/2.\tag{10}
+\]
+Here $Jpc/s_p=Js_p-nJ/s_p$, so the errors disappear by discreteness.
+\newpage
+\head{Eliminating a growing smallest member}
+First suppose $|p|\to\infty$ in (8)--(10). Then $J\ne0$, since otherwise
+division of (10) by $p$ would make $ln/(2p)$ a nonzero element of $\LL$
+tending to zero. Write $p_0=|p|$, $q_0=|q|$, $S=|s_p|\asymp\sqrt{p_0 C}$.
+Since $p_0=o(S)$, there are three possibilities.
+\begin{itemize}
+\item If $q_0=o(S)$, (9) gives $|E|\asymp S$. As
+$|E|\asymp C/(p_0q_0)$, this gives $C\asymp p_0^3q_0^2$.
+By (8), $|J|\ll(p_0+q_0)S/C\ll1/p_0+1/q_0$. Thus $J$ is a fixed
+nonzero constant in $K$, even if $q$ is fixed. Now (10) gives
+$s_p\equiv-ln/(2J)\pmod p$. Reducing $s_p^2=pc+n$ modulo $p$ forces
+$(-ln/(2J))^2=n$, since no nonzero constant belongs to $p\LL$ for growing $p$.
+\item If $S=o(q_0)$, (9) gives $|E|\asymp q_0$ since $l(2l+1)\ne0$.
+Then $C\asymp p_0q_0^2$ and $S\asymp p_0q_0$, impossible.
+\item If $q_0\asymp S$, then $q_0\asymp p_0^2|E|$.
+Write (9) as $s_p=A_1 q+B_1p+C_1 E$ with fixed coefficients and
+$A_1\ne0$. Substitute in (10) to obtain
+\[
+ (J+l(l+1)p/A_1)s_p=A_2 p^2+B_2pE-ln/2.
+\]
+The parenthesis is $O(1/|E|+1/p_0)$ and belongs to $\LL$. It cannot vanish
+by reduction modulo $p$ as above. Therefore $E$ is bounded, so both $E$ and
+the parenthesis are constant in $K$. This makes $s_p$ a polynomial in $p$
+over $K$. Its constant term squared is $n$ by reduction of $s_p^2=pc+n$
+modulo $p$, again impossible.
+\end{itemize}
+If $A\to\infty$, then $B=o(C)$, and both pairs have the even or odd reductions
+already treated. An even common seed cannot equal either growing entry.
+We have thus reduced to $a$ fixed in $R$.
+
+\sub{The even reduction at a fixed $a$}
+For $(b,c)$ let $w_0$ be its even reduced coordinate if that case occurs, or
+$t$ for an odd reduction. At $(a,c)$ keep the initial even reduction
+$(U,W)$ with $W=O(C)$. By (6), after choosing signs,
+$W=w_0+J_0 c$ with $J_0\in K$ fixed.
+
+Suppose $w_0=o(C)$ and $J_0\ne0$. Write $w_0^2=ce+n$ with $e=o(C)$,
+$e\ne0$ (take $e=b$ for an odd reduction). Choose the sign of $U$ temporarily
+to have $U\sim J_0 s$. From $U^2=a W^2/c+n(1-a/c)$ we have
+\[
+ V=U-J_0s=(\sqrt a/\sqrt c)w_0+O(C^{-1/2}).
+\]
+Indeed $U$ differs from $(\sqrt a/\sqrt c)W$ by $O(C^{-1/2})$ by
+rationalization, and $s-\sqrt a\sqrt c=O(C^{-1/2})$.
+\newpage
+\head{The two possible middle-member ratios}
+Now $V^2-ae=o(1)$, so $V^2=ae$. Since
+$(sV-aw_0)(sV+aw_0)=an(e-a)$ and $sV\sim aw_0$, the first factor
+is $O(\sqrt{|e|/C}+1/\sqrt{C|e|})$, hence zero. Thus $e=a$, and by
+sign choice $w_0=s,V=a$. Substituting $U=a+J_0s$, $W=s+J_0c$
+in the invariant gives $J_0^2=1$. These coordinates come from an odd
+index with zero seed by one shift. Indeed
+\[
+ T_a(\sigma\sqrt n,\sqrt n)^{\rm T}=(a+\sigma s,s+\sigma c)^{\rm T},
+ \quad T_a^{-1}(-\sigma\sqrt n,\sqrt n)^{\rm T}
+       =(-a-\sigma s,s+\sigma c)^{\rm T}.
+\]
+This handles either initial sign of $U$.
+
+If $B=o(C)$ and $(b,c)$ is odd, $w_0=t=o(C)$, so $J_0=0$ and (8)--(10)
+apply with $p=b$ growing, already impossible. When $(b,c)$ is even we have
+$w_0=o(C)$, and the common-seed argument applies unless $e=a$. In this
+remaining even case $w_0=s$ and the $(a,c)$ reduction is odd with seed zero,
+or even with seed $a$. The comparable odd case is treated separately below.
+
+\sub{When $B\asymp C$}
+Pass to a limit $r/s\to\kappa\ne0$. Then $t/c\to\kappa$,
+$b/c\to\kappa^2$. The quantity
+\[
+ h=rs-at=\frac{n\{a(b+c-a)+n\}}{rs+at}
+ \longrightarrow n(\kappa+\kappa^{-1})/2
+\]
+is constant in $K$. Exactly,
+\[
+ n(r^2+s^2)-2hrs+h^2-n^2-a^2 n=0.\tag{11}
+\]
+If $\kappa=\pm1$, then $(r\mp s)^2=a^2$ and the triple is regular.
+If $\kappa\in K$ otherwise, (11) gives
+$n(r-\kappa s)(r-s/\kappa)=n^2+a^2n-h^2$, hence $r=\kappa s$ by
+discreteness. This yields $n=(2a\kappa/(1-\kappa^2))^2$, impossible.
+Thus $\kappa$ is quadratic over $K$ with conjugate $1/\kappa$.
+In particular $|1-b/c|\gg1$.
+
+Equation (11) is irreducible over $K(s)$ as a quadratic in $r$. Its
+discriminant up to a nonzero constant is
+$(h^2/n^2-1)s^2+a^2+n-h^2/n$, whose two indicated coefficients are
+nonzero. Indeed if the constant vanished then $(nr-hs)^2=a^2ns^2$ would contradict
+nonsquareness in the fraction field. Since $s$ grows it is transcendental
+over $K$. Thus any polynomial equality in $r,s$ over $K$ holds identically
+on the conic (11), by division by the minimal polynomial.
+\newpage
+\head{Comparable middle entries, odd reduction}
+Let the $(b,c)$ index be $2j+1$, with $w_0=t$. We have
+$W=t+J_0 c$ and $U^2-(r+J_0s)^2=-J_0(2h+J_0n)$ by the invariant.
+Since $\kappa+J_0\ne0$, one of the two linear factors tends to zero.
+Thus $U=\pm(r+J_0s)$ and $J_0=0$ or $-2h/n$. Absorb the choice of sign
+in a signed even index $2i$ at $(a,c)$ and use $U=r+J_0s$.
+
+Keep the phases of the leading terms in (5). With
+$F=4ac/n$, $G=4bc/n$, the odd expression for $\zeta$ is asymptotic,
+up to overall sign, to
+\[
+ (\kappa+\sigma)c G^j,\qquad \sigma\in\{1,-1\}.
+\]
+This follows by applying $T_b$ once to the zero seed and then $T_b^{2j}$.
+The cubic gap implies $j\ge1$. On the even side the large coefficient
+$(W+(\sqrt c/\sqrt a)U)/2$ is asymptotic to $(\kappa+J_0)c$.
+The other is asymptotic to $-n/(4a(\kappa+J_0))$ by the product formula.
+Consequently the even expression, up to sign, is asymptotic to
+$(\kappa+J_0)cF^i$ for $i>0$ and to
+$(\kappa+J_0)^{-1}cF^{|i|-1}$ for $i<0$. The decaying component is
+negligible, including when $i=-1$.
+
+Comparing powers of $c$ gives $i=2j$ or $-2j-1$ respectively.
+Since $\kappa+J_0$ is $\kappa$ or $-\kappa^{-1}$, comparison of the
+coefficients yields, for some $\delta=\pm1$,
+\[
+ \kappa^\delta=\pm(\kappa+\sigma)
+    \left(\kappa^2 n/(4a^2)\right)^j .
+\]
+Divide by its conjugate over $K$. We obtain
+$\kappa^{2\delta-4j-1}=\sigma$. Thus $\kappa$ is a root of unity and
+$\tau=\kappa+\kappa^{-1}$ is a real algebraic integer in $K$, hence an
+integer. The values $\pm2$ were excluded, and 0 is impossible since the
+exponent is odd. This leaves $\tau=\pm1$.
+
+\sub{Comparing at $c=0$}
+Both exact expressions for $\zeta$ are polynomials over $K$ in $r,s$
+using $c=(s^2-n)/a$, $b=(r^2-n)/a$, $t=(rs-h)/a$.
+Their overall signs coincide. Otherwise (6) and $W=t+J_0c$ would put
+$2t/c$ in $\LL$, bounded with limit $2\kappa\notin K$.
+They coincide identically on (11). Subtract them, cancel $c$ in the conic
+coordinate ring, and evaluate at $s^2=n$. Formula (6) here comes from
+polynomial expansion, so the discarded terms are actual multiples of $c^2$.
+\newpage
+\head{The even reduction with repeated seed}
+At $s^2=n$ both $t=\pm\sqrt n$ occur, with $r=(at+h)/s$. Hence
+$b=(a^2+h^2/n-n+2aht/n)/a$. Comparing the two sides from (6) gives
+\[
+ J_0+2i^2at/n+2is(r+J_0s)/n
+ =2j(j+1)bt/n+\sigma(2j+1).
+\]
+Compare the parts even in $t$, and use $2h/n=\tau$ to obtain
+\[
+ J_0(1+2i)+i\tau=2j(j+1)\tau+\sigma(2j+1).
+\]
+With $J_0=0,-\tau$ and $i=2j,-2j-1$, this would force $2j+1$ to be
+$2j^2$ or $2j^2+4j+1$. Neither is possible for $j\ge1$.
+
+\sub{Equations for the remaining even case}
+We are left with $w_0=s$, $e=a$ at $(b,c)$ and a signed even index $2l$,
+$l\ne0$, there. At $(a,c)$ let the reduction be either odd or even as
+on page 20. Put
+\[
+ (P,Q)=
+ \begin{cases}
+ (k(k+1)a,\ \sigma(2k+1)n/2),&\text{odd index }2k+1,\\
+ (k^2a+ku_0,\ 0),&\text{signed even index }2k,\quad u_0^2=a^2+n.
+ \end{cases}
+\]
+Here $u_0\in K$ by boundedness when the even case occurs. Matching (6),
+then multiplying by $s$ and using $2str=2abc+n(a+b+c-E)$ gives
+\begin{align}
+ Jc&=(P-l^2b)s-ltr+Q,\qquad J\in\LL,\tag{12}\\
+ lE&\equiv la-2P+l(2l+1)b-2Qs/n\pmod c.\tag{13}
+\end{align}
+
+Set $F=4ac/n$, $G=4bc/n$ and $L=|l|$. Equation (5), squared and divided
+by $ac$, gives two evaluations of $d/a$.
+\[
+ \frac da\sim
+ \begin{cases}
+ (n/(4a^2))F^{2k+1},&\text{odd},\\
+ ((a+\sgn(k)u_0)/(2a))^2 F^{2|k|},&\text{even},
+ \end{cases}
+ \qquad
+ \frac da\sim
+ \begin{cases}
+ G^{2L},&l>0,\\
+ \dfrac{n^2(1-b/c)^2}{16a^2b^2}G^{2L},&l<0 .
+ \end{cases}\tag{14}
+\]
+For the latter pair the coefficients in (5) are $(s\pm(\sqrt c/\sqrt b)r)/2$.
+The plus coefficient is asymptotic to $s$ and the product is $n(1-c/b)/4$.
+Since $|1-b/c|\gg1$, the decaying term is relatively $O(B|G|^{-2L})$
+even for $l<0$. In particular $l=-1$ gives $D=O(C^2)$, impossible by (3).
+\newpage
+\head{The complex exceptional ratio}
+When $B\asymp C$, $E=O(1)$. Dividing (13) by $c$ and using discreteness
+gives $\kappa^2\in K$ since $s=o(C)$ and $l(2l+1)\ne0$.
+As $\kappa+\kappa^{-1}\in K$ but $\kappa\notin K$, this forces
+$\kappa^2=-1$ and $h=0$. Now $at=rs$, $b+c=a-n/a=:H_0$ by (11).
+Substitution in (12) gives
+\[
+ (J-l(l+1)s)c=(P-l(l+1)H_0-ln/a)s+Q.
+\]
+The right side is $o(C)$, so both sides vanish. In particular $Q=0$,
+the index at $a$ is even and $P=l(l+1)a-l^2 n/a$.
+
+Write $m_0=|k|$, $S=\sgn(k)u_0/a$, $P_0=(1+S)/2$,
+$\Lambda=n/(4a^2)=P_0(P_0-1)$. Then
+\[
+ L^2 S^2+m_0 S+m_0^2-l(2l+1)=0.\tag{15}
+\]
+As $G/F^2\to-\Lambda$, comparing (14) gives
+\[
+ \begin{array}{c|c|c}
+  &m_0& P_0^2\\ \hline
+ l>0&2L&\Lambda^{2L}\\
+ l<0&2L-1&4\Lambda^{2L}.
+ \end{array}
+\]
+In particular $P_0\ne0,1$. For $l=L=1$ the quadratic gives $S=-1$,
+impossible. In each remaining case $L\ge2$ and the real quadratic (15)
+has negative discriminant. Its root sum and product give
+\[
+ \begin{array}{c|cc}
+     &|P_0|^2& |P_0-1|^2\\ \hline
+ l>0 &(3-3/L)/4 &(3+1/L)/4\\
+ l<0 &(3-5/L+2/L^2)/4 &(3-1/L)/4.
+ \end{array}
+\]
+For $l>0$ both entries are less than one, whereas
+$1=|P_0|^{2L-2}|P_0-1|^{2L}$. For $l<0$ the required equality is
+$1=4|P_0|^{2L-2}|P_0-1|^{2L}$. For $L\ge3$ the right side is bounded
+by $4(3/4)^{2L-1}<1$. For $L=2$ it is $25/64$.
+This disposes of the comparable case even when the limiting ratio lies on
+the unit circle.
+\newpage
+\head{Separated middle entries and the last identity}
+It remains to consider $B=o(C)$ with $a$ fixed and $w_0=s$.
+We have $|E|\asymp C/B=o(C)$. Congruence (13) is an equality since all
+terms are $o(C)$. It forces $B\asymp|s|$. If $B=o(|s|)$ then $C/B$
+dominates $|s|$, and if $|s|=o(B)$ the $b$ term dominates because
+$l(2l+1)\ne0$. Thus $J$ in (12) is bounded and fixed in $K$.
+
+By expansion $tr/s=b+n/(2a)+o(1)$. Multiply (12) by $a/s$ and use
+$ac=s^2-n$. Discreteness gives
+\[
+ Js=Pa-l(l+1)ab-ln/2.\tag{16}
+\]
+As $l\ne0,-1$, $J\ne0$. Write $s=\alpha r^2+\beta$ with fixed
+$\alpha,\beta\in K$, $\alpha\ne0$, using $ab=r^2-n$.
+The relation $(at)^2=(r^2-n)(s^2-n)+a^2 n$ gives
+\[
+ (at)^2-r^2(s-\alpha n/2)^2=
+ n(a^2+n-\beta^2)-\frac n4(4+4\alpha\beta+n\alpha^2)r^2.
+\]
+The right side is $O(|r|^2)$ and the sum of the two indicated square roots
+has order $|r|^3$ with the compatible signs. Their difference tends to zero
+and hence vanishes. Equating coefficients gives
+\[
+ \beta^2=a^2+n,\quad n\alpha^2+4\alpha\beta+4=0,\qquad
+ \frac\beta\alpha=-\frac{Pa}{l(l+1)}-\frac{(2l+1)n}{2(l+1)},
+ \tag{17}
+\]
+where the last equality is from (16).
+It follows that $\alpha=-2/(\beta+\epsilon a)$ for $\epsilon=\pm1$.
+Define
+\[
+ P_1=-\frac{\beta+\epsilon a}{2a},\qquad
+ Q_1=-\frac{\beta-\epsilon a}{2a}.
+\]
+Then $Q_1=P_1+\epsilon$, $b/s\to P_1$, $n/(4a^2)=P_1Q_1$ and
+$G^2/F^3\to P_1^3Q_1$. With $\delta=0$ for $l>0$ and $1$ otherwise,
+(14) gives
+\[
+ d/a\sim P_1^{3L-\delta}Q_1^{L+\delta}F^{3L-\delta}.
+\]
+On the $(a,c)$ side the coefficient is $P_1Q_1$ for an odd index, or
+$P_1^2$ or $Q_1^2$ for an even index, since $u_0=\pm\beta$ then.
+The exponents of $F$ must agree and so must the complex coefficients.
+\newpage
+\head{Conclusion and interpretation}
+Dividing the two coefficients gives $P_1^iQ_1^j=1$ with $i>0$, $j\ge0$.
+Indeed $l=-1$ was excluded, and if the $(a,c)$ index is even then $L\ge2$
+by parity. Since $P_1,Q_1$ differ by a unit, any negative prime valuation
+of either would be the same negative valuation of both. Hence both belong
+to $R$ and $P_1$ is a unit. The only units are $\pm1$, and $Q_1\ne0$.
+It follows that $P_1=\epsilon$, $Q_1=2\epsilon$, $j=0$,
+$n=8a^2$ and $\beta/\alpha=-3a^2$.
+
+For an odd index at $a$, $j=0$ forces $l=1$, and matching exponents gives
+$k=1$ and $P=2a$. The last equation of (17) gives $-7a^2$ instead of
+$-3a^2$. For an even index it forces $l=2$, $|k|=3$ and coefficient $Q_1^2=4$.
+Since $u_0^2=9a^2$, we have $\sgn(k)u_0=3a$ and $P=18a$.
+Now (17) gives $-29a^2/3$, again impossible.
+
+This excludes all possible sequences of feasible points at arbitrarily high
+levels. Thus the finite feasibility search on page 10 terminates. This proves
+Proposition 2 and completes the height algorithm.\sq
+
+\sub{Consequences for the original residue classes}
+Write $n=A+Bw$ here, reusing $A,B$ for integer coordinates. The unbounded
+family cannot occur at any of $-1,-3,6,1\pm2w$, nor in
+either residual row $A\equiv5,2\pmod{24}$, $B\equiv6\pmod{12}$,
+because $4\nmid n$ there. In the third row $A\equiv44\pmod{48}$,
+$B\equiv12\pmod{24}$, we have $n/4\equiv1+w\pmod2$.
+If $w\mid a$, integrality of $b,c$ forces $w\mid x,y$ and (1) is impossible modulo 2.
+Otherwise the right side is $w$ modulo 2. But $x^2+xy+y^2$ divisible by $w$
+forces both $x,y$ divisible by $w$, by reduction to $\mathbb F_2$, and then
+the form is divisible by 2. These inputs are nonsquares, as follows by reducing
+$(u+vw)^2$ modulo 8 for rows I and II and modulo 2 after division by 4
+for row III, and by direct check for the five others. Thus the bound covers
+\emph{all} quadruples for those inputs.
+
+\note{\textbf{What this does and does not compute.} This supplies a proposed
+terminating test in $n$ and a separate criterion for infinitely many witnesses.
+It does not evaluate the 159 residual representatives with $|n|\le10^4$
+from the earlier finite search, give an elementary
+residue classification, or show that the list of failures is finite. The decision
+test does not depend on the earlier density calculation. A referee should check
+the analytic multiplicity argument and all branches of the complex descent
+before the result is treated as established.}
+
+\newpage
+\head{A computable bound and finite criterion}
+For clarity, the following recipe specifies a bound $B(n)$ without having
+to find the quadruples in Step 3 first. We use absolute logarithmic Weil height
+$h$. For $\alpha\in R$, $h(\alpha)=\log\max(1,|\alpha|)$ since the two
+complex embeddings have equal modulus.
+
+\sub{From the first three members to the fourth}
+For nonsquare $n$ compute $H(n,M)$ by page 10. Set
+\[
+ W=\lceil |n|\rceil,\qquad C_*=\max\{(3+W)^M,H(n,M)\}.
+\]
+Range over the ordered triples of distinct nonzero entries of modulus at
+most $C_*$ satisfying the three square conditions. For each of their fields
+and sets of places on page 3 take an integer upper bound for $h(U)$ from
+the effective $S$-unit theorem. Let $\mathcal U$ be the maximum of these
+bounds and $0$. This uses only $n$, with no trial value for $d$.
+
+Put $L=\log(C_*W)$ and $E=2L+\log 2$. We have
+$h(\xi_p)\le L$, $h(\Delta_{pq})\le E$. Use
+$h(xy),h(x/y)\le h(x)+h(y)$ for defined expressions and
+$h(x+y)\le h(x)+h(y)+\log 2$. The recovery formulas on page 3 give
+\[
+ \begin{aligned}
+ h(T^2)&\le 3\mathcal U+2E+2\log 2,\\
+ h(d)&\le 3h(T^2)+2E+5\log 2+L
+       \le 9\mathcal U+17L+19\log 2,
+ \end{aligned}
+\]
+where $d=(T^2+\Delta_{ac})^2/(4T^2)-\xi_a$. Thus every quadruple
+outside (1) has largest modulus at most
+\[
+ \boxed{B_{\rm out}(n)=2^{18\mathcal U+19}(C_*W)^{17}.}
+\]
+This choice uses $e<4$. The extremely large constants serve only to
+specify a terminating procedure.
+
+\sub{Testing existence}
+Set $B(0)=16$ and $B(t^2)=\lceil120|t|\rceil$ for $t\ne0$.
+For nonsquare $n$ with a successful conic test, use the ceiling of the largest
+modulus of the first witness returned by that test. Otherwise set
+$B(n)=B_{\rm out}(n)$. This bounds the minimum possible largest modulus
+whenever a witness exists.
+
+Form the finite zero-diagonal matrix $A$ indexed by $u\in R$ with
+$0<|u|\le B(n)$. For $u\ne v$ let $A_{uv}=1$ if $uv+n$ is a square
+and zero otherwise. For each pair define the vector $v^{ij}_k=A_{ik}A_{jk}$.
+Then the promised criterion is
+\[
+ \boxed{\quad \sum_{i,j}A_{ij}\,(v^{ij})^{\rm T} A\,v^{ij}>0 .\quad}
+\]
+Each summand counts ordered adjacent pairs in the common neighborhood of
+an ordered edge. Each quadruple in the disk contributes exactly $24$.
+
+\newpage
+\head{How to specify a level of the finite test}
+This gives a second encoding of page 10 for auditing its effectivity.
+Represent every complex number by two real variables $(x,y)$ denoting $x+yw$.
+In these coordinates multiplication is
+\[
+  (x,y)(s,t)=(xs-2yt,xt+ys),\qquad N(x,y)=x^2+2y^2.
+\]
+Write $X$ for the ten pairs. Let $\mathcal B_j(X)$ denote all the conditions
+in the first paragraph of the algorithm on page 10, together with $N(c)>j^2$.
+Use $N(d)\le N(c)^M$, computed if desired with auxiliary variables for the
+successive squares and products in binary exponentiation. The condition excluding
+(1) needs only substitution of the two indicated pair roots and a finite
+disjunction of failures of equality, for each sign choice and permutation.
+
+For a fixed level $j$ put $g_j(T)=\prod_{r=-j}^j(T-r)$. For any pair $Y$, write
+\[
+ \Phi_j(Y)\ \Longleftrightarrow\
+ N(Y)>j^2\ \lor\ \big(g_j(Y_1)=g_j(Y_2)=0\big).
+\]
+For each of two arrays $u,v$ of $\binom{10+j}{10}$ real pairs, let $G_j$ mean
+that $g_j$ vanishes on all real coordinates of the array. Index pairs by
+multi-indices $\nu$ of total degree at most $j$ and set
+$P_u=\sum_\nu u_\nu X^\nu$, using pair arithmetic. Then the level passes
+exactly when the following real sentence is true.
+\[
+ \begin{split}
+ \exists X\ \bigg[\mathcal B_j(X)\ \land\ \forall u,v\ \bigg(&
+ G_j(u)\land G_j(v)\ \Longrightarrow\\
+ &\Phi_j(P_u)\ \land\
+  \big(P_u^2=nP_v^2\ \Longrightarrow\ P_v=0\big)\bigg)\bigg].
+ \end{split}
+\]
+Indeed the two arrays range over precisely the finite lists of page 10.
+Quantifier elimination applied to one level never requires a bound on the
+number of future levels. The proof of Proposition 2 establishes that a false
+level is eventually reached. No compactness principle with an unspecified
+oracle for integrality is needed.
+
+\sub{What was checked computationally}
+The accompanying code tests the conic continued for 100 steps at $n=8$,
+the conic exclusions on the 159 representatives, selected symbolic identities
+and the finite matrix criterion against direct enumeration on small disks.
+No computation of the full real sentence, the $S$-unit bounds or the resulting
+global search radius was attempted. The distinction matters because even the
+first level in this formulation has 64 real variables before auxiliary variables.
+The mathematical assertion is termination, with no useful running time claimed.
+\end{document}

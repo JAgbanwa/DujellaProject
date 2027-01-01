@@ -1,0 +1,15 @@
+n=8, first quadruple: ((1,0), (-183,-100), (-36,160), (209,-60))
+Pair roots: ((5,-10), (10,8), (15,-2), (214,-60), (31,-160), (178,100))
+Verified 100 consecutive quadruples with increasing maximum norm.
+Orbit test, n = (8,0) witness ((1,0), (15,10), (0,-16), (-25,6))
+Orbit test, n = (-16,0) witness ((0,1), (12,-25), (-32,0), (20,15))
+Orbit test, n = (-8,16) witness ((1,0), (256,-80), (-33,182), (-209,-126))
+Conic excluded for 159 representatives (315 with conjugates).
+No conclusion here about quadruples outside family (1).
+All selected symbolic and finite-index checks passed.
+(0,0) radius 3 score 48 quadruples 2
+(-1,0) radius 4 score 0 quadruples 0
+(1,0) radius 4 score 24 quadruples 1
+(8,0) radius 5 score 120 quadruples 5
+(-1,1) radius 4 score 0 quadruples 0
+(8,0) radius 10, score 168 quadruples 7 one witness ((-8,0), (3,4), (3,-4), (2,0))
