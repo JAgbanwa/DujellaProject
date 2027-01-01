@@ -1,0 +1,3259 @@
+% Standalone source. Run pdflatex until cross-references stabilize.
+% Lean links target e8dd988a2f1d12096efde14cf50d106de74380b7.
+\documentclass[11pt,a4paper,twoside]{article}
+\usepackage[margin=27.5mm,top=27mm,bottom=28mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathpazo,microtype,booktabs,array,xcolor,fancyhdr}
+
+\renewcommand{\ttdefault}{lmtt}
+\usepackage[scaled=.91]{helvet}
+\usepackage{upquote,hyperref}
+\definecolor{ink}{HTML}{162E43}
+\definecolor{sea}{HTML}{115F65}
+\definecolor{slate}{HTML}{435D72}
+\hypersetup{colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+ pdftitle={An effective criterion for D(n)-quadruples in Z[sqrt(-2)]},
+ pdfauthor={Jamal Agbanwa},pdfsubject={Dujella's Problem 1.8}, bookmarksnumbered=true}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[LE,RO]{\sffamily\small\color{ink}\thepage}
+\fancyhead[LO]{\sffamily\small\color{slate}An effective criterion for $D(n)$-quadruples}
+\fancyhead[RE]{\sffamily\small\color{slate}Jamal Agbanwa}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\raggedbottom
+\linespread{1.035}
+\setlength{\emergencystretch}{2.4em}
+\setlength{\parindent}{1.25em}
+\setcounter{tocdepth}{1}
+\clubpenalty=7000 \widowpenalty=7000 \displaywidowpenalty=5000
+\allowdisplaybreaks[1]
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\Search}{Search}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\leanref}[2]{\href{https://github.com/JAgbanwa/DujellaProject/blob/e8dd988a2f1d12096efde14cf50d106de74380b7/Problem\%201.8/Lean\%20formalisation/Single\%20file/Problem18.lean\#L#1}{\texttt{#2}}}
+\newcommand{\leannote}[1]{\par\nobreak\smallskip\begingroup\raggedright
+  \noindent\fontsize{8.4}{10.8}\selectfont\color{slate}\sffamily\textbf{Lean}\enspace
+  \normalfont\fontsize{8.4}{10.8}\selectfont#1\par\endgroup\smallskip}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\sffamily\small\color{sea}\MakeUppercase{Diophantine tuples}\quad $\cdot$\quad
+\MakeUppercase{Problem 1.8}}\par
+\vspace{16pt}
+{\color{ink}\LARGE\bfseries An effective criterion for\\[5pt]
+$D(n)$-quadruples in $\Z[\sqrt{-2}]$\par}
+\vspace{14pt}
+{\large Jamal Agbanwa\par}
+\end{center}
+\vspace{4pt}
+\begin{abstract}
+We give a terminating algorithm which decides, for each $n\in\Z[\sqrt{-2}]$,
+whether there are four distinct nonzero elements whose pairwise products
+become squares on adding $n$. Congruence obstructions and explicit
+constructions leave three arithmetic families and five individual inputs.
+On this residual set we compute a bound for every member of every
+quadruple. A two-variable auxiliary polynomial bounds the fourth member
+by a fixed power of the third above a threshold. A descent through
+finite systems of real polynomial inequalities then bounds the third.
+For a bounded triple we prove a logarithmic separation estimate and use
+it to bound all extensions. We also give a finite test for the exceptional
+conic that accounts for unbounded families at nonsquare parameters.
+The decision theorem and the estimates on which it rests are formalised
+in Lean~4. The resulting bounds are effective but extremely large.
+\end{abstract}
+\noindent{\small\textit{2020 Mathematics Subject Classification.} Primary 11D09, 11D45.
+Secondary 11D61, 11J86.}\par
+\noindent{\small\textit{Keywords.} Diophantine quadruples, quadratic integers, effective
+descent, logarithmic forms, formal verification.}\par
+\begingroup\small\tableofcontents\endgroup
+\clearpage
+\section{The decision criterion}\label{sec:intro}
+
+Put $w=\sqrt{-2}=i\sqrt2$, $R=\Z[w]$ and $K=\Q(w)\subset\C$.
+The norm $N(x+yw)=x^2+2y^2$ is the square of the complex modulus.
+For $n\in R$, a \emph{$D(n)$-quadruple} is a set of four distinct
+nonzero elements of $R$ such that $pq+n$ is a square in $R$ for every
+two different members $p,q$. Zero is a square. We write $\mathcal D(n)$
+for the assertion that such a set exists. When sizes matter we order the
+members as $a,b,c,d$ with $N(a)\le N(b)\le N(c)\le N(d)$. Ties are allowed.
+
+Problem~1.8 in Dujella's list \cite[p.~5]{dujella} asks which $n$ satisfy
+$\mathcal D(n)$. We give an algorithmic characterization. Dujella
+and Soldo \cite{ds} give infinite families in the exceptional congruence
+classes of earlier constructions. Our finite construction uses its own
+list of residual inputs. It includes $-3$ and $6$ for convenience.
+Membership in that list carries no presumption of nonexistence.
+
+Call $n=u+vw$ \emph{admissible} if
+\begin{equation}\label{eq:adm}
+ v\equiv0\pmod2,\qquad (u,v)\not\equiv(0,2)\pmod4.
+\end{equation}
+Let $\mathcal E$ be the union of $\{-1,-3,6,1+2w,1-2w\}$ and
+the following three rows, with congruences in each column.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+$u$ & $v$\\\midrule
+$5\pmod {24}$ & $6\pmod {12}$\\
+$2\pmod {24}$ & $6\pmod {12}$\\
+$44\pmod {48}$ & $12\pmod {24}$\\\bottomrule
+\end{tabular}
+\end{center}
+For $B\in\N$ let $\Search(n,B)$ test for a clique of size four in the
+graph on $p\in R$ with $0<N(p)\le B$, joining distinct $p,q$ whenever
+$pq+n$ is a square. Define
+\begin{equation}\label{eq:cut}
+\begin{aligned}
+ M&=10^{1000}, & T(n)&=(18+2N(n))^M,\\
+ C_*(n)&=\max\{T(n),H(n,M)\}, & B(n)&=E(n,C_*(n)).
+\end{aligned}
+\end{equation}
+Here $H$ is the square of the first rejected level of the descent in
+Section~\ref{sec:descent} for nonsquares, and zero for squares.
+The extension bound $E$ is given in \eqref{eq:extension-bound}.
+
+\begin{theorem}[Decision theorem]\label{thm:main}
+For every $n\in R$ the following test terminates. Its answer is yes
+if and only if $\mathcal D(n)$ holds.
+\[
+ \begin{cases}
+  \text{no} & \text{if \eqref{eq:adm} fails},\\
+  \text{yes} & \text{if \eqref{eq:adm} holds and } n\notin\mathcal E,\\
+  \Search(n,B(n)) & \text{otherwise}.
+ \end{cases}
+\]
+For $n\in\mathcal E$ every member of every quadruple has norm at most $B(n)$.
+\end{theorem}
+\leannote{\leanref{1948}{D18.Admissible}\enspace\allowbreak \leanref{2202}{D18.ResidualInput}\enspace\allowbreak \leanref{28881}{D18.finalBound}\enspace\allowbreak \leanref{28891}{D18.decideQuad}\enspace\allowbreak \leanref{28898}{D18.decideQuad\_iff}\enspace\allowbreak \leanref{28908}{D18.decideQuad\_false}}
+
+For example, $n=5+6w$ lies in the first row. The quadruple
+$(3+w,-2w,9-w,15-7w)$ has roots
+$3,6+w,8,3-2w,3-4w,12-3w$ for the six edges in lexicographic
+order. Thus a search to norm $323$ suffices here. A positive answer can
+be certified by a small witness if one is available. The point of
+the bound is that it also certifies when to stop in the absence of a witness.
+We do not evaluate the general cutoff or tabulate the answers on the
+infinite residual classes.
+\leannote{\leanref{3262}{D18.residual\_example}\enspace\allowbreak \leanref{590}{D18.search\_iff}}
+
+\subsection{Plan of proof}
+The phenomenon that forces a distinction between bounding one witness and
+bounding all witnesses already occurs at $n=8$. Here the exceptional
+conic of Section~\ref{sec:conic} gives arbitrarily large quadruples.
+We show that this conic and the square parameters account for all failures
+of finiteness. Neither occurs on $\mathcal E$.
+
+The proof adapts the auxiliary-polynomial and descent ideas for positive
+integers in \cite{integers}. The complex embedding creates two difficulties.
+One must control all signs of the radicals without a real ordering, and
+two large complex factors can have the same modulus. In
+Section~\ref{sec:power} we use a norm over the signs and an inversion of
+one center. In Section~\ref{sec:descent} we turn an asymptotic contradiction
+into an effective test by searching for an infeasible finite system.
+Sections~\ref{sec:logs} and \ref{sec:extension} resolve the remaining
+bounded-triple problem by comparing three moduli and separating a nonzero
+linear form in logarithms. This argument uses neither the $abc$ conjecture
+nor an assumed bound for unit equations. Section~\ref{sec:assembly}
+combines the estimates.
+
+The small type following an argument links to named declarations in the
+verified source \cite{leanfile}. Appendix~\ref{app:verify} describes the
+build, the statement check and the scope of the verification.
+
+\section{Local obstructions and explicit constructions}\label{sec:local}
+
+\subsection{Testing squares and searching a disk}
+
+For $z=x+yw$ let $k=\lfloor\sqrt{N(z)}\rfloor$. If
+$z=(s+tw)^2$, then $k=N(s+tw)$ and
+\begin{equation}\label{loc:root}
+ k^2=N(z),\qquad s^2=\frac{k+x}{2},\qquad t^2=\frac{k-x}{4}.
+\end{equation}
+Thus one can list all roots using integer square roots and at most
+four sign choices. Reject if $k^2\ne N(z)$, form the two candidate
+absolute coordinates from~\eqref{loc:root}, and retain exactly the
+signed candidates whose squares equal $z$. In the implementation
+the two divisions round down, and square roots are applied to the
+absolute values of the quotients. The final equality test discards
+any spurious candidates, while~\eqref{loc:root} guarantees that no
+root is lost. This procedure includes $z=0$.
+\leannote{\leanref{141}{D18.norm\_mul}\enspace\allowbreak \leanref{499}{D18.mem\_rootCandidates}\enspace\allowbreak \leanref{524}{D18.squareB\_iff}}
+
+For $B\in\N$, enumerate $x,y$ between $-\lfloor\sqrt B\rfloor$
+and $\lfloor\sqrt B\rfloor$, retaining $0<x^2+2y^2\le B$.
+For each vertex $a$ retain its neighbors $b$, testing $a\ne b$
+and squareness of $ab+n$ as above. For each such $b$, restrict
+this list to neighbors of $b$. There is a four-clique containing
+the edge $ab$ precisely when two vertices of the restricted list
+are adjacent. This accounts for all six edges and proves that
+$\Search(n,B)$ succeeds exactly when there is a quadruple with
+all four norms at most $B$. In particular, to turn the test into
+a decision for $\mathcal D(n)$ it suffices to bound the norms of
+one witness whenever any witness exists.
+\leannote{\leanref{556}{D18.mem\_disk}\enspace\allowbreak \leanref{590}{D18.search\_iff}\enspace\allowbreak \leanref{607}{D18.exists\_quad\_iff\_exists\_search}\enspace\allowbreak \leanref{617}{D18.search\_iff\_of\_bound}}
+
+\subsection{The complete congruence test}
+
+\begin{proposition}\label{loc:admissible}
+The condition $\mathcal D(n)$ implies~\eqref{eq:adm}. Moreover,
+admissibility is equivalent both to being a difference of two squares
+in $R$ and to solvability of the six square congruences modulo every
+nonzero $m\in R$, with the four entries distinct and nonzero in $R$.
+The residues of these entries may coincide.
+\end{proposition}
+\begin{proof}
+The squares modulo $4$ have coordinate pairs
+\[
+                  (0,0),\quad (1,0),\quad (2,0),\quad (3,2).
+\]
+They follow by considering the parities of $s,t$ in
+$(s+tw)^2=s^2-2t^2+2st w$. Suppose the six congruences hold
+modulo $4$. If $v$ is odd, the two parity vectors at the ends
+of each edge must have determinant one modulo $2$, since the
+coefficient of $w$ in a square is even. Each of the three nonzero
+vectors can occur at most once and the zero vector cannot occur.
+
+Suppose next that $n\equiv2w\pmod4$. Write a residue as
+$(A+2s)+(B+2t)w$, with $A,B,s,t\in\{0,1\}$. Give it color
+\[
+ \begin{array}{c|cccc}
+ (A,B)&(0,0)&(0,1)&(1,0)&(1,1)\\ \hline
+ \text{color}&0&1+s&1+((s+t)\bmod 2)&1+t .
+ \end{array}
+\]
+Different nonzero parity vectors give an odd coefficient of $w$
+in the product, and two even entries give $2w$ after adding $n$.
+For equal nonzero parity vectors, write $s',t'$ for the upper bits
+of the second entry. The coordinates of the product plus $n$ are
+congruent modulo $4$ to
+\[
+  \big(A-2B+2A(s+s'),\
+      2(1+AB+A(t+t')+B(s+s'))\big).
+\]
+Comparison with the list of squares forces $s+s'$, $s+t+s'+t'$
+or $t+t'$ to be odd in the three respective nonzero columns.
+Thus every edge joins different colors. Four pairwise adjacent
+entries cannot have just three colors. This proves necessity.
+
+Conversely, for each admissible $n$ the following table gives
+$n=X^2-Y^2$ with integral $k,l$.
+\[
+ \begin{array}{c|cc}
+     n & X &Y\\ \hline
+  2k+1+2lw & k+1+lw & k+lw\\
+  4k+2+2lw & l-kw & l-(k+1)w\\
+  4k+4lw   & k+1+lw & k-1+lw
+ \end{array}
+\]
+For any such difference and any $m\ne0$, take the four entries
+\[
+       Y+\bigl(|\operatorname{Re}Y|+1+j\bigr)N(m),
+                       \qquad j=0,1,2,3.
+\]
+Their real parts are strictly increasing and positive. As
+$m\mid N(m)$, every product plus $n$ is congruent to $X^2$
+modulo $m$. Applying the necessary condition at $m=4$ completes
+the equivalences.
+\end{proof}
+\leannote{\leanref{2035}{D18.QuadMod.even\_im}\enspace\allowbreak \leanref{2063}{D18.QuadMod.admissible}\enspace\allowbreak \leanref{2078}{D18.Quad.admissible}\enspace\allowbreak \leanref{2084}{D18.admissible\_iff\_difference}\enspace\allowbreak \leanref{2117}{D18.Admissible.lifts}\enspace\allowbreak \leanref{2148}{D18.admissible\_iff\_modular}}
+
+\subsection{Square parameters}
+
+\begin{lemma}\label{loc:squares}
+For every square $n\in R$ there are quadruples with arbitrarily
+large fourth norm. No parameter in $\mathcal E$ is a square.
+\end{lemma}
+\begin{proof}
+For $n=0$ take $1,4,9,k^2$ with $k\ge4$ integral.
+At $n=1$, take any integer $k\ge2$ and put
+\[
+ (a,b,c,d)=\bigl(1,k^2-1,k(k+2),4k(k+1)(k^2+k-1)\bigr).
+\]
+These entries are positive and strictly increasing. Roots for
+the products plus one, in order $ab,ac,ad,bc,bd,cd$, are
+\[
+ \begin{array}{lll}
+  k,&k+1,&2k^2+2k-1,\\
+  k^2+k-1,&2k^3+2k^2-2k-1,&2k^3+4k^2-1.
+ \end{array}
+\]
+Multiplying the four entries and six roots by $t\ne0$ changes
+the parameter to $t^2$ and multiplies the fourth norm by $N(t)\ge1$.
+
+For the last assertion, squaring coordinate pairs modulo $8$ gives
+exactly
+\[
+ (0,0),\ (1,0),\ (1,4),\ (2,4),\ (4,0),\ (6,0),\ (7,2),\ (7,6).
+\]
+This excludes all three residual progressions and all the isolated
+points except $6$. If $(s+tw)^2=6$, then $st=0$ and
+$s^2-2t^2=6$, which is impossible in integers.
+\end{proof}
+\leannote{\leanref{1089}{D18.quad\_zero\_family}\enspace\allowbreak \leanref{1106}{D18.quad\_one\_family}\enspace\allowbreak \leanref{1068}{D18.Quad.scale}\enspace\allowbreak \leanref{1142}{D18.square\_unbounded}\enspace\allowbreak \leanref{2237}{D18.ResidualInput.not\_square}}
+
+\subsection{Two regular triples}
+
+\begin{proposition}\label{loc:outside}
+For $n\notin\mathcal E$, $\mathcal D(n)$ is equivalent to~\eqref{eq:adm}.
+\end{proposition}
+
+We prove sufficiency in three steps. First we describe a construction
+and isolate all possible coincidences. Next we give a finite table
+ensuring integrality. Finally we check the exceptional coincidences.
+
+Let $n$ be a nonsquare. Seek $p,a\in R\setminus\{0\}$ and $r,b\in R$
+with
+\begin{equation}\label{loc:integral}
+       4pr=p^2+3n-2ap,\qquad r^2=ab+n .
+\end{equation}
+Set
+\begin{equation}\label{loc:cd}
+       c=a+b+2r,\qquad d=a+4b+4r .
+\end{equation}
+For $ab,ac,ad,bc,bd,cd$ in that order, roots after adding $n$ are
+\begin{equation}\label{loc:six}
+       r,\quad a+r,\quad p-a-2r,\quad b+r,\quad 2b+r,\quad a+2b+3r .
+\end{equation}
+Indeed, writing $q=a+2r$ gives $ad=q^2-4n$ and $2pq=p^2+3n$,
+so $(p-q)^2=ad+n$. The other five identities use only
+$r^2=ab+n$. A zero entry would force $n$ to be a square.
+
+To handle distinctness put $X=2pa$, $U=p^2-n$, $V=p^2-9n$.
+We have
+\[
+  2p(c-b)=p^2+3n,\qquad a+d=2(b+c),\qquad
+                   UV=4p^2ad.
+\]
+Consequently $b=c$ implies $p^2+3n=0$ and $a=d$ implies
+\begin{equation}\label{loc:quadratic}
+              (9n-5p^2)^2=4p^2(4p^2+9a^2).
+\end{equation}
+Substitution in the same three identities gives the following
+vanishing products for the four other coincidences.
+\[
+ \begin{array}{c|c@{\qquad}c|c}
+ a=b &(X+U)(3X-V)& a=c &(X-U)(3X+V)\\
+ b=d &(X-3U)(X+V)& c=d &(X+3U)(X-V)
+ \end{array}
+\]
+Thus for each $p,a$ the full list of possible exceptional parameters
+is obtained by solving $3n=-p^2$,~\eqref{loc:quadratic}, and
+\begin{equation}\label{loc:linear}
+ U=2pe,\quad 3U=2pe,\quad V=2pe,\quad V=6pe
+                 \qquad(e=a,-a),
+\end{equation}
+taking the union of the solution sets.
+\leannote{\leanref{1831}{D18.Collision}\enspace\allowbreak \leanref{1887}{D18.regular\_or\_collision}\enspace\allowbreak \leanref{1018}{D18.collisions}\enspace\allowbreak \leanref{1025}{D18.mem\_collisions}}
+
+\subsection{The covering table and its exceptions}
+
+Take the $99$ pairs $(p,a)$ in $\mathcal P\times\mathcal A$, where
+\begin{align*}
+ \mathcal P&=\{1,1+w,1-w,w,-2+w,2+w,3w,2,2+2w,2-2w,6\},\\
+ \mathcal A&=\{1,w,2,2w,4,1+w,1-w,-2+w,2+w\}.
+\end{align*}
+All are nonzero and satisfy $p\mid6$, $a\mid12$. Each division
+$z/y$ below is exact in $R$ precisely when both coordinates of
+$z\bar y$ are divisible by the positive integer $N(y)$.
+
+To reproduce the coverage check, run through $z=A+Bw$ with
+$0\le A,B<48$. Keep the admissible residues except for the three
+residual progressions. The five individual points do not require
+removing whole residue classes. For each retained $z$, count the
+pairs for which the two successive divisions
+\[
+             r=\frac{p^2+3z-2ap}{4p},\qquad b=\frac{r^2-z}{a}
+\]
+are exact, skipping the second if the first fails.
+The distribution on the $990$ retained residues is
+\[
+ \begin{array}{c|rrrrrrrrr}
+   \text{number of pairs} &0&1&2&3&4&5&6&7&8\\ \hline
+   \text{number of residues}&0&32&140&376&340&48&44&0&10 .
+ \end{array}
+\]
+The formal proof stores one successful index per required residue
+and checks both equations~\eqref{loc:integral} there.
+For $n=z+48k$ let $\alpha=6/p$, $\beta=12/a$ and take
+\[
+   r'=r+6\alpha k,\qquad
+   b'=b+\beta\bigl(r\alpha k+3(\alpha k)^2-4k\bigr).
+\]
+Expansion gives $4pr'=p^2+3n-2ap$ and $(r')^2=ab'+n$.
+This proves coverage for every admissible $n\notin\mathcal E$.
+\leannote{\leanref{1924}{D18.tableP}\enspace\allowbreak \leanref{1928}{D18.tableA}\enspace\allowbreak \leanref{1933}{D18.table\_ne}\enspace\allowbreak \leanref{2413}{D18.table\_cover}}
+
+It remains to check the exceptional parameters. The following
+finite procedure reproduces that check independently of the
+choice of index for each residue.
+\begin{enumerate}
+\item For every $(p,a)\in\mathcal P\times\mathcal A$, solve the
+linear equations above by exact division. For~\eqref{loc:quadratic}
+list the roots $t$ of $4p^2(4p^2+9a^2)$ using~\eqref{loc:root}
+and retain $(t+5p^2)/9$ whenever integral. The union over all
+pairs and equations contains $196$ distinct parameters.
+\item Keep the admissible parameters outside $\mathcal E$, leaving
+$187$. Set aside the seven squares by Lemma~\ref{loc:squares}.
+\item For each of the $180$ remaining parameters $n$, loop over
+$0<N(a)\le32$ and $N(r)\le900$, now allowing a fresh $a$.
+Skip the pair unless $b=(r^2-n)/a$ is integral. Form $c,d$
+by~\eqref{loc:cd}. Stop successfully for this $n$ if
+$\{0,a,b,c,d\}$ has cardinality five and $ad+n$ passes the
+square test.
+\end{enumerate}
+The last step has $66$ choices for $a$ and $1999$ for $r$.
+It succeeds for all $180$ parameters. To verify a success one
+needs only the data $(n,a,b,r,h)$, where $h^2=ad+n$. The other
+five roots in~\eqref{loc:six} remain valid because $r^2=ab+n$.
+The formalization checks these certificates individually and
+verifies that every required collision leads to a certificate
+or a square parameter.
+\leannote{\leanref{1804}{D18.fallback}\enspace\allowbreak \leanref{1807}{D18.fallback\_sound}\enspace\allowbreak \leanref{2300}{D18.collision\_resolved}}
+
+\begin{proof}[Conclusion of the proof of Proposition~\ref{loc:outside}]
+Necessity follows from Proposition~\ref{loc:admissible}.
+Suppose $n\notin\mathcal E$ is admissible. Lemma~\ref{loc:squares}
+handles squares. Otherwise choose a pair from the covering table
+and lift the solution of~\eqref{loc:integral}. If the four entries
+are distinct,~\eqref{loc:six} proves the assertion. If two coincide,
+the exceptional parameter check supplies a quadruple.
+\end{proof}
+\leannote{\leanref{3165}{D18.outside\_residual\_iff}}
+
+\section{The exceptional conic}\label{sec:conic}
+
+Fix a listing $(a,b,c,d)$ of distinct nonzero members of $R$. We call
+this listing \emph{exceptional} if there exist $r,s,t\in R$ with
+\begin{equation}\label{eq:conic}
+\begin{aligned}
+ 4(r^2+rs+s^2)&=4a^2+3n, & 2at&=2rs+n,\\
+ r^2&=ab+n, & s^2&=ac+n, & (r+s)^2&=ad+n .
+\end{aligned}
+\end{equation}
+For $n\ne0$ this is equivalent to the following condition, in which
+the signs of all three roots may be chosen freely.
+\begin{equation}\label{eq:exception}
+\begin{gathered}
+ r^2=ab+n,\quad s^2=ac+n,\quad t^2=bc+n,\\
+ d=b+c+2t,\qquad ad+n=(r+s)^2 .
+\end{gathered}
+\end{equation}
+Indeed, if the three equations involving $a$ and the other members hold,
+then $d=b+c+2t$ amounts to $2at=2rs+n$. Now
+\[
+ (2rs+n)^2-4a^2(bc+n)=n\bigl(4(r^2+rs+s^2)-4a^2-3n\bigr).
+\]
+Thus \eqref{eq:conic} always gives \eqref{eq:exception} and the converse
+uses cancellation of $n$. The two remaining roots are $b+t$ and $c+t$.
+Write $\mathcal C(n)$ if \eqref{eq:conic} holds for some listing,
+without imposing any ordering by size.
+\leannote{\leanref{2444}{D18.ConicWitness}\enspace\allowbreak \leanref{2448}{D18.ConicWitness.quad}\enspace\allowbreak \leanref{3463}{D18.Window.conic\_of\_root\_sum}\enspace\allowbreak \leanref{2946}{D18.HasConic}}
+
+\begin{theorem}\label{thm:conic}
+There is a finite test for $\mathcal C(n)$. Whenever the test accepts,
+there are $D(n)$-quadruples of arbitrarily large maximum norm.
+For every $n\in\mathcal E$ the test rejects.
+\end{theorem}
+
+\begin{proof}
+At $n=0$, take $(a,b,c,d)=(49,9,25,64)$ and $(r,s,t)=(21,35,15)$.
+Unboundedness follows already from the square family. Otherwise
+\eqref{eq:conic} requires $4\mid n$ since $3$ is invertible modulo $4$.
+Set $n=4m$. For a fixed $a\ne0$ put $L=a^2+3m$. A \emph{seed} is a pair
+$(r,s)\ne(0,0)$ satisfying
+\begin{equation}\label{eq:seed}
+ r^2+rs+s^2=L,\qquad
+ a\mid r^2-4m,\quad a\mid s^2-4m,\quad a\mid rs+2m .
+\end{equation}
+A witness gives a seed, since $b\ne c$. Conversely these three quotients
+give $b,c,t$ and hence $d=b+c+2t$. All equations in \eqref{eq:conic}
+follow. It remains to avoid zero and coincident entries. There are only
+finitely many pivots $a$ to examine. Indeed $r^2s^2\equiv16m^2$
+and $(rs)^2\equiv4m^2$ modulo $a$, whence $a\mid3n^2$. A nonzero
+divisor has norm at most $N(3n^2)$.
+\leannote{\leanref{2952}{D18.HasConic.four\_dvd}\enspace\allowbreak \leanref{2468}{D18.ConicWitness.seed}\enspace\allowbreak \leanref{2488}{D18.Seed.entries}\enspace\allowbreak \leanref{2498}{D18.Seed.pivot}}
+
+The matrix
+\[
+ U=\begin{pmatrix}5-2w&-4w\\4w&5+2w\end{pmatrix}
+\]
+and its inverse $\overline U$ preserve \eqref{eq:seed}. Substitution
+preserves the form, and modulo $a$ the square of a row combination
+$Ar+Bs$ is $4m(A^2-AB+B^2)=4m$ for either row. The product of
+the two combinations is $-2m$ modulo $a$, by multiplication of the rows.
+For $x=x_0+x_1w$ use subscripts to denote coordinates and put
+\[
+ F=N(r)+N(s)+N(r+s),\qquad J=r_0s_1-r_1s_0 .
+\]
+Direct expansion gives
+\[
+ F^2=4N(L)+24J^2,\qquad F(U^{\pm1}(r,s))=49F\pm240J .
+\]
+Minimise the positive integer $F$ in the two-sided orbit. Both neighbouring
+values are at least $F$, so $5|J|\le F$ and $F^2\le100N(L)$.
+It follows that
+\[
+ N(r)+N(s)\le F\le 10\sqrt{N(L)}\le5(N(L)+1).
+\]
+Consequently the finite test can try both coordinates independently in
+the disk of this last norm bound, for each divisor $a$.
+\leannote{\leanref{2508}{D18.Seed.transform}\enspace\allowbreak \leanref{2833}{D18.Seed.forward}\enspace\allowbreak \leanref{2845}{D18.Seed.backward}\enspace\allowbreak \leanref{2580}{D18.energy\_sq}\enspace\allowbreak \leanref{2584}{D18.energy\_step}\enspace\allowbreak \leanref{2588}{D18.energy\_back}\enspace\allowbreak \leanref{2857}{D18.Seed.small}}
+
+In the other direction, take the larger neighbour at each step. The energy
+grows by a factor at least $49$. A zero among $b,c,d$ or equality of one
+of them with $a$ fixes one of $r^2,s^2,(r+s)^2$ to $n$ or $a^2+n$.
+Each fixed value permits only finitely many pairs on the conic.
+Equality between two of $b,c,d$ equates two of those squares, and
+so restricts $(r,s)$ to one of finitely many rational lines through the
+origin. The form $r^2+rs+s^2$ is nonzero on each such line away from
+the origin. Thus the orbit eventually gives valid listings. Bounded
+entries would give bounded $F$ by \eqref{eq:conic}. This also proves
+that even a degenerate initial seed suffices. For example $n=8$ admits
+$a=1$, $(r,s)=(1,2)$.
+\leannote{\leanref{2904}{D18.Seed.unbounded}\enspace\allowbreak \leanref{2956}{D18.HasConic.unbounded}\enspace\allowbreak \leanref{2985}{D18.seedSearch\_iff}\enspace\allowbreak \leanref{3011}{D18.conicSearch\_iff}\enspace\allowbreak \leanref{2967}{D18.zero\_hasConic}\enspace\allowbreak \leanref{201}{D18.eight\_unbounded}}
+
+Finally, if $n\in\mathcal E$ and $4\mid n$, both coordinates of $m$
+are odd. If $a_0$ is even then $r_0,s_0$ are even by their square
+equations. If $a_0$ is odd the real coordinate of the conic gives
+$r_0^2+r_0s_0+s_0^2=0$ modulo $2$, again forcing both even. The
+$w$-coordinate of the left side of the conic is then even and that of
+$a^2+3m$ is odd, a contradiction.
+\end{proof}
+\leannote{\leanref{2257}{D18.ResidualInput.no\_conic}\enspace\allowbreak \leanref{2963}{D18.residual\_no\_conic}}
+
+\section{The uniform power bound}\label{sec:power}
+
+\begin{theorem}\label{thm:power}
+Let $n\ne0$ and let $a,b,c,d$ form a $D(n)$-quadruple in $R$,
+ordered by nondecreasing norm. For $M=10^{1000}$ we have
+\[
+ |c|>(3+|n|)^M\quad\Longrightarrow\quad |d|\le |c|^M.
+\]
+In particular, $N(c)>T(n)=(18+2N(n))^M$ implies $N(d)\le N(c)^M$.
+\end{theorem}
+
+The difficulty is to control the dependence on the first three entries.
+We construct a polynomial whose coefficients involve the fourth entry, but
+whose \emph{integer coefficient polynomials} have bounds independent of
+its size except through the ratio $\log |d|/\log |c|$. The polynomial has
+high order at a pair of algebraic numbers. Two determinants will rule this
+out. The first puts the pair on a curve of bounded degree. The second
+measures the order left after restriction to this curve.
+
+For a polynomial $P$, write $\|P\|_1$ for the sum of the moduli of all
+its coefficients. A bidegree bound $h$ means a bound of $h$ in each
+variable. Order at a point means least total degree in the translated
+polynomial, with order $+\infty$ for zero. We use $P^{[f,g]}(u,v)$
+for the coefficient of $S^fT^g$ in $P(u+S,v+T)$.
+
+\subsection{Two centers and four signs}
+
+Assume that the complex bound fails, and put
+\[
+ C=|c|,\qquad D=|d|,\qquad H=\log C,\qquad L=\log(3+|n|),
+ \qquad m=\frac{\log D}{H}.
+\]
+Thus $L>1$, $H>ML$ and $m>M$. We use the scales
+\begin{equation}\label{pw:scale}
+ W=mL+H,\qquad k=\lfloor m/10^{497}\rfloor,\qquad
+ k\ge10^{200},\qquad 10^{200}W<kH .
+\end{equation}
+Indeed, $k\ge m/(2\cdot10^{497})$ and $W/(mH)=L/H+1/m<2/M$.
+
+For $p=a,b$, fix $t_p\in R$ with $t_p^2=pc+n$. Choose $U_p^2=pc$
+in $\C$ with $|t_p+U_p|\ge |U_p|$, which is possible by subtraction
+of the two choices. Set
+\[
+ u_p(U)=\frac{(t_p+U)^2}{n},\qquad
+ u_p=u_p(U_p),\qquad
+ i_p=\left\lfloor\frac{mH}{2\log |u_p|}\right\rfloor .
+\]
+Changing $U_p$ to $-U_p$ inverts $u_p$. Since $1\le |p|\le C$, we have
+$C/|n|\le |u_p|\le 9C^2$, hence
+\begin{equation}\label{pw:centers}
+ H/2\le\log|u_p|\le3H,\qquad
+ m/8\le i_p\le2m,\qquad |u_p|^{2i_p}\le D<|u_p|^{2i_p+2}.
+\end{equation}
+Write $(u,v)=(u_a,u_b)$ and $(i,j)=(i_a,i_b)$.
+\leannote{\leanref{5233}{D18.Uniform.scales}\enspace\allowbreak \leanref{8064}{D18.Uniform.center\_exists}\enspace\allowbreak \leanref{8144}{D18.Uniform.regime\_of\_violation}}
+
+\begin{lemma}\label{pw:invert}
+For $F\in\Z[X,Y]$, $F(u,v)=0$ implies $F(u,v^{-1})=0$.
+\end{lemma}
+\begin{proof}
+A square in $K$ lying in $R$ has a square root in $R$. Indeed, rounding
+the two coordinates of a quotient gives a remainder of norm at most
+$3/4$ of the divisor norm. If $(x/y)^2=h\in R$ and $x-qy\ne0$, replace
+$x/y$ by $(hy-qx)/(x-qy)$ to obtain the same quotient with smaller
+denominator norm.
+
+If $w^2=pq$ for two entries, take $w\in R$. The factors of
+$(pq+n)-w^2=n$ obtained from the two square roots both have modulus
+at most $|n|$. Thus $|w|\le |n|$ and $N(p),N(q)\le N(n)^2$.
+For any third entry $r$, choose $s^2=pr+n$, $t^2=qr+n$. Then
+\[
+ (qs)^2-(wt)^2=qn(q-p)\ne0.
+\]
+The same argument gives $N(s)\le N(n)N(q-p)\le4N(n)^3$ and
+$N(r)\le N(s^2-n)\le32N(n)^6+2N(n)$. This contradicts the size of
+$c$, whether $c$ is one of the pair or a third entry. Consequently
+$ac,bc$ and $(ac)(bc)=ab c^2$ are nonsquares in $K$. The signs of
+$U_a,U_b$ can therefore be changed independently over $K$. Explicitly,
+a square in $K(U_a)$ lying in $K$ must be a square in $K$ or $ac$
+times one, by expanding $(x+yU_a)^2$. Changing only $U_b$ gives the claim.
+\end{proof}
+\leannote{\leanref{3579}{D18.Power.clear\_square}\enspace\allowbreak \leanref{3657}{D18.Power.third\_bound}\enspace\allowbreak \leanref{3861}{D18.Power.center\_conjugation}\enspace\allowbreak \leanref{12295}{D18.Uniform.Regime.hInv}}
+
+Fix $z^2=cd+n$ in $R$. Choose $x_p^2=pd+n$ in $R$ with
+$|pz-x_pU_p|\le |pz+x_pU_p|$, and put $E_p(U)=(pz-x_pU)^2$.
+For \emph{both} signs $U=\pm U_p$ we have
+\begin{equation}\label{pw:arch}
+ E_p(U)\ne0,\qquad |E_p(U)u_p(U)^{2i_p}|\le C^{16},\qquad
+ \max(|u_p(U)|,|u_p(U)|^{-1})\le C^3.
+\end{equation}
+In fact the two unsquared factors have product $p(p-c)n$ of modulus
+at most $C^4$. The larger has squared modulus between $D$ and $C^5D$,
+using $|pz+x_pU_p|\ge |pz|$ for the lower bound and the triangle
+inequality for the upper bound. Multiply the smaller squared modulus by
+$|u_p|^{2i_p}\le D$ and the larger by $|u_p|^{-2i_p}<C^6/D$.
+\leannote{\leanref{10878}{Dn.Anchor.arch}}
+
+\subsection{The auxiliary polynomial}
+
+Fix the following integers throughout the argument.
+\begin{equation}\label{pw:numbers}
+\begin{aligned}
+ Q&=10^8,\qquad \nu=(Q+1)^2,\qquad A=2(i+j)Q,\\
+ d_0&=10^{20},\qquad \lambda=10^{70},\qquad
+ B=\left\lceil\exp(10^{100}W/k)\right\rceil,\\
+ \ell&=4\nu(k+1)^4\lceil C^{100Q}\rceil\,2^{A+2k}.
+\end{aligned}
+\end{equation}
+The bounds $A\le10^9m$, $\min(i,j)>\lambda k$ and $k\ge\nu^2$
+follow from \eqref{pw:scale}--\eqref{pw:centers}. Taking logarithms gives
+\begin{equation}\label{pw:constants}
+ \log\ell\le10^{20}W,\qquad
+ 10^{100}W\le k\log B\le 2\cdot10^{100}W,\qquad
+ B^{32d_0^2}<\min(|u|,|v|)-1 .
+\end{equation}
+For the last inequality, $32d_0^2\log B<H/4$ by \eqref{pw:scale},
+and $\min(|u|,|v|)\ge e^{H/2}$.
+\leannote{\leanref{15226}{D18.Uniform.Regime.numSaving}\enspace\allowbreak \leanref{15279}{D18.Uniform.Regime.numl\_le}\enspace\allowbreak \leanref{15250}{D18.Uniform.Regime.numRoots}\enspace\allowbreak \leanref{15494}{D18.Uniform.Regime.index\_separation}}
+
+\begin{proposition}\label{pw:high}
+There are $P_{rs}\in\Z[X,Y]$ for $0\le r,s\le Q$, of bidegree at most
+$k$ and $\|P_{rs}\|_1\le\ell$, not all zero, such that
+\[
+ \Phi(X,Y)=
+ \sum_{r,s} E_a(U_a)^r E_b(U_b)^s X^{2ir}Y^{2js}P_{rs}(X,Y)
+\]
+has order at least $4k$ at $(u,v)$.
+\end{proposition}
+\begin{proof}
+First remove $d$ from the coefficients of the linear system. For
+$U^2=pc$, the sum and product of $E_p(U),E_p(-U)$ give
+\[
+ E_p(U)^2=\bigl(4p^2cd+2p(p+c)n\bigr)E_p(U)-(p(p-c)n)^2.
+\]
+Thus, simultaneously for all signs of $U^2=ac,V^2=bc$, we can write
+\[
+ E_a(U)^r E_b(V)^s
+  =\sum_{\alpha,\beta=0}^1\sum_{t=0}^{2Q}
+  m_{rs,\alpha\beta t}\,d^t E_a(U)^\alpha E_b(V)^\beta ,
+ \qquad m_{rs,\alpha\beta t}\in R.
+\]
+The coefficients have modulus at most $C^{100Q}$. Indeed, starting
+from $1$, multiplication by $E_p$ takes a pair of polynomials in $d$
+to another such pair, increasing degrees by at most one. The sum of
+their coefficient norms grows by a factor at most
+$1+8C^3+4C^6\le C^{10}$ per step. Multiply the two representations.
+\leannote{\leanref{14538}{Dn.Anchor.pair\_eval}\enspace\allowbreak \leanref{14604}{Dn.Anchor.matrix\_bound}\enspace\allowbreak \leanref{14615}{Dn.Anchor.matrix\_eval}}
+
+Write $G_{rs}=X^{2ir}Y^{2js}P_{rs}$. For each index $\alpha,\beta,t$
+and each of the two integer coordinates $m'_{rs}$ of
+$m_{rs,\alpha\beta t}$, impose order at least $100k$ at $(1,1)$ on
+$\sum m'_{rs}G_{rs}$. There are $b_0=\nu(k+1)^2$ unknowns and at most
+$8(2Q+1)(100k)^2<b_0/2$ equations. By the binomial theorem the entries
+are bounded by $h_0=\lceil C^{100Q}\rceil 2^{A+2k}$ in absolute value.
+Map the integer box $[0,4b_0h_0]^{b_0}$ through this matrix.
+Each output coordinate takes at most $8(b_0h_0)^2+1$ values,
+fewer than $(4b_0h_0+1)^2$. Two inputs have the same image. Their
+difference gives the required nonzero family, since each polynomial
+has at most $(k+1)^2$ coefficients.
+\leannote{\leanref{10733}{Dn.Box.select}\enspace\allowbreak \leanref{15524}{D18.Uniform.Regime.auxiliary}}
+
+For fixed $f+g<4k$, consider the following expression on all four
+pairs of signs, writing $u'=u_a(U)$ and $v'=u_b(V)$.
+\[
+ \Psi(U,V)=
+ \frac{n^{2(A+k)}}{c^{40k}}
+ \sum_{r,s} E_a(U)^rE_b(V)^sG_{rs}^{[f,g]}(u',v').
+\]
+We claim $\Psi$ is represented by a single polynomial in $U,V$ over
+$R$. Recombine the equations just imposed using the expansion in
+$d^tE_a^\alpha E_b^\beta$. Taking the indicated coefficient after
+translation lowers the order at $(1,1)$ by at most $f+g$. Hence terms
+in $(u'-1)^h(v'-1)^l$ have $h+l\ge96k$ and $h+l\le2(A+k)$.
+Now $n(u'-1)=2U(t_a+U)$ and $n(v'-1)=2V(t_b+V)$.
+The exponent of $n$ clears every denominator, while pairs of like
+radicals contribute at least
+$\lfloor h/2\rfloor+\lfloor l/2\rfloor\ge40k$ factors of $c$.
+\leannote{\leanref{14319}{Dn.ConjugateInt.shift}\enspace\allowbreak \leanref{14817}{Dn.ConjugateInt.jet\_integral}\enspace\allowbreak \leanref{15063}{Dn.Box.integral}}
+
+On the other hand, for each sign choice, \eqref{pw:arch} gives
+\[
+ |\Psi(U,V)|\le
+ \frac{|n|^{2(A+k)}}{C^{40k}}\,
+ \nu\ell\, C^{32Q+18k}2^{A+2k}<\frac1{10}.
+\]
+Indeed, each shifted monomial contributes binomial factors of product
+at most $2^{A+2k}$. After extracting the balanced powers in
+\eqref{pw:arch}, the remaining exponents have sum of absolute values
+at most $2k+f+g\le6k$. For the strict inequality, use
+$2(A+k)\log|n|\le 3\cdot10^9 W$, \eqref{pw:constants} and
+\eqref{pw:scale}. The negative term $-22kH$ dominates all other terms.
+
+Reduce the single integral polynomial to $x+yU+z'V+wUV$ with
+$x,y,z',w\in R$. Averaging with the four possible sign characters
+bounds each of the four summands by $1/10$ in modulus. A nonzero
+summand would have modulus at least one, so they all vanish.
+At $(U_a,U_b)$ this gives $\Phi^{[f,g]}(u,v)=0$, as required.
+\end{proof}
+\leannote{\leanref{15305}{D18.Uniform.Regime.numCheap}\enspace\allowbreak \leanref{14909}{Dn.Box.jet\_bound}\enspace\allowbreak \leanref{14274}{Dn.IntegralFamily.zero\_of\_small}\enspace\allowbreak \leanref{15136}{Dn.Box.vanishing}}
+
+\subsection{Heights and a small smooth factor}
+
+We record three elementary inequalities used in the opposite order
+estimate. If $P\in\Z[X]$ is nonzero and has a root $\xi$ of multiplicity
+at least $r$ with $|\xi|>1$, then
+\begin{equation}\label{pw:root}
+ (|\xi|-1)^r\le\|P\|_1 .
+\end{equation}
+Indeed, $\|(X-\xi)G\|_1\ge(|\xi|-1)\|G\|_1$, and the remaining
+quotient has the original nonzero integral leading coefficient.
+For polynomials $P,Q'$ of respective $Y$-degrees $b,e$,
+\begin{equation}\label{pw:syl}
+ \|\Res_Y(P,Q')\|_1\le \|P\|_1^e\|Q'\|_1^b .
+\end{equation}
+Expand the Sylvester determinant and bound the sum of products by the
+product of the row sums of norms.
+\leannote{\leanref{9414}{Dn.root\_power\_height}\enspace\allowbreak \leanref{9252}{Dn.Sylvester.Size.resultant\_le}}
+
+For nonzero polynomials $P_j$ set $\delta_j=\deg_X P_j+\deg_Y P_j$.
+We shall use
+\begin{equation}\label{pw:mahler}
+ \prod_j\|P_j\|_1\le 10^{\sum_j\delta_j}\Big\|\prod_jP_j\Big\|_1 .
+\end{equation}
+Here is a finite proof. For univariate polynomials $p_j$ there is a
+common $|z|=1$ such that
+$\prod_j\|p_j\|_1\le5^{\sum_j\deg p_j}\prod_j|p_j(z)|$.
+For each linear factor $X-\alpha$ choose $q(X)=1-X/\alpha$ if
+$|\alpha|\ge1/2$ and $q(X)=1$ otherwise. On the unit circle,
+$(1+|\alpha|)|q(z)|\le5|z-\alpha|$. The product of all the $q$'s
+has constant term one, so its modulus is at least one somewhere,
+by averaging over roots of unity of order greater than its degree.
+Multiply the inequalities and use submultiplicativity. For each
+$P_j$ choose a coefficient of $Y$-expansion with maximal $X$-norm.
+The sum of the norms is at most $2^{\deg_Y P_j}$ times this maximum.
+Apply the univariate estimate simultaneously to the chosen coefficients,
+then to the $Y$-polynomials specialized at the resulting $X=z$.
+Specialization on the unit circle does not increase the norm of the
+product. This proves \eqref{pw:mahler}.
+\leannote{\leanref{11684}{Dn.Mahler.circle\_grid}\enspace\allowbreak \leanref{11829}{Dn.Mahler.prod\_eval}\enspace\allowbreak \leanref{13118}{Dn.Mahler.prod\_bheight}}
+
+\begin{lemma}\label{pw:small}
+Suppose $G\in\Z[X,Y]$ is nonzero, of bidegree at most $(\nu+1)k$,
+with $\|G\|_1\le B^{(\nu+1)k}$ and order at least $k$ at $(u,v)$.
+Then $G$ has an irreducible factor $F$ over $\Z$ of bidegree at most
+$d_0$ satisfying
+\[
+ \|F\|_1\le B^{d_0},\qquad F(u,v)=0,\qquad F_Y(u,v)\ne0.
+\]
+\end{lemma}
+\begin{proof}
+Factor $G$ with repetitions. The sum of the partial degrees over the
+list is at most $2(\nu+1)k$. By \eqref{pw:mahler}, the sum of the
+base-$B$ logarithms of the norms is at most $8(\nu+1)k$, since
+$10^2\le2^7$. Orders add under multiplication, by multiplying the
+initial homogeneous forms. As $d_0>12(\nu+1)$, some factor $F$ of
+positive order $r$ has both partial degrees at most $d_0r$ and norm
+at most $B^{d_0r}$.
+
+Put $b=\deg_Y F$. If $r\ge 2b$, the leading coefficient in $Y$
+has order at least $r-b$ at $u$, as one sees after translation by
+$v$ in $Y$. By \eqref{pw:root} this gives
+$(|u|-1)^{r-b}\le B^{d_0r}$, impossible by \eqref{pw:constants}.
+Thus $r<2b$ and $b>0$. The resultant $J=\Res_Y(F,F_Y)$ is nonzero
+by irreducibility and characteristic zero. By \eqref{pw:syl},
+\[
+ \|J\|_1\le \|F\|_1^{b-1}(b\|F\|_1)^b\le B^{3d_0^2r^2}.
+\]
+For $s=\min(r,b)$ its order at $u$ is at least $s(s-1)$.
+To see this, translate the point to the origin and use the Sylvester
+matrix with columns indexed by increasing powers of $Y$, starting at
+zero. Give column $j$ weight $(2s-1-j)_+$, where $w_+=\max(w,0)$.
+Give the rows $Y^iF$ and $Y^iF_Y$ weights $(s-1-i)_+$ and $(s-i)_+$,
+respectively. The order of each entry is at least the column weight
+minus the row weight. Summing in any determinant term gives $s(s-1)$.
+Translation of $Y$ leaves the resultant unchanged.
+
+If $r\ge2$ then $s\ge2$ and $r^2\le8s(s-1)$. Applying
+\eqref{pw:root} to $J$ contradicts \eqref{pw:constants}. Thus $r=1$.
+If $F_Y(u,v)=0$ then $J(u)=0$, giving the same contradiction with
+$1$ in place of $s(s-1)$. This proves the assertion.
+\end{proof}
+\leannote{\leanref{13332}{Dn.FactorSelect.factors\_of\_order}\enspace\allowbreak \leanref{8875}{Dn.Sylvester.power\_dvd\_resultant\_derivative}\enspace\allowbreak \leanref{9611}{Dn.derivative\_height}\enspace\allowbreak \leanref{9652}{Dn.small\_factor\_simple}\enspace\allowbreak \leanref{9732}{Dn.select\_smooth}}
+
+\subsection{The first determinant}
+
+Discard the zero $P_{rs}$ from Proposition~\ref{pw:high}, and relabel
+the remaining sum as
+\[
+ \Phi=\sum_{\rho=1}^t e_\rho X^{a_\rho}Y^{b_\rho}P_\rho,\qquad
+ 1\le t\le\nu,\qquad e_\rho\in\C^\times .
+\]
+Here $a_\rho+b_\rho\le A$. Distinct exponent pairs have distance
+greater than $\lambda k$ in the sum of absolute coordinate differences.
+Let $h=A+k+1$, $\mathcal E=X\partial_X+hY\partial_Y$, and form
+\[
+ G=\det\left((\mathcal E+a_\rho+h b_\rho)^lP_\rho\right)_{
+ 0\le l<t,\ 1\le\rho\le t}.
+\]
+Multiplying column $\rho$ by $X^{a_\rho}Y^{b_\rho}$ gives precisely
+the iterated Euler derivatives of the shifted polynomial. The shifted
+supports are disjoint since $\lambda>2$, and the weight $x+hy$ is
+injective on the square of exponents $0\le x,y\le A+k$. Take the
+highest weight term in each shifted column. Their product in the
+determinant has coefficient equal to the product of those coefficients
+times a Vandermonde determinant on distinct weights. All other choices
+give smaller weight, so $G\ne0$.
+
+Replace one shifted column by the linear combination with coefficients
+$e_\rho$. This multiplies the determinant by a nonzero constant.
+Each application of $\mathcal E$ lowers order by at most one, so the
+new column has order at least $4k-t+1$ at $(u,v)$. The removed monomials
+are units there. Thus $G$ has order at least $k$ and bidegree at most
+$tk$. For $J_0=(h+1)(A+k+t)+1$ one has
+\[
+ \|G\|_1\le (tJ_0^t\ell)^t\le B^{(\nu+1)k}.
+\]
+The first inequality bounds the size of each Euler step by $J_0$.
+For the second, $\log J_0\le10W$ follows from $A\le10^9m$,
+$k\le m\le W$ and $W>10^{100}$. Use $t\le\nu<10^{17}$ and
+\eqref{pw:constants}. Lemma~\ref{pw:small} now supplies $F$.
+\leannote{\leanref{13649}{Dn.Euler.det\_ne\_zero}\enspace\allowbreak \leanref{13734}{Dn.Euler.det\_vanishes}\enspace\allowbreak \leanref{13788}{Dn.Euler.matrix\_bound}\enspace\allowbreak \leanref{13966}{Dn.Curve.extract\_curve}}
+
+Divide every $P_\rho$ by the highest common power of $F$. Its exponent
+is at most $k$ since $\deg_Y F>0$, and $F$ has order one. Thus the
+quotient sum retains order at least $3k$. Each new coefficient polynomial
+$L_\rho$ has bidegree at most $k$ and
+$\|L_\rho\|_1\le2^{8k}\ell$ by \eqref{pw:mahler}. Separate the terms
+still divisible by $F$. They vanish on the curve, leaving a nonempty
+family, which we again number from $1$ to $t$, of functions
+\[
+ f_\rho=X^{a_\rho}Y^{b_\rho}L_\rho .
+\]
+The order assertion concerns the full quotient sum until we restrict
+it to the curve.
+\leannote{\leanref{13851}{Dn.Curve.remove\_common}\enspace\allowbreak \leanref{13358}{Dn.FactorSelect.divisor\_bound}\enspace\allowbreak \leanref{13985}{Dn.Curve.sparse\_restriction}}
+
+\subsection{Separation on the curve}
+
+Work in the fraction field $\mathcal K$ of $\Z[X,Y]/(F)$, writing
+$x,y$ for the residue classes of $X,Y$. This field has characteristic
+zero since evaluation at $(u,v)$ kills $(F)$ and is injective on
+$\Z$. Put
+\[
+ \mathcal B=XYF_Y,\qquad
+ \Delta=XY(F_Y\partial_X-F_X\partial_Y),\qquad
+ Q_{r,s}=rYF_Y-sXF_X .
+\]
+As $\Delta F=0$ and $\mathcal B(u,v)\ne0$, the derivation
+$\partial=\Delta/\mathcal B$ is defined on $\mathcal K$, with
+$\partial x=1$. Let $\mathcal L=\ker\partial$ be its constant field.
+We require a quantitative form of the assertion that different
+monomials stay distinct on this curve.
+
+\begin{lemma}\label{pw:ratio}
+Let $P,R_1$ be polynomials of bidegree at most $h_1$ over $\Z$, both
+nonzero modulo $F$. If, in $\mathcal K$,
+\[
+ x^r y^s P=\gamma R_1,\qquad \gamma\in\mathcal L^\times,\qquad
+ (r,s)\in\Z^2,
+\]
+then $|r|+|s|\le2[8(d_0+1)]^2(h_1+1)$.
+\end{lemma}
+\begin{proof}
+First, for every $(a',b')\in\Z^2\setminus\{(0,0)\}$ the character
+$x^{a'}y^{b'}$ has nonzero derivative. Otherwise logarithmic
+differentiation gives $F\mid Q_{a',b'}$. Comparison of partial degrees
+makes $Q_{a',b'}$ a constant multiple of $F$, possibly zero. The
+support of $F$ then lies on a line $a'j'-b'i'=\mathrm{constant}$
+in the exponent plane $(i',j')$. If $a'b'\ge0$, there is an endpoint
+which maximizes both coordinates. At $(u,v)$ the modulus of its
+monomial exceeds that of every other by a factor at least
+$\min(|u|,|v|)>\|F\|_1$. Its coefficient has modulus at least one,
+so $F(u,v)\ne0$. For $a'b'<0$ the same argument maximizes $i'$ and
+$-j'$ at $(u,v^{-1})$, contradicting Lemma~\ref{pw:invert}.
+\leannote{\leanref{12586}{Dn.Curve.function\_field}\enspace\allowbreak \leanref{12069}{Dn.Curve.weight\_line}\enspace\allowbreak \leanref{12140}{Dn.Curve.no\_weight\_line}\enspace\allowbreak \leanref{12661}{Dn.Curve.nonconstant\_character}}
+
+Next, let $\theta\in\mathcal K$ have nonzero derivative. Its powers
+are linearly independent over $\mathcal L$, since differentiation
+of a relation of least degree would give one of lower degree in
+characteristic zero. We claim that
+\begin{equation}\label{pw:powerdegree}
+ \theta^{m'}P'=\gamma' R'
+ \quad\Longrightarrow\quad m'\le 2d_0 h'
+\end{equation}
+where the polynomials $P',R'$ have
+bidegree at most $h'$ and are nonzero modulo $F$, and
+$\gamma'\in\mathcal L^\times$.
+Indeed, write $\theta=A'/B'$ with numerator and denominator of
+bidegree at most $b'$. For each positive integer $J$, multiply
+the powers $\theta^{m'q+l}$, $0\le q<J$, $0\le l<m'$, by the
+common factor $(B')^{m'}(P')^J$. Up to nonzero constants, the
+resulting $m'J$ independent elements are represented by
+\[
+ (A')^l(B')^{m'-l}(R')^q(P')^{J-q}
+\]
+of bidegree at most $h''=m'b'+Jh'$. Yet the space of such
+representatives modulo $F$ has dimension at most $2d_0(h''+1)$
+over $\mathcal L$. Indeed, among the $(h''+1)^2$ monomials the
+multiples of $F$ by monomials of bidegree at most $h''-d_0$ give
+at least $(h''-d_0+1)_+^2$ independent relations, by injectivity
+of multiplication in $\mathcal L[X,Y]$. Divide by $J$ and let $J$
+increase to prove \eqref{pw:powerdegree}.
+\leannote{\leanref{11288}{Dn.Curve.independent\_powers}\enspace\allowbreak \leanref{11468}{Dn.Curve.dimension\_bound}\enspace\allowbreak \leanref{11595}{Dn.Curve.power\_degree}}
+
+Finally put $T_0=8(d_0+1)$ and $E=T_0^2(h_1+1)$. Reduce the
+$T_0^2+1$ multiples of $(r,s)$ starting at zero modulo $T_0E$
+in each coordinate, and partition the residue square into $T_0^2$
+squares of side $E$. Subtracting two points in one square gives
+\[
+ w(r,s)=T_0E(a',b')+(\alpha,\beta),\qquad
+ 1\le w\le T_0^2,\qquad |\alpha|,|\beta|\le E .
+\]
+If $|r|+|s|>2E$, then $(a',b')\ne(0,0)$. Raising the assumed identity
+to power $w$ and moving negative residual exponents across the equality
+gives \eqref{pw:powerdegree} with $\theta=x^{a'}y^{b'}$, $m'=T_0E$
+and $h'\le wh_1+E\le2E$. This implies $T_0E\le4d_0E$, a contradiction.
+\end{proof}
+\leannote{\leanref{11151}{Dn.Curve.simultaneous}\enspace\allowbreak \leanref{12682}{Dn.Curve.shift\_power}\enspace\allowbreak \leanref{12717}{Dn.Curve.ratio\_obstruction}}
+
+\subsection{A Wronskian with integer entries}
+
+For each remaining column set $W_{0,\rho}=L_\rho$ and define
+\begin{equation}\label{pw:jet}
+ W_{l+1,\rho}=\mathcal B\Delta W_{l,\rho}
+  +\bigl(\mathcal B Q_{a_\rho,b_\rho}-2l\Delta\mathcal B\bigr)W_{l,\rho}.
+\end{equation}
+These are integer polynomials. Put
+$\mathcal W=\det(W_{l,\rho})_{0\le l<t,\ 1\le\rho\le t}$.
+In $\mathcal K$ the product rule gives, inductively,
+\begin{equation}\label{pw:identity}
+ \mathcal B^{2l}\partial^l f_\rho
+     =x^{a_\rho}y^{b_\rho}W_{l,\rho}.
+\end{equation}
+Each step increases either partial degree by at most $2d_0+4$.
+Every minor thus has bidegree at most
+\[
+ h_t=t\bigl(k+t(2d_0+4)\bigr)\le 2\nu k .
+\]
+
+\begin{lemma}\label{pw:nondiv}
+The irreducible polynomial $F$ does not divide $\mathcal W$.
+\end{lemma}
+\begin{proof}
+If it did, \eqref{pw:identity} would give a singular Wronskian over
+$\mathcal K$. Choose a smallest subfamily with singular Wronskian,
+always taking the first as many rows as columns. It has at least two
+columns since each $f_\rho$ is nonzero modulo $F$. Express its last
+column in terms of the other $p$ columns, say with coefficients
+$c_1,\ldots,c_p\in\mathcal K$. This is possible in rows $0,\ldots,p-1$
+by minimality, and the same equation holds in row $p$ by singularity.
+Differentiate the first $p$ equations and subtract the next ones.
+The resulting homogeneous system on $\partial c_j$ has invertible
+matrix, so all $c_j$ are constants.
+
+Choose $c_j\ne0$. Apply Cramer's rule to the first $p$ equations after
+multiplying row $l$ by $\mathcal B^{2l}$. Factoring the monomial from
+each column by \eqref{pw:identity} gives
+\[
+ x^{a_*-a_j}y^{b_*-b_j}P=c_j R_1 ,
+\]
+where $*$ denotes the last column and $P,R_1$ are nonzero modulo
+$F$, each a minor of the cleared matrix up to sign. By
+Lemma~\ref{pw:ratio}, the distance of these exponent pairs is at most
+$2[8(d_0+1)]^2(h_t+1)\le\lambda k$. This contradicts separation.
+\end{proof}
+\leannote{\leanref{12377}{Dn.Jet.field\_cleared}\enspace\allowbreak \leanref{11012}{Dn.Curve.constant\_relation}\enspace\allowbreak \leanref{11063}{Dn.Curve.ratio\_minor}\enspace\allowbreak \leanref{12796}{Dn.Curve.nondivides\_of\_gap}}
+
+\subsection{Restriction and the final height comparison}
+
+Take $q=3k$ and $\tau=X-u$. There is a polynomial $v_0(X)$ over
+$\C$ with $v_0(u)=v$ and $F(X,v_0(X))\equiv0\bmod\tau^q$.
+Starting with $v$, at stage $l\ge1$ add a multiple of $\tau^l$ to
+cancel the coefficient of degree $l$. The multiplier in this linear
+equation is $F_Y(u,v)\ne0$.
+The full quotient sum has order at least $q$, so after substitution
+it vanishes modulo $\tau^q$. All terms set aside as multiples of $F$
+vanish separately to this precision. Hence
+\[
+ \sum_{\rho=1}^t e_\rho f_\rho(X,v_0(X))\equiv0\pmod{\tau^q}.
+\]
+Along this polynomial graph \eqref{pw:identity} holds with ordinary
+differentiation and modulus $\tau^{q-l}$ in row $l$. Indeed the
+difference between $\mathcal B$ times the graph derivative of a
+polynomial $P$ and $\Delta P$ on the graph is
+$Xv_0 P_Y(X,v_0)\frac{d}{dX}F(X,v_0)$, divisible by $\tau^{q-1}$.
+Apply the product rule in \eqref{pw:jet}, losing at most one power
+per derivative.
+\leannote{\leanref{9836}{Dn.graph\_lift}\enspace\allowbreak \leanref{10433}{Dn.Columns.restrict\_sum}\enspace\allowbreak \leanref{10033}{Dn.Jet.derivative\_cleared}}
+
+Since $q-t+1\ge k$, the cleared matrix on this graph annihilates the
+vector $(e_\rho X^{a_\rho}v_0^{b_\rho})_\rho$ modulo $\tau^k$.
+Each coordinate is a unit modulo $\tau^k$. Multiplication by the
+adjugate gives $\tau^k\mid\mathcal W(X,v_0(X))$. The two polynomials
+$F,\mathcal W$ now share a root modulo $\tau^k$, so
+\[
+ \tau^k\mid J_1(X)=\Res_Y(F,\mathcal W).
+\]
+This follows also by applying the Sylvester matrix to the vector of
+successive powers of $v_0$, whose first coordinate is one.
+By Lemma~\ref{pw:nondiv} and primitivity of $F$ in $Y$, $J_1$ is a
+nonzero integer polynomial. Therefore
+\begin{equation}\label{pw:final}
+ (|u|-1)^k\le\|J_1\|_1\le (B^{d_0})^{h_t}\|\mathcal W\|_1^{d_0}.
+\end{equation}
+\leannote{\leanref{10089}{Dn.Jet.row\_vanishing}\enspace\allowbreak \leanref{9462}{Dn.Sylvester.dvd\_resultant\_of\_eval}\enspace\allowbreak \leanref{10446}{Dn.Columns.surviving\_height}\enspace\allowbreak \leanref{12863}{Dn.finite\_height}}
+
+For clarity we give the estimates making \eqref{pw:final} impossible.
+Set $b_1=k+t(2d_0+4)$ and
+\[
+ C_t=(d_0 B^{d_0})^2\bigl(2b_1+A+4t(d_0+2)\bigr)+1.
+\]
+One step of \eqref{pw:jet} increases the coefficient norm by a factor
+at most $C_t$. Indeed, $\|\mathcal B\|_1\le d_0B^{d_0}$,
+$\|Q_{a_\rho,b_\rho}\|_1\le A d_0B^{d_0}$ and on polynomials of
+bidegree at most $b$ the operator $\Delta$ has norm at most
+$2b d_0 B^{d_0}$. Apply the latter estimate also to $\mathcal B$
+with $b=d_0+2$. Thus
+\[
+ \|\mathcal W\|_1\le\bigl(t C_t^t 2^{8k}\ell\bigr)^t .
+\]
+Writing $C_t^{(1)}$ for the expression for $C_t$ with $B=1$ gives
+$C_t\le B^{2d_0} C_t^{(1)}$. We have $\log C_t^{(1)}\le10W$
+since $b_1\le2k$, $A\le10^9m$ and $t<10^{17}$. Consequently
+\[
+ \log\bigl(t(C_t^{(1)})^t 2^{8k}\ell\bigr)
+ \le 10^{21}W\le k\log B.
+\]
+The right side of \eqref{pw:final} is at most
+$B^{d_0 h_t+d_0t(2d_0t+k)}$. Its exponent is less than $32d_0^2k$
+because $h_t\le2\nu k$, $2d_0t\le k$ and $t\le\nu<d_0$.
+This contradicts \eqref{pw:constants}.
+\leannote{\leanref{10318}{Dn.Jet.Bound.numerator}\enspace\allowbreak \leanref{10381}{Dn.Jet.Bound.wronskian}\enspace\allowbreak \leanref{15469}{D18.Uniform.Regime.numBudget}\enspace\allowbreak \leanref{14028}{Dn.Curve.sparse\_order}\enspace\allowbreak \leanref{14119}{Dn.Box.sparse\_order}}
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:power}]
+The contradiction applies to the very polynomial of
+Proposition~\ref{pw:high}, since all its scalar weights are nonzero
+by \eqref{pw:arch}. It excludes both strict height inequalities
+holding together. Squaring the resulting bound and using
+$(3+|n|)^2\le18+2N(n)$ proves the norm version.
+\end{proof}
+\leannote{\leanref{15565}{D18.Uniform.regime\_empty}\enspace\allowbreak \leanref{15597}{D18.Uniform.power\_bound\_complex}\enspace\allowbreak \leanref{15585}{D18.Uniform.power\_bound}}
+
+The exclusion of $n=0$ is necessary for this uniform estimate.
+Four distinct positive integer squares form a $D(0)$-quadruple,
+and the third and fourth can exceed any prescribed threshold and
+power in succession.
+\leannote{\leanref{15589}{D18.Uniform.power\_bound\_iff}}
+
+\section{Effective varying-triple descent}\label{sec:descent}
+\begingroup
+\def\LL{\mathcal L}
+\def\I{\mathcal I}
+\def\sgn{\operatorname{sgn}}
+
+\begin{theorem}\label{thm:descent}
+There is a total computable function $H\colon R\times\N\to\N$ with the
+following property. Let $n$ be nonsquare and $m\in\N$. Every ordered
+$D(n)$-quadruple $a,b,c,d$ failing \eqref{eq:exception} in that ordering satisfies
+\[
+  N(d)\le N(c)^m\quad\Longrightarrow\quad N(c)\le H(n,m).
+\]
+\end{theorem}
+\leannote{\leanref{25600}{D18.Descent.pointwise}\enspace\allowbreak \leanref{25607}{D18.Descent.effective\_descent}}
+
+The cutoff will be the square of a level in a search over real polynomial
+conditions. We prove that any infinite run of this search would produce a
+ring of sequences containing a nonexceptional quadruple for which the
+third entry grows without bound and the fourth satisfies the input power
+bound. Every bounded polynomial over $R$ in the coordinates would be
+constant. This discreteness property will give a contradiction through
+three steps. A cubic lower bound for $D$ controls the possible reductions.
+A trace comparison excludes a fixed first pair, and two small linear forms
+exclude a regular first triple. Finally the two simultaneous Pell equations
+force incompatible congruences or leading coefficients.
+
+In the proof let $M$ denote the arbitrary input $m$. We put $w=\sqrt{-2}$
+and write $A,B,C,D$ for the complex moduli of $a,b,c,d$, respectively.
+The letter $z$ in a list of ten coordinates denotes a square root at $cd$.
+We usually write it as $\zeta$.
+
+\subsection{The level test}\label{de:sec1}
+Assume throughout the proof that $n$ is nonsquare, so $n\ne0$. The norm on $R$ is Euclidean. Rounding both rational coordinates to the
+nearest integers leaves squared modulus at most $1/4+2/4<1$. In particular
+$R$ is integrally closed in $K$, its only units are $\pm1$, and $n$ is
+nonsquare also in $K$.
+
+Use the pairing function of Lean, given by
+$\langle i,k\rangle=k^2+i$ if $i<k$ and $i^2+i+k$ otherwise.
+Write $\sigma(\langle i,k\rangle)=i-k$. Let $P_0$ be coordinate zero.
+To decode $P_{h+1}$, unpair $h$ as $(t,e)$ and $e$ as $(i,k)$. Tag zero
+gives coordinate $e\bmod 10$, tag one the constant $\sigma(i)+\sigma(k)w$, tags two and three the sum and difference $P_i\pm P_k$
+respectively, and every larger tag the product. Both recursive arguments
+are at most $h$. Each expression occurs, by induction on its construction
+and the surjectivity of the signed integer decoder.
+\leannote{\leanref{15639}{D18.DescentLevel.Expr}\enspace\allowbreak \leanref{15647}{D18.DescentLevel.eval}\enspace\allowbreak \leanref{25485}{D18.Algorithm.P}\enspace\allowbreak \leanref{25499}{D18.Algorithm.P\_surjective}}
+
+At positive level $j$ test $P_0,\ldots,P_{j-1}$. Ask for ten complex
+numbers $a,b,c,d,r,s,t,x,y,z$ with the following properties.
+\begin{enumerate}
+\item The four entries are distinct, $1\le A\le B\le C\le D\le C^M$ and
+$C>j$. The six square equations are
+\[
+ \begin{aligned}
+ r^2&=ab+n,&s^2&=ac+n,&t^2&=bc+n,\\
+ x^2&=ad+n,&y^2&=bd+n,&z^2&=cd+n .
+ \end{aligned}
+\]
+For $\epsilon,\delta\in\{1,-1\}$ forbid the simultaneous equalities
+$d=b+c+2\epsilon t$ and $ad+n=(r+\delta s)^2$. This excludes \eqref{eq:exception} with
+all choices of signs.
+\item For every tested expression $P$, require $|P|>j$ or
+$P\in\{u+vw:u,v\in\Z,\ u^2+2v^2\le j^2\}$.
+\item For all tested $P,Q$, require $P^2=nQ^2\Rightarrow Q=0$.
+\end{enumerate}
+All tests have rational coefficients in the real coordinates in the basis
+$1,w$. In particular replace $D\le C^M$ by $D^2\le(C^2)^M$.
+
+For a nonsquare input return $H(n,M)=j^2$ at the first infeasible level.
+For a square input set $H(n,M)=0$. Whenever the search stops, this answer
+is correct. A genuine nonexceptional quadruple with $C>j$ and $D\le C^M$
+would pass all tests. Its coordinates and roots are integral, and a violation
+of the last test would make $n$ a square in $K$.
+\leannote{\leanref{15625}{D18.DescentLevel.nonsquare\_ratio}\enspace\allowbreak \leanref{15673}{D18.DescentLevel.tests}\enspace\allowbreak \leanref{15677}{D18.DescentLevel.integral\_tests}\enspace\allowbreak \leanref{15707}{D18.DescentLevel.Feasible}\enspace\allowbreak \leanref{15719}{D18.DescentLevel.pointwise\_of\_infeasible}}
+
+\subsubsection{Deciding a level by sign elimination}
+Write each complex coordinate as $u+vw$, $u,v\in\R$. Multiplication is
+$(u,v)(r,s)=(ur-2vs,us+vr)$, and squared modulus is $u^2+2v^2$.
+For the disk test it suffices to enumerate integer pairs in $[-j,j]^2$
+and retain those in the disk. Thus feasibility is an existential Boolean
+combination of polynomial sign tests in twenty real variables with integer
+coefficients. The following construction supplies the decision procedure
+used here.
+\leannote{\leanref{25188}{D18.QE.CTerm.points\_surjective}\enspace\allowbreak \leanref{25326}{D18.QE.prefixTest\_ok}\enspace\allowbreak \leanref{25428}{D18.QE.levelFormula\_exists}}
+
+\begin{lemma}\label{de:elim}
+One can compute precisely the simultaneous sign vectors realized by a finite
+list of integer polynomials on $\R^r$.
+\end{lemma}
+\begin{proof}
+Expand in the last variable $X$, viewing coefficients as polynomial
+expressions in the other variables. We describe a finite computation at
+a fixed specialization of those variables. It requests only signs of
+coefficient expressions and therefore works uniformly over all
+specializations.
+
+Remove a polynomial $P=p+aX^d$ of maximal formal degree $d>0$, with
+$\deg p<d$. Enlarge the remaining list to a list $L$ by adjoining the
+successive derivatives of all the original polynomials, including $P'$,
+down to the zero polynomial. For each possible leading term of a member
+of $L$ after specialization, write the corresponding truncation as
+$Q=q+bX^e$, $e\le d$. Adjoin to the recursive problem the polynomial
+\[
+ b^2p-abX^{d-e}q .
+\]
+This polynomial has degree less than $d$. When the chosen leading term is
+correct, $b\ne0$, and at every root of $Q$ its value is $b^2P$. Signs of
+the original coefficients tell us which truncation applies, including the
+case that a polynomial vanishes identically. The recursive problem on $L$
+and all these auxiliary polynomials has fewer polynomials of degree $d$.
+Thus induction on the maximal formal degree and its multiplicity suffices.
+Constant lists require only coefficient signs.
+
+From the recursive vectors keep the signs on $L$ at each root of a
+nonzero member of $L$, adjoining the sign of $P$ by the preceding rule.
+Also form the two vectors far to the left and right from the leading
+terms, using degree parity on the left. All these vectors are realized.
+To fill in the intervals we do not need to order or isolate the roots.
+
+Call two signs compatible if they agree or one is zero. For any two of
+the retained vectors compatible on $L$, take points realizing them.
+On the open interval between distinct such points each member of $L$ has
+the nonzero endpoint sign, or zero if both signs are zero. Indeed this
+follows by induction up the derivative chains. A derivative with fixed
+sign makes its primitive monotone, strictly so unless the derivative is
+zero throughout. This gives the asserted interior sign in every
+compatible case. In particular $P$ is monotone. If its endpoint signs
+are compatible, take their interior sign by the same rule. Otherwise all
+three signs occur in the interior by continuity. Equal points only
+reproduce a vector already present. The construction therefore adds
+only realized vectors. Conversely any point missed by the root and
+outer vectors lies between two such points with no intervening zero of
+a nonzero member of $L$. These endpoints are compatible on $L$, so
+the construction includes its vector. This proves exactness.
+
+All possible truncations and all coefficient queries were generated
+in finite lists before specialization. Apply the same procedure in
+$r-1$ variables to the list of requested coefficients, run the last
+variable computation for each resulting sign vector, and take their
+union. The base case $r=0$ uses exact integer arithmetic.
+\end{proof}
+\leannote{\leanref{22691}{D18.QE.Poly.val\_deriv}\enspace\allowbreak \leanref{22889}{D18.QE.cell\_blend}\enspace\allowbreak \leanref{22910}{D18.QE.cell\_realize}\enspace\allowbreak \leanref{23090}{D18.QE.cancel\_sign}\enspace\allowbreak \leanref{23195}{D18.QE.edges\_ok}\enspace\allowbreak \leanref{23350}{D18.QE.fill\_ok}\enspace\allowbreak \leanref{23529}{D18.QE.peel\_good}\enspace\allowbreak \leanref{23566}{D18.QE.eliminate\_good}\enspace\allowbreak \leanref{23643}{D18.QE.vectors\_ok}\enspace\allowbreak \leanref{25451}{D18.QE.decideFeasible\_iff}}
+
+\subsubsection{The ring forced by an infinite run}
+Suppose every positive level is feasible. A point at level one also works
+at level zero. Choose a complex point at each level. For any fixed column
+of values $P_i$, the tests force every bounded subsequence eventually
+into a finite subset of $R$. Hence one can select a constant subsequence
+in $R$ unless the column already tends to infinity in modulus. Repeat
+within nested infinite sets of indices and choose the $k$th diagonal
+index in the $k$th set, strictly larger than its predecessor. Every
+column on this diagonal is eventually a constant in $R$ or tends to
+infinity in modulus. Every given pair of columns eventually satisfies
+the nonsquare test.
+\leannote{\leanref{15804}{D18.Descent.diagonal\_selection}\enspace\allowbreak \leanref{15842}{D18.DescentLevel.tests\_diagonal}}
+
+Identify sequences equal eventually. Every nonzero polynomial sequence
+is eventually nonzero, so the ring $\I$ of polynomial sequences is a
+domain. Its fraction field excludes $\sqrt n$ by the pair tests. Put
+$\LL=K\I$, the localization by nonzero constants in $R$. Each element
+of $\LL$ has a fixed denominator. If bounded it is constant in $K$, and
+if $o(1)$ it is zero. Congruences modulo $v$ mean membership of the
+difference in $v\LL$.
+
+For clarity we describe how to make the growth comparisons simultaneous.
+Fix a nonprincipal ultrafilter on the diagonal indices and work in the
+field of complex sequences modulo equality on a set in the ultrafilter.
+The preceding domain embeds by the dichotomy just proved. For $x\ne0$
+record $\nu(x)$, the class of $\log|x|$ modulo bounded real sequences
+in the corresponding ordered real field. The bounded elements form a
+convex additive subgroup. Thus $\nu(xy)=\nu(x)+\nu(y)$,
+$\nu(x)\le\nu(y)$ means $x=O(|y|)$, and strict inequality means
+$x=o(|y|)$. The triangle inequality gives
+$\nu(x+y)\le\max(\nu(x),\nu(y))$ when the sum is nonzero, with equality
+for unequal orders. One may equivalently use a rational linear
+projection with the bounded elements as kernel, as in the formalization.
+In particular $X\in Y\LL$ and $X=o(|Y|)$ force $X=0$ for $Y\ne0$.
+These statements follow directly from the dichotomy and remain true
+after adjoining any fixed denominators from $R$.
+\leannote{\leanref{16875}{D18.Gr.fin}\enspace\allowbreak \leanref{16887}{D18.Gr.proj}\enspace\allowbreak \leanref{16921}{D18.Gr.v}\enspace\allowbreak \leanref{16925}{D18.Gr.vmul}\enspace\allowbreak \leanref{16967}{D18.Gr.vadd}\enspace\allowbreak \leanref{22384}{D18.Gr.Bridge.Diagonal.fixed}\enspace\allowbreak \leanref{22368}{D18.Gr.Bridge.Diagonal.ns}\enspace\allowbreak \leanref{25133}{D18.Gr.Bridge.of\_feasible}}
+
+We use ordinary subsequence language below. In any finite set of
+comparisons we may pass to subsequences so that bounded ratios have
+limits, unbounded sizes tend to infinity, and all discrete choices
+from finite sets are fixed. The same choices are made by limits in the
+ultrafilter, using compactness of closed bounded disks. All claims that
+a small expression vanishes are applied only after checking membership
+in $\LL$ or in an indicated multiple of it. Radical expressions outside
+that ring need not have this property. Write $f\sim g$ for $f/g\to1$
+and $X\asymp Y$ for two-sided bounds on positive sizes. The implicit
+constants may depend on fixed data.
+\subsection{Discreteness and the cubic gap}\label{de:sec2}
+\subsubsection{A gap estimate stable under reduction}
+Use $s_a=s,s_b=t,x_a=x,x_b=y,\ \zeta=z$. We may take the roots at
+all growing products $pq$ to be asymptotic to $\sqrt p\sqrt q$ for
+preselected square roots of the entries. We call such choices compatible.
+Write $s_p^2=pc+n$, $x_p^2=pd+n$ for $p=a,b$, and $\zeta^2=cd+n$.
+Set $v=\sqrt D/\sqrt C$ and $X_p=s_px_p-p\zeta$. Then
+\[
+ 2\zeta X_p=n(c+d-p)+(n^2-X_p^2)/p,
+ \qquad |X_p|=O(v).
+\]
+The estimate follows by rationalization with $s_px_p+p\zeta\sim2p\sqrt c\sqrt d$.
+If $X_a=X_b=X$, subtraction gives $X^2=n(ab+n)$. Since $ab+n$ is a
+square in $\LL$, we would have $ab=-n$ and $X=0$, so $c+d=a+b$.
+But then $(ac+n)/(bd+n)=-a/b=a^2/n$ is a nonzero square, again impossible.
+Therefore $|X_a-X_b|\gg1$. Subtraction yields
+\begin{equation}
+ Cv\ll B+v^2/A.
+ \label{de:eq2}
+\end{equation}
+If $v$ is unbounded, take a subsequence with $v\to\infty$. Absorbing $B$ gives
+$D\gg A^2 C^3$. The same conclusion holds if $B=o(C)$.
+The argument also works for an ordered quadruple with entries and roots in
+$\LL$ when their nonzero moduli are bounded below. Only discreteness,
+nonsquareness in the fraction field, and fixed denominators were used.
+
+\subsubsection{The bounded-ratio case}
+If $v$ stays bounded, \eqref{de:eq2} forces $B\asymp C\asymp D$. For $h^2=bc+n$,
+$y^2=bd+n$ and the chosen $\zeta$, take signs with $hy\zeta\sim bcd$.
+Then
+\[
+ E_\pm=n(b+c+d)+2bcd\pm2hy\zeta,\qquad
+ E_+E_-=n^2((d-b-c)^2-4bc-4n).
+\]
+Since $|E_+|\asymp C^3$, we get $E_-=O(1/C)$, hence $E_-=0$.
+Choose $h$ anew to have $d=b+c+2h$.
+Take $r^2=ab+n$, $s^2=ac+n$ with $rs\sim ah$. Then
+\[
+ (rs)^2-a^2h^2=n\{a(b+c-a)+n\}
+\]
+gives $rs-ah=O(1)$. Thus $(r+s)^2-(ad+n)=O(1)$. Since a root of
+$ad+n$ grows, one of the two linear factors tends to zero, after choice of sign.
+Discreteness forces equality. Now $ah=rs+n/2$ and $h^2=bc+n$ give \eqref{eq:exception}
+exactly, which was excluded. Hence in the rest of the proof
+\begin{equation}
+ \boxed{D\gg A^2 C^3.}\label{de:eq3}
+\end{equation}
+
+In particular there is a fixed $\delta>0$ with $D\ge\delta A^2C^3$
+on an infinite set of indices. Restricting to this subsequence preserves
+all the diagonal properties. This explains how the lower bound is used
+in the ordinary limit arguments below without adding any inequality to
+the finite level test.
+\leannote{\leanref{24938}{D18.Gr.Bridge.plain\_gap}\enspace\allowbreak \leanref{24852}{D18.Gr.Bridge.bounded\_regular}\enspace\allowbreak \leanref{24888}{D18.Gr.Bridge.regular\_conic}\enspace\allowbreak \leanref{25086}{D18.Gr.Bridge.gap\_or\_conic}\enspace\allowbreak \leanref{25012}{D18.Gr.Bridge.frequent\_gap}\enspace\allowbreak \leanref{25107}{D18.Gr.Bridge.plain\_model}}
+\subsection{Excluding a fixed first pair}\label{de:sec3}
+If $B$ stays bounded, then $a,b$ are fixed nonzero elements of $R$.
+We now rule out this case. The later arguments for $B\to\infty$
+allow arbitrarily slow growth. With compatible signs, let
+\[
+ L=n(b-a),\quad \lambda=L/(4ab),\quad h=(a+b)/(b-a),
+\]
+\[
+ u=\frac{\sqrt b\,s_a+\sqrt a\,s_b}{\sqrt L},\qquad
+ v=\frac{\sqrt b\,x_a+\sqrt a\,x_b}{\sqrt L}.
+\]
+The inverses use minus instead of plus. Consequently
+\[
+ c=\lambda(u^2+u^{-2}-2h),\qquad d=\lambda(v^2+v^{-2}-2h).
+\]
+Here $a,b,h,\lambda\in K$, $h^2\ne1$, $|u|\asymp\sqrt C$ and
+$|v|\asymp\sqrt D$. For fixed integers $r',s'$ of even sum, the trace
+$u^{r'}v^{s'}+u^{-r'}v^{-s'}$ belongs to $\LL$. Indeed express negative
+powers by the minus formulas. Odd powers of $\sqrt a$ cancel and the
+remaining powers of $\sqrt b$ are even as well. Denominators are fixed.
+\leannote{\leanref{19825}{D18.NewPair.parameters}\enspace\allowbreak \leanref{19868}{D18.NewPair.branch}\enspace\allowbreak \leanref{19896}{D18.NewPair.coords}\enspace\allowbreak \leanref{20284}{D18.NewPair.four\_traces}\enspace\allowbreak \leanref{19612}{D18.NewPair.trace\_families}}
+\subsubsection{Forcing an integer exponent}
+Let $f(T)=\sqrt{1-2hT+T^2}=\sum f_iT^i$ at zero. Then
+$f_0=1$, $f_1=-h$, $f_2=(1-h^2)/2\ne0$ and
+$i f_i=(2i-3)h f_{i-1}-(i-3)f_{i-2}$ for $i\ge2$ by differentiation.
+In particular no two consecutive coefficients from $f_2$ onward vanish.
+
+Choose a fixed $k\ge1$ with
+\[
+  (2k-1)\nu(u)<\nu(v)\le(2k+1)\nu(u).
+\]
+Such an index exists since $3\nu(u)\le\nu(v)\le M\nu(u)$ by \eqref{de:eq3}.
+Choose the sign of $\zeta$ so that
+\[
+ \zeta/\lambda=uv f(u^{-2})f(v^{-2})+O(1/|uv|).
+\]
+This follows from $\zeta^2=cd+n$ by rationalization. Subtract the traces
+through order $k$, obtaining
+\[
+ \theta=\zeta/\lambda-\sum_{i=0}^k f_i(vu^{1-2i}+v^{-1}u^{2i-1})\in\LL .
+\]
+Put $X=vu^{-2k-1}$, $Y=v^{-1}u^{2k-1}$, so $XY=u^{-2}$. For $k\ge2$,
+\[
+ \theta=f_{k+1}X-f_kY+
+ O\big((|X|+|Y|)|u|^{-2}\big).
+\]
+Indeed the next Taylor term has size $O(|X||u|^{-2})$, and the terms
+of the reversed sum below its leading power are $O(|Y||u|^{-2})$.
+The factor $f(v^{-2})-1$ contributes $O(|u/v|)$, covered by the latter
+bound when $k\ge2$. For $k=1$ the same calculation with this last
+error retained still gives $\theta=O(1)$.
+
+Equality at the upper endpoint gives $j=2k+1$ with $\nu(v)=j\nu(u)$
+and bounded $\theta$. Otherwise $k\ge2$ and both $X,Y$ tend to zero.
+Thus $\theta=0$. Since $XY=u^{-2}$, the error is $o(|X|)$ and $o(|Y|)$.
+Neither coefficient can vanish singly, and consecutive coefficients
+cannot both vanish. Hence $\nu(X)=\nu(Y)$, giving $j=2k$. We have shown
+in either case that $j\ge3$, $\nu(v)=j\nu(u)$ and $\theta\in K$, with
+$\theta=0$ if $j$ is even.
+\leannote{\leanref{19350}{D18.NewPair.recf}\enspace\allowbreak \leanref{19359}{D18.NewPair.adjacent}\enspace\allowbreak \leanref{20331}{D18.NewPair.normal\_root}\enspace\allowbreak \leanref{20025}{D18.NewPair.Frame.estimate}\enspace\allowbreak \leanref{20091}{D18.NewPair.Frame.balanced}\enspace\allowbreak \leanref{20128}{D18.NewPair.Frame.exponent}}
+
+\subsection{A polynomial identity for a fixed pair}\label{de:sec4}
+Write $\gamma=v/u^j$. The trace $\gamma^2+\gamma^{-2}$ belongs to
+$\LL$ and is bounded, hence constant. Therefore $\gamma$ is a fixed
+nonzero complex number, since it is a root of a fixed quartic and we
+can pass to a subsequence. Set
+\[
+ S(U)=\sum_{i=0}^k f_i
+   (\gamma U^{j+1-2i}+\gamma^{-1}U^{-j-1+2i}).
+\]
+Then $\zeta/\lambda=S(u)+\theta$. The square equation gives the Laurent
+polynomial identity
+\[
+ (S(U)+\theta)^2=(U^2+U^{-2}-2h)
+  (\gamma^2U^{2j}+\gamma^{-2}U^{-2j}-2h)+n/\lambda^2 .
+\]
+It holds at $U=u$ and $|u|\to\infty$, so after clearing negative powers
+the difference has infinitely many roots. The coefficients are fixed.
+
+When $j$ is even, parity forces $\theta=0$. Thus $Q(W)=U^{j+1}(S(U)+\theta)$,
+$W=U^2$, is a polynomial with leading coefficient $\gamma$ and constant
+$\gamma^{-1}$. Its square is
+\[
+ (W^2-2hW+1)(\gamma^2W^{2j}-2hW^j+\gamma^{-2})+
+ (n/\lambda^2)W^{j+1}.
+\]
+For comparison, the formal proof uses $x=u^{-2}$, $y=v^{-2}$,
+$(uv)^{-1}$ and $\zeta/(\lambda uv)$ as its normalized coordinates.
+Its polynomial in $X$ is $\gamma^{-1}X^{j+1}Q(X^{-1})$, with constant
+term one.
+
+At either end the first $j$ coefficients come from the binomial series $f$.
+Thus $\gamma f_{j+1-r}=\gamma^{-1} f_r$ for $2\le r\le j-1$.
+
+To see the overlap directly, reduce the square modulo $W^j$ and take
+the unique square root with prescribed nonzero constant coefficient.
+Apply the same argument to the reciprocal polynomial. The two
+prescriptions give the displayed equality at every shared coefficient.
+Use $f_3=hf_2$ and $f_4=(5h^2-1)f_2/4$.
+For $j\ge5$ insert $r=2,3,4$ into the recurrence at $j-1$. This gives
+\[
+ 0=(j-1)f_2-(2j-5)hf_3+(j-4)f_4=3j(1-h^2)^2/8,
+\]
+impossible. For $j=4$ the two relations and $f_3=hf_2$ give $h^2=1$.
+
+For $j=3$ we obtain $\gamma^2=1$ and
+$Q=\gamma(W^4-hW^3+f_2W^2-hW+1)$. The $W^3$ coefficient of $Q^2$
+gives $-2h(1+f_2)=-2h$, so $h=0$. The $W^4$ coefficient then gives
+$n/\lambda^2=9/4$, contradicting nonsquareness in $K$. Hence $B\to\infty$.
+\leannote{\leanref{20220}{D18.NewPair.Frame.ratio}\enspace\allowbreak \leanref{20233}{D18.NewPair.Frame.middle}\enspace\allowbreak \leanref{19768}{D18.NewPair.noSquare}\enspace\allowbreak \leanref{20261}{D18.NewPair.Frame.impossible}\enspace\allowbreak \leanref{20346}{D18.NewPair.exclude}\enspace\allowbreak \leanref{23914}{D18.Gr.Bridge.Quad.bp}}
+\subsection{A regular first triple cannot persist}\label{de:sec5}
+Call the first triple regular if $c=a+b+2r$ for some sign of $r$.
+In this section $t$ is a difference of radicals and $H$ a pair root.
+Suppose $c=a+b+2r$ with $r^2=ab+n$. Choose $v^2=b$, $l^2=c$ so that
+$H=b+r\sim vl$ since $H^2=bc+n$. Put
+\[
+ t=l-v,\quad q=l+v,\quad E=H-vl,\quad J=H+vl.
+\]
+Then $EJ=n$, $t^2=a+2E$, $tq=c-b$ and $C\asymp B$ by regularity.
+Choose $u^2=a$ with $t\sim u$ and signs $x\sim u\sqrt d$, $y\sim v\sqrt d$,
+$\zeta\sim l\sqrt d$ for the three roots at $d$.
+
+Write $\kappa=u/v$ and $K_0=a/(vl)$, so $|K_0|\le1$ exactly.
+Here $r=vt+E$, $E=O(1/B)$ and $t/u=1+O(1/(AB))$.
+We have $|\kappa|\le1$, $|1+\kappa|\ge1-o(1)$, $|q|\asymp\sqrt B$.
+With $R_*=\sqrt{D/A}$ use \eqref{de:eq3} and $D\le C^M$ to take a fixed $m\ge2$
+such that
+\[
+ B^{m-3/4}\le R_*\le B^{m+1/4}.
+\]
+The intervals cover the range since $R_*\gg B^{3/2}$. Only finitely
+many indices occur since $C\asymp B$ and $R_*\le C^{M/2}$. Here $m$
+is a local truncation index. We may also take a convergent subsequence
+of $l/v$. Its limit $V$ is nonzero and the limiting value of $K_0$ is
+$(V-1)^2/V$ by $t^2=a+2E$.
+
+\subsubsection{Two simultaneous small forms}
+Let $C_j=\binom{2j}{j}$, $e_j=(-1)^j C_j/2^j$ and define
+\[
+ L_j=-a^j u+t\sum_{i=0}^j e_i a^{j-i}E^i,\qquad
+ G_m=(c-b)L_{m-1}+e_m q E^m.
+\]
+Reduce using the formal relations $u^2=a,v^2=b,l^2=c$. Each is a linear form
+$F=\alpha u+\beta v+\gamma l$ with coefficients in $\LL$. Use its formal
+coefficients even when numerical radicals are dependent. Write
+$F^*=\alpha x+\beta y+\gamma\zeta$. Then
+\[
+ aG_m-(c-b)L_m=-2e_m q E^{m+1},
+ \qquad
+ \Delta(F):=F^*-(\zeta/l)F
+ =n\left(\frac{\alpha(c-a)}{cx+ul\zeta}+
+           \frac{\beta(c-b)}{cy+vl\zeta}\right).
+\]
+The first identity is coefficientwise by $tq=c-b$ and $t^2=a+2E$.
+The second follows by rationalization. The $v$ coefficients of $tE^j,qE^j$
+are $(tE^j-qJ^j)/(2v),(qE^j-tJ^j)/(2v)$ by negating $v$.
+Consequently the $u,v$ coefficient sizes are $A^m,O(B^m)$ for $L_m$
+and $O(\sqrt{AB}A^{m-1}),O(|\kappa|B^m)$ for $G_m$.
+
+The two denominators in $\Delta$ have moduli comparable respectively
+to $C\sqrt{AD}$ and $C\sqrt{BD}$. Thus
+\[
+ |\Delta(F)|\ll\frac{|\alpha|}{\sqrt{AD}}+
+                 \frac{|\beta|\sqrt A}{B\sqrt D}.
+\]
+This is $O(B^{m-1}/R_*)$ for both forms, using $m\ge2$ and $A\le B$.
+Expand $u=t(1+2E/a)^{-1/2}$ through the first omitted term. For fixed $j$,
+\[
+ L_j\sim-e_{j+1}tE^{j+1}/a
+ \sim\frac{(-1)^j B_j n^{j+1}}{2\cdot4^j u(vl)^{j+1}},
+ \qquad B_j=\binom{2j+1}{j}.
+\]
+
+\leannote{\leanref{16131}{D18.RegularDescent.coeff\_eval}\enspace\allowbreak \leanref{16188}{D18.RegularDescent.combination}\enspace\allowbreak \leanref{20958}{D18.RegularDescent.Series.leading\_limit}\enspace\allowbreak \leanref{21006}{D18.RegularDescent.Series.l\_main}\enspace\allowbreak \leanref{21027}{D18.RegularDescent.Series.g\_main}\enspace\allowbreak \leanref{21484}{D18.RegularDescent.Series.window}}
+
+\subsection{Two incompatible evaluations}\label{de:sec6}
+The coefficient identity gives $G_m=O(\sqrt B/(A B^{m+1}))$.
+The two starred forms therefore have total modulus
+\[
+ O\left(\frac{R_*}{|\kappa|B^{m+1}}+\frac{B^{m-1}}{R_*}\right)=o(1)
+\]
+since $|\kappa|\ge B^{-1/2}$ and both terms are $O(B^{-1/4})$.
+The starred forms lie in $\LL$, hence vanish. The passage to starred
+forms is linear on the three formal coefficients. In particular it
+preserves the first coefficient identity even when the radicals satisfy
+additional linear relations at the chosen points. For $Q=qE^{m+1}$ we get
+$-2e_mQ^*=aG_m^*-(c-b)L_m^*=0$ by applying the star map to the coefficient identity. Write $Q=\beta v+\gamma l$
+and $Q'=tJ^{m+1}=-\beta v+\gamma l$. Then
+\[
+ Q(ly+v\zeta)=Q'(ly-v\zeta)
+\]
+because the difference equals $2vl(\beta y+\gamma\zeta)$.
+Multiply by $ly+v\zeta$, use $(ly)^2-(v\zeta)^2=ntq$ and $EJ=n$, and cancel
+the nonzero factors. This gives
+\[
+ n^m(ly+v\zeta)^2=t^2 J^{2m+2}.
+\]
+As $t\sim u$, $J\sim2vl$ and $ly+v\zeta\sim2vl\sqrt d$, we obtain
+\begin{equation}
+ \frac{n^m d}{4^m a(vl)^{2m}}=1+o(1).\label{de:eq4}
+\end{equation}
+\subsubsection{A second evaluation}
+For $1\le j\le m$ we have
+\[
+ \Delta(L_j)=\frac{(-1)^{j+1}nu(vl)^{j-1}}{2\sqrt d}(T_j+o(1)),
+\]
+\[
+ T_1=3,\quad T_j=-K_0T_{j-1}+(2+K_0/2)C_j\quad(j\ge2).
+\]
+For $j=1$ the form is $-au+(2b+3r)v+(a-2b-r)l$.
+The normalized main term is
+\[
+ -\frac{c-a}{c}+\frac{(2b+3r)(c-b)}{cuv}
+ =\frac{-(1+2\kappa)+(2+3\kappa)(2+\kappa)}{(1+\kappa)^2}+o(1)=3+o(1).
+\]
+Here $r=vt+E$, which also controls the case $\kappa\to0$.
+In $L_j=aL_{j-1}+e_jtE^j$, the first term contributes
+$-K_0 T_{j-1}+o(1)$ in this normalization. The $v$ coefficient of
+$tE^j$ is asymptotic to $-q(2vl)^j/(2v)$. Its contribution after multiplication
+by $e_j$ is therefore $C_j(t/u)q^2/(2vl)+o(1)=(2+K_0/2)C_j+o(1)$,
+since $q^2=4vl+a+2E$. All estimates are uniform as $\kappa$ varies.
+Now $L_m^*=0$ and the expansion in Section~\ref{de:sec5} give
+$n^m d/(4^m a(vl)^{2m})=T_m/B_m+o(1)$.
+Write $P_j=C_j/(j+1)$, $D_j=2C_j-T_j$. Then $D_2=0$ and
+$D_j=K_0(P_{j-1}-D_{j-1})$. As $|K_0|\le1$, for fixed $m\ge2$
+we have
+\[
+ |D_m|\le\sum_{i=2}^{m-1}P_i\le(2/3)P_m,
+\]
+using $P_{i+1}/P_i\ge5/2$ for $i\ge2$. Hence
+$|T_m-B_m|=|P_m-D_m|\ge P_m/3$. This contradicts \eqref{de:eq4}
+without a real-order assumption on the entries.
+
+\leannote{\leanref{16214}{D18.RegularDescent.starred\_eq}\enspace\allowbreak \leanref{16226}{D18.RegularDescent.first\_evaluation}\enspace\allowbreak \leanref{21933}{D18.RegularDescent.Series.Chart.smallL}\enspace\allowbreak \leanref{21941}{D18.RegularDescent.Series.Chart.smallG}\enspace\allowbreak \leanref{21967}{D18.RegularDescent.Series.Chart.conflict}\enspace\allowbreak \leanref{21225}{D18.RegularDescent.Series.limit\_formula}\enspace\allowbreak \leanref{21252}{D18.RegularDescent.Series.limit\_conflict}\enspace\allowbreak \leanref{16060}{D18.RegularDescent.separated}\enspace\allowbreak \leanref{22134}{D18.RegularDescent.no\_regular}\enspace\allowbreak \leanref{23847}{D18.Gr.Bridge.irregular}\enspace\allowbreak \leanref{23861}{D18.Gr.Bridge.irregular\_neg}}
+
+\subsection{Reduction of two simultaneous Pell systems}\label{de:sec7}
+Return to $r^2=ab+n,s^2=ac+n,t^2=bc+n$. The notation of
+Sections~\ref{de:sec5} and~\ref{de:sec6} is local to the regular case.
+We have $B\to\infty$ and a nonregular triple. Take compatible roots
+$r^2=ab+n$, $s^2=ac+n$, $t^2=bc+n$, and let
+\[
+ E_\pm=a+b+c+2(abc\pm rst)/n,\qquad E=E_- .
+\]
+Then $E_+E=(c-a-b)^2-4(ab+n)$, $|E_+|\asymp ABC$,
+$0<|E|\ll C/(AB)$. Thus $C\gg AB$, and if $B=o(C)$ we have
+$|E|\asymp C/(AB)$. In particular $B=o(C)$ if $A\to\infty$.
+Take a subsequence so that either $B=o(C)$ or $B\asymp C$.
+
+For $p=a,b$ use $s_p^2=pc+n$, $x_p^2=pd+n$ as above. Define
+\[
+ T_p=\frac1{\sqrt n}\begin{pmatrix}s_p&p\\c&s_p\end{pmatrix},\qquad
+ \binom{U_j}{W_j}=T_p^{-j}\binom{x_p}{\zeta},\qquad
+ e_j=\frac{W_j^2-n}{c}=\frac{U_j^2-n}{p}.
+\]
+The matrix preserves $cU^2-pW^2$. For fixed $j$, $U_j,W_j$ belong to $\LL$
+for even $j$ and $\sqrt n\LL$ for odd $j$. Also $e_j\in\LL$ by $e_0=d$ and
+\[
+ e_{j+1}=p+c+e_j+2(pce_j-s_p U_jW_j)/n.
+\]
+With $\rho=(s_p+\sqrt p\sqrt c)/\sqrt n$,
+$A_\pm=(\zeta\pm(\sqrt c/\sqrt p)x_p)/2$,
+we have $W_j=A_+\rho^{-j}+A_-\rho^j$ and
+$A_+A_-=n(1-c/p)/4$. Thus $|A_+|\asymp\sqrt{CD}$ and
+$|\rho|\asymp\sqrt{|p|C}$. At any index the inverse formula is
+\begin{equation}
+ \zeta=\tfrac12(W_j+(\sqrt c/\sqrt p)U_j)\rho^j+
+        \tfrac12(W_j-(\sqrt c/\sqrt p)U_j)\rho^{-j}.\label{de:eq5}
+\end{equation}
+Choose the smallest even $j\ge0$ with $X=|A_+\rho^{-j}|\le C$.
+It is positive by \eqref{de:eq3} and bounded in terms of $M$ for sufficiently large
+$C$ since $|A_+|\ll C^{(1+M)/2}$ and $|\rho|\gg\sqrt C$.
+By minimality $X|\rho|^2>C$, so $X\gg1/|p|$. Consequently
+$Y=|A_-\rho^j|\ll C$ since $XY\ll C/|p|$.
+When $|p|\to\infty$, either $X,Y=o(C)$ or one is comparable to $C$
+on a subsequence. In the latter case shift $j$ by $+1$ for large $X$, $-1$
+for large $Y$. In either case the larger summand of size $\asymp C$ is
+divided in modulus by $|\rho|$ and the other, of size $O(1/|p|)$, is multiplied
+by $|\rho|$. The new $W$ is $O(\sqrt{C/|p|})$, so its $e$ is $O(1/|p|)$
+and vanishes. We thus have an even index with $W=o(C)$ or an odd index
+with $e=0$. For fixed $a$ retain the original even reduction with $W=O(C)$.
+All indices can be made constant. We call $e=e_j$ the reduced member
+or seed. For an even index the coordinates lie in $\LL$ and $e\ne0$,
+since otherwise $W_j^2=n$. For an odd index produced by the shift,
+$U_j^2=W_j^2=n$. Thus both coordinates are determined up to a sign.
+No finiteness statement about arbitrary Pell orbits is required.
+
+\leannote{\leanref{17767}{D18.Gr.createTri}\enspace\allowbreak \leanref{17241}{D18.Gr.Pair.back}\enspace\allowbreak \leanref{17272}{D18.Gr.Pair.steps}\enspace\allowbreak \leanref{17210}{D18.Gr.Pair.forward}\enspace\allowbreak \leanref{17332}{D18.Gr.Pair.reduce}\enspace\allowbreak \leanref{17362}{D18.Gr.Pair.oddSeed}\enspace\allowbreak \leanref{17548}{D18.Gr.Pair.split}}
+
+\subsection{Congruences and a common reduced member}\label{de:sec8}
+For an even index $2|k|$, write $w_0^2=ce+n$, $u_p^2=pe+n$.
+Relative signs can be encoded in the nonzero signed integer $k$ since changing
+the sign of $U$ is equivalent in the lower coordinate to reversing the index.
+For an odd index $2j+1$ with $e=0$, the coordinates are $\pm\sqrt n$.
+The two formulas modulo $c^2$ in $\LL$ are
+\begin{equation}
+ \begin{aligned}
+ \pm\zeta&\equiv w_0+(2c/n)(k^2p w_0+k s_p u_p), &&\text{even},\\
+ \pm\zeta&\equiv s_p+(2c/n)j(j+1)p s_p+\sigma(2j+1)c, &&\text{odd},
+ \end{aligned}\label{de:eq6}
+\end{equation}
+where $\sigma=\pm1$. Expand the matrix binomially using that the off-diagonal
+matrix squares to $pc$ times the identity. In the even diagonal coefficient
+the linear term in $pc/n$ is $|k|+\binom{2|k|}{2}=2k^2$ and in the odd case
+it is $j+\binom{2j+1}{2}=2j(j+1)$. In the lower off-diagonal entry only the term with one off-diagonal
+factor contributes modulo $c^2$. For the even power this gives
+$2kcs_p/n$ since $s_p^2\equiv n\bmod c$. For the odd power its
+contribution after applying to the zero seed is $\sigma(2j+1)c$.
+The signs in \eqref{de:eq5} are taken consistently.
+
+If both reductions are even and $W=o(C)$ for each, their coordinates agree
+up to sign by \eqref{de:eq6} modulo $c$. They give the same $e\in\LL$ with $e=o(C)$,
+$e\ne0$ by nonsquareness. It cannot equal an unbounded $p$, since
+$u_p^2=p^2+n$ would contradict discreteness by differencing squares.
+
+\leannote{\leanref{17460}{D18.Gr.Pair.row}\enspace\allowbreak \leanref{17485}{D18.Gr.Reduced.row}\enspace\allowbreak \leanref{17538}{D18.Gr.Odd.row}\enspace\allowbreak \leanref{23956}{D18.Gr.Tri.common}\enspace\allowbreak \leanref{19186}{D18.Gr.Tri.compareEven}\enspace\allowbreak \leanref{19158}{D18.Gr.Tri.compareOdd}}
+
+\subsubsection{A common seed distinct from both entries}
+Assume $e\ne a,b$. Then $a,b,e,c$ form a quadruple over $\LL$.
+Its second smallest modulus is $o(C)$ since $e=o(C)$ and either $B=o(C)$
+or $a$ is fixed. If $B\asymp C$ its third modulus is $B$ and
+\eqref{de:eq2} applied to this new quadruple forces $C\gg B^3$, impossible.
+If $B=o(C)$, the largest modulus $C$ dominates the other three, so the
+same gap gives $C\gg\max(B,|e|)^3$.
+
+Choose $u_p$ in \eqref{de:eq6} so that $F(p)=s_p u_p/w_0\sim p$ whenever $|pe|\to\infty$.
+The overall signs in \eqref{de:eq6} agree after matching $w_0$, since opposite signs
+would give $2w_0\in c\LL$ with $0<|w_0|=o(C)$. Subtraction gives
+\begin{equation}
+ (k^2a-l^2b)+kF(a)-lF(b)=Jc/w_0,\qquad J\in\LL.\label{de:eq7}
+\end{equation}
+We have $J=O(B\sqrt{|e|/C})=O(1)$, so $J\in K$ is fixed. If $|e|\to\infty$,
+then $F(p)=p+n/(2e)+o(1/|e|)$ by expanding
+$F(p)^2=p^2(1+n/(pc))(1+n/(pe))/(1+n/(ce))$.
+Multiply \eqref{de:eq7} by $e$ and use $Jce/w_0=Jw_0-Jn/w_0$.
+The remaining error is $o(1)$ and the two main expressions lie in $\LL$.
+Hence
+\[
+ Jw_0=k(k+1)ae-l(l+1)be+(k-l)n/2 .
+\]
+Squaring modulo $e$ gives $J^2n=(k-l)^2n^2/4$ exactly, since $|e|\to\infty$.
+If $k\ne l$ this would give $n=(2J/(k-l))^2$ in $K$.
+Thus $J=0$ and $k=l$.
+
+\subsection{Common and mixed reductions}\label{de:sec9}
+If $e$ is fixed, $J=0$ by the cubic gap for $a,b,e,c$, and for unbounded $p$
+\[
+ F(p)=p+n/(2e)-n^2/(8pe^2)+O(1/|p|^2+|p|/C).
+\]
+If $a$ is fixed as well, choose the sign so
+$F(a)=\sqrt{a(ae+n)/e}+O(1/C)$, allowing a zero root.
+The coefficient of $b$ in \eqref{de:eq7} forces $l=-1$, and after the constants agree
+the nonzero term of order $1/b$ is impossible. Indeed the remaining
+errors are $O(B^{-2}+B/C)=o(1/B)$ by the reduced cubic gap.
+Otherwise both entries grow.
+Discreteness first gives
+$k(k+1)a-l(l+1)b=(l-k)n/(2e)$.
+Subtract this in \eqref{de:eq7}. The next terms give $k/a-l/b=o(1/A)$, so
+$b/a\to l/k$. Therefore $k^2(k+1)=l^2(l+1)$ and $k=l$ since the function
+is strictly increasing on nonzero integers.
+
+In either case $k=l$ in \eqref{de:eq7} forces $k=l=-1$ by the exact linear relations and
+$a\ne b$. Then $F(a)-a=F(b)-b=L$.
+The quadratic $(ce+n)(X+L)^2-(Xc+n)(Xe+n)$ has leading coefficient $n$
+and roots $a,b$. Its constant term gives $(Lw_0)^2=n(ab+n)$, impossible
+since $ab+n\ne0$ and $n$ is nonsquare in the fraction field.
+
+\leannote{\leanref{20596}{D18.Gr.Common.Sys.main}\enspace\allowbreak \leanref{20622}{D18.Gr.Common.Sys.residue}\enspace\allowbreak \leanref{20704}{D18.Gr.Common.Sys.index}\enspace\allowbreak \leanref{20762}{D18.Gr.Common.Sys.fixed}\enspace\allowbreak \leanref{20814}{D18.Gr.Common.Sys.finish}\enspace\allowbreak \leanref{20744}{D18.Gr.Common.quadratic}\enspace\allowbreak \leanref{20849}{D18.Gr.common\_seed}}
+
+\subsubsection{An odd and an even index when $B=o(C)$}
+Suppose $p$ has odd index $2j+1$ and the other entry $q$ an even index
+$2|l|$ with $W=o(C)$. Here $p,q$ denote $a,b$ in either order. The reduced
+even coordinate is $s_p$ up to sign by \eqref{de:eq6}, so its seed is $p$. Two odd
+indices are impossible by \eqref{de:eq6} since $s,t=o(C)$ and $s^2\ne t^2$.
+Put $P=j(j+1)$ and orient $r$ compatibly. Again $0<|s_p|=o(C)$ aligns
+the overall signs after matching the seeds. We get
+\begin{equation}
+ (Pp-l^2q)s_p-ls_qr+n\sigma(2j+1)/2=Jc,\qquad J\in\LL.\label{de:eq8}
+\end{equation}
+Multiply by $s_p$ and use $s_ps_qr=pqc+n(p+q+c-E)/2$.
+The full equation after multiplication is
+\[
+ \begin{split}
+ 2c\big(Js_p-Pp^2+l(l+1)pq+l\,n/2\big)\\
+ =n\big((2P-l)p-l(2l+1)q+lE+\sigma(2j+1)s_p\big).
+ \end{split}
+\]
+Reduction modulo $c$ gives the exact equality
+\begin{equation}
+ lE=(l-2P)p+l(2l+1)q-\sigma(2j+1)s_p,\label{de:eq9}
+\end{equation}
+since all terms are $o(C)$, including $E=O(C/(AB))$.
+
+In fact, substituting \eqref{de:eq9} in the multiplied equation cancels every term
+outside the multiple of $c$. Cancelling $c$ leaves the exact formula
+\begin{equation}
+ Js_p=Pp^2-l(l+1)pq-l\,n/2.\label{de:eq10}
+\end{equation}
+
+Section~\ref{de:sec13} repeats this calculation with a general constant $Q$ in place
+of $n\sigma(2j+1)/2$.
+
+\subsection{The mixed case and a fixed first member}\label{de:sec10}
+Assume $|p|\to\infty$ in \eqref{de:eq8}--\eqref{de:eq10}. Put $p_0=|p|$, $q_0=|q|$ and
+$S=|s_p|\asymp\sqrt{p_0 C}$. We construct $J'\in K$ for which
+\[
+                  J's_p\equiv-l\,n/2\pmod p.
+\]
+This is impossible. Squaring gives $n(J')^2-l^2n^2/4\in p\LL$.
+A constant in $p\LL$ is zero, so $n=(2J'/l)^2$, a contradiction.
+
+We have $p_0=o(S)$ and $1\ll |E|\asymp S^2/(p_0^2 q_0)$.
+By \eqref{de:eq9} either $|E|\gg S$ or $q_0\gg S$ on a subsequence.
+\begin{itemize}
+\item In the first case $S\gg p_0^2 q_0$. Equation \eqref{de:eq10} gives
+$|J|\ll p_0(p_0+q_0)/S=O(1)$. Take $J'=J$, which belongs to $K$ by boundedness.
+\item In the second case $1\ll |E|\ll S/p_0^2$. Solve \eqref{de:eq9} for
+$s_p=\alpha q+\beta p+\gamma E$ with $\alpha\ne0$ and constants in $K$.
+Put $J'=J+l(l+1)p/\alpha$. Equation \eqref{de:eq10} gives
+\[
+ J's_p=Pp^2+l(l+1)p(\beta p+\gamma E)/\alpha-l\,n/2 .
+\]
+Thus $|J'|\ll(p_0^2+p_0|E|+1)/S=O(1)$ and again $J'\in K$.
+\end{itemize}
+If $A\to\infty$, then $B=o(C)$. Two even reductions give the common
+distinct seed already excluded, two odd ones are impossible, and a mixed
+pair has just been ruled out. Hence $a$ is fixed in $R$.
+
+\leannote{\leanref{17843}{D18.Gr.Cross.identity}\enspace\allowbreak \leanref{17848}{D18.Gr.Cross.exact}\enspace\allowbreak \leanref{17869}{D18.Gr.mixed\_obstruction}\enspace\allowbreak \leanref{17889}{D18.Gr.Cross.impossible}}
+
+\subsubsection{The even reduction at a fixed $a$}
+For $(b,c)$ let $w_0$ be its even reduced coordinate if that case occurs, or
+$t$ for an odd reduction. At $(a,c)$ keep the initial even reduction
+$(U,W)$ with $W=O(C)$. By \eqref{de:eq6}, after choosing signs,
+$W=w_0+J_0 c$ with $J_0\in K$ fixed.
+
+Suppose $w_0=o(C)$ and $J_0\ne0$. Write $w_0^2=ce+n$ with $e=o(C)$,
+$e\ne0$ (take $e=b$ for an odd reduction). Choose the sign of $U$ temporarily
+to have $U\sim J_0 s$. From $U^2=a W^2/c+n(1-a/c)$ we have
+\[
+ V=U-J_0s=(\sqrt a/\sqrt c)w_0+O(C^{-1/2}).
+\]
+Indeed $U$ differs from $(\sqrt a/\sqrt c)W$ by $O(C^{-1/2})$ by
+rationalization, and $s-\sqrt a\sqrt c=O(C^{-1/2})$.
+
+\subsection{The two middle-member ratios}\label{de:sec11}
+Now $V^2-ae=o(1)$, so $V^2=ae$. Since
+$(sV-aw_0)(sV+aw_0)=an(e-a)$ and $sV\sim aw_0$, the first factor
+is $O(\sqrt{|e|/C}+1/\sqrt{C|e|})$, hence zero. Thus $e=a$, and by
+sign choice $w_0=s,V=a$. Substituting $U=a+J_0s$, $W=s+J_0c$
+in the invariant gives $J_0^2=1$. These coordinates come from an odd
+index with zero seed by one shift. Indeed
+\[
+ T_a(\sigma\sqrt n,\sqrt n)^{\rm T}=(a+\sigma s,s+\sigma c)^{\rm T},
+ \quad T_a^{-1}(-\sigma\sqrt n,\sqrt n)^{\rm T}
+       =(-a-\sigma s,s+\sigma c)^{\rm T}.
+\]
+This handles either initial sign of $U$.
+
+If $B=o(C)$ and $(b,c)$ is odd, $w_0=t=o(C)$, so $J_0=0$ and \eqref{de:eq8}--\eqref{de:eq10}
+apply with $p=b$ growing, already impossible. When $(b,c)$ is even we have
+$w_0=o(C)$, and the common-seed argument applies unless $e=a$. In this
+remaining even case $w_0=s$ and the $(a,c)$ reduction is odd with seed zero,
+or even with seed $a$. The comparable odd case is treated separately below.
+
+\leannote{\leanref{19233}{D18.Gr.Pair.small\_shift}\enspace\allowbreak \leanref{19278}{D18.Gr.Pair.shift}\enspace\allowbreak \leanref{24745}{D18.Gr.Tri.even\_even}\enspace\allowbreak \leanref{24779}{D18.Gr.Tri.even\_odd}}
+
+\subsubsection{When $B\asymp C$}
+Pass to a limit $r/s\to\kappa\ne0$. Then $t/c\to\kappa$,
+$b/c\to\kappa^2$. The quantity
+\[
+ h=rs-at=\frac{n\{a(b+c-a)+n\}}{rs+at}
+ \longrightarrow n(\kappa+\kappa^{-1})/2
+\]
+is constant in $K$. Exactly,
+\begin{equation}
+ n(r^2+s^2)-2hrs+h^2-n^2-a^2 n=0.\label{de:eq11}
+\end{equation}
+If $\kappa=\pm1$, then $(r\mp s)^2=a^2$ and the triple is regular.
+If $\kappa\in K$ otherwise, \eqref{de:eq11} gives
+$n(r-\kappa s)(r-s/\kappa)=n^2+a^2n-h^2$, hence $r=\kappa s$ by
+discreteness. This yields $n=(2a\kappa/(1-\kappa^2))^2$, impossible.
+Thus $\kappa$ is quadratic over $K$ with conjugate $1/\kappa$.
+In particular $|1-b/c|\gg1$.
+
+Set $\tau=2h/n=\kappa+\kappa^{-1}$ and $H_0=a-n/a+h^2/(an)$. By squaring
+$rs=at+h$ we have the exact identity
+\[
+                        b+c=H_0+\tau t.
+\]
+We will use the following simple consequence of discreteness. For $X,Y\in K$,
+\[
+                     Xt+Y\in c\LL\quad\Longrightarrow\quad X=Y=0.
+\]
+Indeed $(Xt+Y)/c$ belongs to $\LL$ and tends to $X\kappa$, so this limit
+belongs to $K$. As $\kappa\notin K$, we have $X=0$, then $Y=0$.
+
+\leannote{\leanref{18074}{D18.Gr.Tri.trace}\enspace\allowbreak \leanref{18086}{D18.Gr.Tri.nonratio}\enspace\allowbreak \leanref{24103}{D18.Gr.makeComp}\enspace\allowbreak \leanref{24172}{D18.Gr.Comp.congr}}
+
+\subsection{Comparable middle entries, odd reduction}\label{de:sec12}
+Let the $(b,c)$ index be $2j+1$, with $w_0=t$. We have
+$W=t+J_0 c$ and $U^2-(r+J_0s)^2=-J_0(2h+J_0n)$ by the invariant.
+Since $\kappa+J_0\ne0$, one of the two linear factors tends to zero.
+Thus $U=\pm(r+J_0s)$ and $J_0=0$ or $-2h/n$. Absorb the choice of sign
+in a signed even index $2i$ at $(a,c)$ and use $U=r+J_0s$.
+
+Keep the phases of the leading terms in \eqref{de:eq5}. With
+$F=4ac/n$, $G=4bc/n$, the odd expression for $\zeta$ is asymptotic,
+up to overall sign, to
+\[
+ (\kappa+\sigma)c G^j,\qquad \sigma\in\{1,-1\}.
+\]
+This follows by applying $T_b$ once to the zero seed and then $T_b^{2j}$.
+The cubic gap implies $j\ge1$. On the even side the large coefficient
+$(W+(\sqrt c/\sqrt a)U)/2$ is asymptotic to $(\kappa+J_0)c$.
+The other is asymptotic to $-n/(4a(\kappa+J_0))$ by the product formula.
+Consequently the even expression, up to sign, is asymptotic to
+$(\kappa+J_0)cF^i$ for $i>0$ and to
+$(\kappa+J_0)^{-1}cF^{|i|-1}$ for $i<0$. The decaying component is
+negligible, including when $i=-1$.
+
+Comparing powers of $c$ gives $i=2j$ or $-2j-1$ respectively.
+Since $\kappa+J_0$ is $\kappa$ or $-\kappa^{-1}$, comparison of the
+coefficients yields, for some $\delta=\pm1$,
+\[
+ \kappa^\delta=\pm(\kappa+\sigma)
+    \left(\kappa^2 n/(4a^2)\right)^j .
+\]
+Divide by its conjugate over $K$. We obtain
+$\kappa^{2\delta-4j-1}=\sigma$. Thus $\kappa$ is a root of unity and
+$\tau=\kappa+\kappa^{-1}$ is a real algebraic integer in $K$, hence an
+integer.
+
+\subsubsection{Comparison modulo the third member}
+The overall signs in the two congruences \eqref{de:eq6} coincide. Otherwise \eqref{de:eq6} and $W=t+J_0c$ would put
+$2t/c$ in $\LL$, bounded with limit $2\kappa\notin K$.
+
+Subtract the two expressions in \eqref{de:eq6} and cancel $c$ to obtain
+\[
+ J_0+2i^2at/n+2is(r+J_0s)/n
+ \equiv 2j(j+1)bt/n+\sigma(2j+1)\pmod c .
+\]
+Use $sr=h+at$, $s^2\equiv t^2\equiv n$ and
+$bt\equiv H_0 t+\tau n$. Both sides are now affine in $t$ over $K$.
+By Section~\ref{de:sec11} the constant terms agree, so
+\[
+ J_0(1+2i)+i\tau=2j(j+1)\tau+\sigma(2j+1).
+\]
+
+As $J_0=0$ or $-\tau$ and $i=2j$ or $-2j-1$, the left side equals
+$2j\tau$ or $-(2j+1)\tau$. Hence $|\tau|$ equals
+$(2j+1)/(2j^2)$ or $(2j+1)/(2j^2+4j+1)$. Neither is an integer for
+$j\ge1$. This excludes the comparable odd case.
+
+\leannote{\leanref{24273}{D18.Gr.Comp.chooseJ}\enspace\allowbreak \leanref{24310}{D18.Gr.Comp.row\_tau}\enspace\allowbreak \leanref{24401}{D18.Gr.Comp.oddLead}\enspace\allowbreak \leanref{24557}{D18.Gr.Comp.alternatives}\enspace\allowbreak \leanref{24687}{D18.Gr.Comp.unity1}\enspace\allowbreak \leanref{24697}{D18.Gr.Comp.unity2}\enspace\allowbreak \leanref{24709}{D18.Gr.ratio\_odd}\enspace\allowbreak \leanref{24642}{D18.Gr.impossibleTrace}\enspace\allowbreak \leanref{16638}{D18.FixedDescent.trace\_integer}\enspace\allowbreak \leanref{16676}{D18.FixedDescent.torsion\_of\_comparison}\enspace\allowbreak \leanref{16706}{D18.FixedDescent.comparable\_odd\_complex}}
+
+\subsection{The repeated seed and its two evaluations}\label{de:sec13}
+We are left with $w_0=s$, $e=a$ at $(b,c)$ and a signed even index $2l$,
+$l\ne0$, there. At $(a,c)$ let the reduction be either odd or even as
+in Section~\ref{de:sec11}. Put
+\[
+ (P,Q)=
+ \begin{cases}
+ (k(k+1)a,\ \sigma(2k+1)n/2),&\text{odd index }2k+1,\\
+ (k^2a+ku_0,\ 0),&\text{signed even index }2k,\quad u_0^2=a^2+n.
+ \end{cases}
+\]
+Here $u_0\in K$ by boundedness when the even case occurs. Matching \eqref{de:eq6},
+then multiplying by $s$ and using $2str=2abc+n(a+b+c-E)$ gives
+\begin{align}
+ Jc&=(P-l^2b)s-ltr+Q,\qquad J\in\LL,\label{de:eq12}\\
+ lE&\equiv la-2P+l(2l+1)b-2Qs/n\pmod c.\label{de:eq13}
+\end{align}
+
+Set $F=4ac/n$, $G=4bc/n$ and $L=|l|$. Equation \eqref{de:eq5}, squared and divided
+by $ac$, gives two evaluations of $d/a$.
+\begin{equation}\label{de:eq14}
+ \begin{aligned}
+ \frac da&\sim
+ \begin{cases}
+ (n/(4a^2))F^{2k+1},&\text{odd},\\
+ ((a+\sgn(k)u_0)/(2a))^2 F^{2|k|},&\text{even},
+ \end{cases}\\[3pt]
+ \frac da&\sim
+ \begin{cases}
+ G^{2L},&l>0,\\
+ \dfrac{n^2(1-b/c)^2}{16a^2b^2}G^{2L},&l<0 .
+ \end{cases}
+ \end{aligned}
+\end{equation}
+For the latter pair the coefficients in \eqref{de:eq5} are $(s\pm(\sqrt c/\sqrt b)r)/2$.
+The plus coefficient is asymptotic to $s$ and the product is $n(1-c/b)/4$.
+Since $|1-b/c|\gg1$, the decaying term is relatively $O(B|G|^{-2L})$
+even for $l<0$. In particular $l=-1$ gives $D=O(C^2)$, impossible by \eqref{de:eq3}.
+
+For the first evaluation, at an odd index the initial pair is
+$(\sigma\sqrt n,\sqrt n)$. The coefficient of the growing power in \eqref{de:eq5} has square
+asymptotic to $nc/(4a)$. At a signed even index its value is
+$(s+\sgn(k)\sqrt{c/a}\,u_0)/2$, asymptotic to
+$s(a+\sgn(k)u_0)/(2a)$ with nonzero constant factor since $n\ne0$.
+Here and throughout, $\sqrt{c/a}$ means $\sqrt c/\sqrt a$.
+For $(b,c)$ at a negative index the smaller coefficient must be retained.
+By the stated product, dividing its square by $ac$ gives precisely the
+extra factor shown in \eqref{de:eq14} to leading order. The term $n/(ac)$ from
+$\zeta^2=cd+n$ is negligible by \eqref{de:eq3}.
+
+\subsubsection{Why both signs matter}
+The signed integer $l$ records which orientation of the even reduction
+gives the chosen signs of $s$ and $r$. Neither sign may be discarded by
+positivity in the complex embedding. We first rule out $B\asymp C$, then
+use a second exact identity when $B=o(C)$.
+
+\leannote{\leanref{18201}{D18.Gr.Pair.leadingEven}\enspace\allowbreak \leanref{18237}{D18.Gr.Pair.leadingOdd}\enspace\allowbreak \leanref{18362}{D18.Gr.Tri.otherPos}\enspace\allowbreak \leanref{18383}{D18.Gr.Tri.otherNeg}}
+
+\subsection{The exceptional complex ratio}\label{de:sec14}
+When $B\asymp C$, $E=O(1)$. Dividing \eqref{de:eq13} by $c$ and using discreteness
+gives $\kappa^2\in K$ since $s=o(C)$ and $l(2l+1)\ne0$.
+As $\kappa+\kappa^{-1}\in K$ but $\kappa\notin K$, this forces
+$\kappa^2=-1$ and $h=0$. Now $at=rs$, $b+c=a-n/a=:H_0$ by \eqref{de:eq11}.
+Substitution in \eqref{de:eq12} gives
+\[
+ (J-l(l+1)s)c=(P-l(l+1)H_0-l\,n/a)s+Q.
+\]
+The right side is $o(C)$, so both sides vanish. In particular $Q=0$,
+the index at $a$ is even and $P=l(l+1)a-l^2 n/a$.
+
+Write $m_0=|k|$, $S=\sgn(k)u_0/a$, $P_0=(1+S)/2$,
+$\Lambda=n/(4a^2)=P_0(P_0-1)$. Then
+\begin{equation}
+ L^2 S^2+m_0 S+m_0^2-l(2l+1)=0.\label{de:eq15}
+\end{equation}
+As $G/F^2\to-\Lambda$, comparing \eqref{de:eq14} gives
+\[
+ \begin{array}{c|c|c}
+  &m_0& P_0^2\\ \hline
+ l>0&2L&\Lambda^{2L}\\
+ l<0&2L-1&4\Lambda^{2L}.
+ \end{array}
+\]
+
+Indeed for $l<0$ the additional factor in \eqref{de:eq14} is asymptotic to $4/F^2$.
+Since $n\ne0$, we have $P_0\ne0,1$. Put $X=P_0\in K$.
+
+\subsubsection{Positive index}
+If $l>0$, then $X=\pm\Lambda^L$, hence
+\[
+                      1=\pm X^{L-1}(X-1)^L .
+\]
+The polynomial for $X$ is monic up to sign, so $X\in R$.
+Now $X-1$ is a unit, giving $X=2$ since $X\ne0$. Taking moduli yields
+$L=1$. But $S=3$, $m_0=2$ and $l=1$ contradict \eqref{de:eq15}.
+
+\subsubsection{Negative index}
+If $l<0$, then $L\ge2$ by Section~\ref{de:sec13}. From $X=\pm2\Lambda^L$, put
+$V=1/X$ to get the monic equation
+\[
+                   V^{2L-1}=\pm2(1-V)^L .
+\]
+Thus $V\in R$. The element $w$ is prime since $R/(w)=\mathbb F_2$,
+and $2=-w^2$. The equation gives $w\mid V$. Its left side is then
+divisible by $w^3$, while the right side is divisible by exactly $w^2$.
+This contradiction finishes both signs.
+
+\leannote{\leanref{18782}{D18.Gr.ComparableEven.close\_b}\enspace\allowbreak \leanref{18819}{D18.Gr.ComparableEven.vanishing\_trace}\enspace\allowbreak \leanref{18857}{D18.Gr.ComparableEven.eig\_eq}\enspace\allowbreak \leanref{19023}{D18.Gr.ComparableEven.compare\_pos}\enspace\allowbreak \leanref{19034}{D18.Gr.ComparableEven.compare\_neg}\enspace\allowbreak \leanref{19061}{D18.Gr.comparable\_end}\enspace\allowbreak \leanref{16454}{D18.FixedDescent.comparable\_even\_positive}\enspace\allowbreak \leanref{16477}{D18.FixedDescent.comparable\_even\_negative}}
+
+\subsection{Separated middle entries}\label{de:sec15}
+It remains to consider $B=o(C)$ with $a$ fixed and $w_0=s$.
+We have $|E|\asymp C/B=o(C)$. Congruence \eqref{de:eq13} is an equality since all
+terms are $o(C)$. It forces $B\asymp|s|$. If $B=o(|s|)$ then $C/B$
+dominates $|s|$, and if $|s|=o(B)$ the $b$ term dominates because
+$l(2l+1)\ne0$. Thus $J$ in \eqref{de:eq12} is bounded and fixed in $K$.
+
+Multiply \eqref{de:eq12} by $s$. Use $s^2=ac+n$, the product formula for $str$
+and the equality in \eqref{de:eq13}. As in Section~\ref{de:sec9} the terms outside the multiple
+of $c$ cancel exactly. Thus
+\begin{equation}
+ Js=Pa-l(l+1)ab-l\,n/2.\label{de:eq16}
+\end{equation}
+As $l\ne0,-1$, $J\ne0$. Write $s=\alpha r^2+\beta$ with fixed
+$\alpha,\beta\in K$, $\alpha\ne0$, using $ab=r^2-n$.
+
+More explicitly, $\alpha=-l(l+1)/J$. Eliminating $Pa$ between \eqref{de:eq12}
+multiplied by $a$ and \eqref{de:eq16} multiplied by $s$ gives
+\[
+ a t r=(r^2-n/2)s+(Jn+aQ)/l.
+\]
+Substitute $s=\alpha r^2+\beta$ to obtain
+\[
+ r\{at-r(s-\alpha n/2)\}=(Jn+aQ)/l-n\beta/2.
+\]
+The right side is constant and $|r|\to\infty$. Since the braces belong
+to $\LL$, both sides vanish. In particular
+\[
+             at=r(s-\alpha n/2),\qquad \beta=2J/l+2aQ/(l\,n).
+\]
+The relation $(at)^2=(r^2-n)(s^2-n)+a^2 n$ gives
+\[
+ (at)^2-r^2(s-\alpha n/2)^2=
+ n(a^2+n-\beta^2)-\frac n4(4+4\alpha\beta+n\alpha^2)r^2.
+\]
+
+The left side vanishes. Since $|r|\to\infty$, both coefficients vanish,
+giving $\beta^2=a^2+n$ and $n\alpha^2+4\alpha\beta+4=0$.
+It follows that $\alpha=-2/(\beta+\epsilon a)$ for $\epsilon=\pm1$.
+Define
+\[
+ P_1=-\frac{\beta+\epsilon a}{2a},\qquad
+ Q_1=-\frac{\beta-\epsilon a}{2a}.
+\]
+
+Thus $Q_1=P_1+\epsilon$, $P_1=1/(a\alpha)$ and
+$n/(4a^2)=P_1Q_1$. From $J=-l(l+1)/\alpha$ and the equality for $\beta$,
+\begin{equation}
+                     2lP_1-\epsilon=2Q/(l\,n).\label{de:eq17}
+\end{equation}
+This linear identity will resolve the last possible unit values.
+
+\leannote{\leanref{18475}{D18.Gr.Sep.affine}\enspace\allowbreak \leanref{18514}{D18.Gr.Sep.refine\_affine}\enspace\allowbreak \leanref{18552}{D18.Gr.Sep.parameters}\enspace\allowbreak \leanref{18595}{D18.Gr.Sep.Gsquare}\enspace\allowbreak \leanref{18607}{D18.Gr.Sep.correction}}
+
+\subsection{The last unit equation and termination}\label{de:sec16}
+Since $ab=r^2-n$ and $s^2=ac+n$, we have $b/s\to P_1$ and
+$G^2/F^3\to P_1^3 Q_1$. For $l<0$ the extra prefactor in \eqref{de:eq14} is
+asymptotic to $Q_1/(P_1 F)$. Put $\delta=0$ if $l>0$ and $\delta=1$
+if $l<0$.
+The $(b,c)$ side of \eqref{de:eq14} now reads
+\[
+ d/a\sim P_1^{3L-\delta}Q_1^{L+\delta}F^{3L-\delta}.
+\]
+On the $(a,c)$ side the coefficient is $P_1Q_1$ for an odd index, or
+$P_1^2$ or $Q_1^2$ for an even index, since $u_0=\pm\beta$ then.
+The exponents of $F$ must agree and so must the complex coefficients.
+
+The coefficients are nonzero and $|F|\to\infty$. Dividing them gives
+\[
+                       P_1^iQ_1^j=1,\qquad i>0,\quad j\ge0.
+\]
+In fact the pair $(i,j)$ is $(3L-\delta,L+\delta)$ minus $(1,1)$ for an
+odd index, or minus $(2,0)$ or $(0,2)$ for an even index. In the even case
+$L\ge2$ by parity and $l\ne-1$.
+
+As $P_1\in K$ solves the monic equation $X^i(X+\epsilon)^j-1=0$,
+we have $P_1,Q_1\in R$. Thus $P_1$ is a unit. The only choices are
+$\pm1$ and $Q_1\ne0$, so $P_1=\epsilon$, $Q_1=2\epsilon$ and $j=0$.
+For an even index $Q=0$, contradicting \eqref{de:eq17} since $2l\ne1$.
+For an odd index, $j=0$ forces $L=1,\delta=0$, so $l=1$ and
+$2k+1=3$. Equation \eqref{de:eq17} would give $\epsilon=\pm3$, again impossible.
+
+\leannote{\leanref{16400}{D18.FixedDescent.signed\_product}\enspace\allowbreak \leanref{16516}{D18.FixedDescent.separated\_unit}\enspace\allowbreak \leanref{16554}{D18.FixedDescent.separated\_relation}\enspace\allowbreak \leanref{16570}{D18.FixedDescent.separated}\enspace\allowbreak \leanref{18676}{D18.Gr.Sep.conclude}\enspace\allowbreak \leanref{18724}{D18.Gr.separated\_end}\enspace\allowbreak \leanref{24818}{D18.Gr.Bridge.Quad.impossible}}
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:descent}]
+The infinite run would have forced $C\to\infty$. The gap and fixed-pair
+arguments force $B\to\infty$, and the two linear forms exclude regularity
+of the first triple. The two reductions then force $a$ to be fixed.
+The comparable and separated cases exhaust the possibilities for
+$B/C$, and both have led to contradictions. This proves termination
+for every surjective enumeration of the expressions. Each individual
+level is decidable by Lemma~\ref{de:elim}, so searching in increasing
+order computes the first rejection for the specified enumeration.
+The pointwise implication proved at the beginning now gives the theorem.
+\end{proof}
+\leannote{\leanref{25557}{D18.Descent.termination}\enspace\allowbreak \leanref{25533}{D18.Algorithm.search\_spec}\enspace\allowbreak \leanref{25585}{D18.Descent.level\_spec}\enspace\allowbreak \leanref{25597}{D18.Descent.bound}\enspace\allowbreak \leanref{25600}{D18.Descent.pointwise}}
+
+\endgroup
+
+\begin{corollary}\label{de:third}
+With $M$ again the exponent in Theorem~\ref{thm:power}, every ordered
+nonexceptional quadruple for a nonsquare parameter satisfies
+\[
+  N(c)\le\max\{T(n),H(n,M)\}.
+\]
+\end{corollary}
+\begin{proof}
+If $N(c)>T(n)$ then Theorem~\ref{thm:power} gives $N(d)\le N(c)^M$.
+Theorem~\ref{thm:descent} now bounds $N(c)$.
+\end{proof}
+\leannote{\leanref{25615}{D18.Uniform.thirdBound}\enspace\allowbreak \leanref{25618}{D18.Uniform.third\_bound}}
+
+\section{Separation of three real logarithms}\label{sec:logs}
+
+We prove the quantitative estimate needed for comparing two powers with
+a third algebraic factor. The arithmetic input consists of integer
+matrices for multiplication by three numbers after a common denominator
+has been cleared. This formulation allows us to use a redundant list
+of generators in the application.
+
+\begin{definition}\label{lg:frame}
+Let $\eta=(\eta_1,\ldots,\eta_q)$ be a nonzero vector in $\C^q$.
+A scalar $x\in\C$ \emph{acts on $\eta$ with bound $B$} if there is
+an integer matrix $A$ such that
+\[
+  x\eta_s=\sum_{t=1}^q A_{st}\eta_t,\qquad
+  |A_{st}|\le B\quad(1\le s,t\le q).
+\]
+For real $\ell_1,\ell_2,\ell_3$ and an integer $L\ge1$, a
+\emph{frame} consists of such a vector with $q\le L$ and an integer
+$1\le g\le e^L$ for which each of $g e^{\ell_1},g e^{\ell_2},g e^{\ell_3}$
+acts on $\eta$ with bound $e^L$.
+\end{definition}
+\leannote{\leanref{25644}{D18.Baker.Acts}\enspace\allowbreak \leanref{25649}{D18.Baker.Frame}}
+
+\begin{theorem}[Logarithmic separation]\label{thm:sep}
+Let $L\ge10^{10}$ be an integer. Suppose that $|\ell_\nu|\le L$
+for $1\le\nu\le3$ and that a frame exists at scale $L$. For
+nonnegative integers $i,j\le e^L$ put
+\[
+  \Lambda=i\ell_1-j\ell_2-\ell_3.
+\]
+If $\Lambda\ne0$, then
+\[
+                      |\Lambda|>\exp(-L^{600}).
+\]
+\end{theorem}
+\leannote{\leanref{25769}{D18.Baker.Problem}\enspace\allowbreak \leanref{26958}{D18.Baker.Problem.separation}}
+
+The proof uses an auxiliary sum indexed by triples of integers.
+A small $\Lambda$ would let us replace each frequency by a linear
+combination of just two integer coordinates, with a controlled error.
+We can therefore prescribe many small derivatives by imposing exact
+moment conditions in two variables. An integral operator extends the
+range of these conditions. At the end we recover all three coordinates
+by using the actual frequency together with the two projected
+coordinates. This last step works even when many frequencies coincide.
+
+\subsection{Integer relations and lower bounds}
+
+Two elementary facts will be used with the same vector $\eta$ throughout.
+If $x,y$ act with bounds $B,C$, matrix multiplication gives a bound
+$qBC$ for $xy$. A sum of $d$ scalars acting with bound $B$ acts with
+bound $dB$. Integers act by scalar matrices. In particular, if
+$q\le e^\sigma$ and $x$ acts with bound $e^\tau$, induction from
+the identity matrix gives the bound $e^{k(\sigma+\tau)}$ for $x^k$.
+\leannote{\leanref{25678}{D18.Baker.Acts.int}\enspace\allowbreak \leanref{25690}{D18.Baker.Acts.mul}\enspace\allowbreak \leanref{25709}{D18.Baker.Acts.pow}\enspace\allowbreak \leanref{25719}{D18.Baker.Acts.sum}}
+
+\begin{lemma}\label{lg:kernel}
+Let $A$ be an $m$ by $d$ integer matrix with $2m<d$ and entries of
+absolute value at most $B$, where $B\ge1$. There exists
+$0\ne c\in\Z^d$ with $Ac=0$ and $\max_j|c_j|\le4dB$.
+\end{lemma}
+\begin{proof}
+Put $H=2d\lceil B\rceil$. For the $(H+1)^d$ vectors in
+$\{0,\ldots,H\}^d$, each coordinate of the image has absolute
+value at most $d\lceil B\rceil H=H^2/2$. There are at most
+$(H^2+1)^m<(H+1)^d$ images. Subtract two distinct vectors with the
+same image and use $H\le4dB$.
+\end{proof}
+\leannote{\leanref{7138}{D18.AuxLinear.small\_kernel}\enspace\allowbreak \leanref{25729}{D18.Baker.kernel}}
+
+\begin{lemma}\label{lg:arith}
+Suppose $q\le e^\sigma$, $\sigma\ge40$, and $x\ne0$ is real and
+acts with bound $e^\tau$, where $\tau\ge0$. Then
+\[
+                   |x|\ge\exp\bigl(-3\sigma-2q(\sigma+\tau)\bigr).
+\]
+\end{lemma}
+\begin{proof}
+We may assume $|x|\le1$. Fix $\eta_s\ne0$. For $0\le k\le2q$
+choose an expansion of $x^k\eta_s$ in the coordinates of $\eta$
+and put the integer coefficients in column $k$ of a matrix. The
+entries have absolute value at most $e^{2q(\sigma+\tau)}$.
+Lemma~\ref{lg:kernel} and cancellation of $\eta_s$ give a nontrivial
+relation
+\[
+  \sum_{k=0}^{2q} c_k x^k=0,\qquad
+  \max_k|c_k|\le4(2q+1)e^{2q(\sigma+\tau)}.
+\]
+Divide by $x^{k_0}$ for the least $k_0$ with $c_{k_0}\ne0$.
+The resulting constant term has absolute value at least one, so
+$1\le(2q+1)\max_k|c_k|\,|x|$. Now
+$4(2q+1)^2\le36e^{2\sigma}\le e^{3\sigma}$.
+\end{proof}
+\leannote{\leanref{25859}{D18.Baker.poly\_lower}\enspace\allowbreak \leanref{25893}{D18.Baker.Acts.lower}}
+
+\subsection{The auxiliary sum}
+
+Fix the data of Theorem~\ref{thm:sep}. We use repeatedly the inequality
+\begin{equation}\label{lg:growth}
+                          L^{1000}\le e^{L/4}.
+\end{equation}
+Indeed, $e^{L/8000}\ge1+L/8000\ge\sqrt L$, and we raise this
+inequality to the power $2000$. Put
+\[
+  Q=L^{30},\qquad \mathcal G=\{0,\ldots,Q-1\}^3,
+  \qquad |\mathcal G|=L^{90}.
+\]
+For $p=(r,s,t)\in\mathcal G$ define
+\begin{align*}
+  u_p&=r+it, & v_p&=s-jt,\\
+  \mu_p&=r\ell_1+s\ell_2+t\ell_3, &
+  \rho_p&=u_p\ell_1+v_p\ell_2=\mu_p+t\Lambda.
+\end{align*}
+For $c\in\Z^{\mathcal G}$ and $a,b\ge0$ integral write
+\[
+ w_p(a,b)=u_p^a v_p^b,\qquad
+ F_{a,b}(x)=\sum_{p\in\mathcal G}c_p w_p(a,b)e^{x\mu_p}.
+\]
+The condition $Z(T,S)$ means that $F_{a,b}(m)=0$ whenever
+$a+b\le T$ and $m$ is an integer with $0\le m<S$.
+The bounds $|\mu_p|\le3L^{31}\le L^{32}$ and
+$\max(|u_p|,|v_p|)\le (1+e^L)L^{30}\le e^{3L}$ imply
+\begin{equation}\label{lg:weights}
+  |w_p(a,b)|\le e^{6L^{38}}\le e^{L^{39}}
+           \qquad (a+b\le2L^{37}).
+\end{equation}
+\leannote{\leanref{25760}{D18.Baker.growth}\enspace\allowbreak \leanref{25755}{D18.Baker.Grid}\enspace\allowbreak \leanref{25806}{D18.Baker.Problem.value}\enspace\allowbreak \leanref{25808}{D18.Baker.Problem.zeros}\enspace\allowbreak \leanref{25814}{D18.Baker.Problem.freq}\enspace\allowbreak \leanref{25823}{D18.Baker.Problem.wt}}
+
+For $m\ge0$ integral set $\Delta_m=g^{3mQ}$. To estimate the
+action of $\Delta_m e^{m\mu_p}$, consider any $0\le v\le Q$
+integral and any $\ell=\ell_\nu$. The identity
+\[
+             g^{mQ} e^{mv\ell}=g^{m(Q-v)}(g e^\ell)^{mv}
+\]
+gives the bound $\exp(L+2mL^{31})$ for its action, using $q\le e^L$.
+Multiplying the three expansions for $r,s,t$ gives
+$\exp(5L+6mL^{31})$ for the action of $\Delta_m e^{m\mu_p}$.
+For $S\ge L^9$, $0\le m\le2S$ and $a+b\le2L^{37}$ we obtain
+\begin{equation}\label{lg:entry}
+ \Delta_m w_p(a,b)e^{m\mu_p}
+      \quad\text{acts with bound}\quad \exp(20SL^{31}),
+\end{equation}
+since $6L+L^{39}+12SL^{31}\le20SL^{31}$ by $SL^{31}\ge L^{40}$.
+\leannote{\leanref{25938}{D18.Baker.Acts.prod}\enspace\allowbreak \leanref{25948}{D18.Baker.Problem.scale}\enspace\allowbreak \leanref{25964}{D18.Baker.Problem.basic}\enspace\allowbreak \leanref{25987}{D18.Baker.Problem.entry}}
+
+\begin{lemma}\label{lg:initial}
+There exists $0\ne c\in\Z^{\mathcal G}$ satisfying
+\begin{equation}\label{lg:modest}
+                 \max_p|c_p|\le\exp(25L^{40})
+\end{equation}
+and $Z(L^{37},L^9)$.
+\end{lemma}
+\begin{proof}
+Choose $\eta_s\ne0$. For each $0\le a,b\le L^{37}$ and $0\le m<L^9$
+we impose $q$ homogeneous integer equations on $c$. In column $p$
+put the $q$ coefficients of an expansion of
+$\Delta_m w_p(a,b)e^{m\mu_p}\eta_s$ given by~\eqref{lg:entry}.
+Vanishing of the $q$ sums implies $\Delta_m\eta_s F_{a,b}(m)=0$,
+hence $F_{a,b}(m)=0$. This implication requires no independence of
+the coordinates of $\eta$.
+
+The total number of rows is
+$q(L^{37}+1)^2L^9\le4L^{84}$, less than half the number $L^{90}$
+of columns. Lemma~\ref{lg:kernel} with $B=e^{20L^{40}}$ supplies a
+nonzero solution bounded by $4L^{90}e^{20L^{40}}\le e^{25L^{40}}$.
+The rectangle of imposed orders contains the required triangle.
+\end{proof}
+\leannote{\leanref{26059}{D18.Baker.Problem.dimensions}\enspace\allowbreak \leanref{26072}{D18.Baker.Problem.initial}}
+
+\begin{lemma}\label{lg:lower}
+If $c$ satisfies~\eqref{lg:modest}, $S\ge L^9$, $0\le m\le2S$
+is integral and $a+b\le2L^{37}$, then
+\[
+      F_{a,b}(m)\ne0\quad\Longrightarrow\quad
+      |F_{a,b}(m)|\ge\exp(-SL^{34}).
+\]
+\end{lemma}
+\begin{proof}
+By~\eqref{lg:entry}, $\Delta_m F_{a,b}(m)$ acts with bound
+\[
+     L^{90}\exp(L+25L^{40}+20SL^{31})\le\exp(50SL^{31}).
+\]
+Apply Lemma~\ref{lg:arith} with $\sigma=L$ and $\tau=50SL^{31}$,
+then divide by $\Delta_m\le\exp(6SL^{31})$. Since $q\le L$,
+the total cost in the exponent is at most
+$3L+2L(L+50SL^{31})+6SL^{31}\le SL^{34}$.
+\end{proof}
+\leannote{\leanref{26009}{D18.Baker.Problem.modest}\enspace\allowbreak \leanref{26011}{D18.Baker.Problem.lower}}
+
+\subsection{Extrapolation with errors}
+
+We need an estimate which retains the gain from many prescribed
+derivatives when each derivative is known only up to a small error.
+The integral below acts on functions of the frequency variable.
+
+\begin{lemma}\label{lg:extrapolate}
+Let $F(y)=\sum_\alpha w_\alpha e^{y\mu_\alpha}$ be a finite sum
+with real weights and frequencies, $|\mu_\alpha|\le D$ and
+$\sum_\alpha|w_\alpha|\le W$. Let $D\ge1$ and let $S,h,m$ be
+positive integers with $h\ge100D$ and $S\le m\le2S$. Suppose
+for some $\delta\ge0$ that
+\[
+ |F^{(k)}(n)|\le\delta\qquad (0\le n<S,\ 0\le k<h,\ n,k\in\Z).
+\]
+Then
+\[
+               |F(m)|\le W e^{-Sh}+\delta\exp((100Sh)^4).
+\]
+\end{lemma}
+
+\begin{proof}
+For integers $a,k\ge0$ set $E_{a,k}(x)=x^k e^{ax}$ and put
+\[
+  \mathcal B=\{f\in C(\R,\R): |f(x)|\le e^{40S|x|}
+                              \text{ for every }x\in\R\}.
+\]
+For $0\le n<S$ define a linear operator on continuous functions by
+\[
+    (\mathcal T_n f)(x)=(m-n)e^{nx}\int_0^x e^{-nt}f(t)\,dt .
+\]
+It satisfies
+\begin{equation}\label{lg:shrink}
+              f\in\mathcal B\quad\Longrightarrow\quad
+                    e^2\mathcal T_n f\in\mathcal B.
+\end{equation}
+In fact, for $x\ge0$ bound the integrand in absolute value by
+$e^{(40S-n)t}$. For $x\le0$ reverse the limits and use
+$e^{-(40S+n)t}$. After multiplication by $e^{nx}$ these integrals
+are at most $e^{40S|x|}$ divided by $40S-n$ and $40S+n$,
+respectively. Both denominators exceed $e^2(m-n)$.
+
+Integrating the derivative of $x^k e^{(a-n)x}$ gives
+\begin{align*}
+ (a-n)\mathcal T_n E_{a,0}
+    &=(m-n)(E_{a,0}-E_{n,0}),\\
+ (a-n)\mathcal T_n E_{a,k}+k\mathcal T_n E_{a,k-1}
+    &=(m-n)E_{a,k}\qquad(k\ge1).
+\end{align*}
+In particular the formulas at the target and at the chosen node are
+\begin{equation}\label{lg:operator}
+ E_{m,0}=\mathcal T_n E_{m,0}+E_{n,0},\qquad
+ \mathcal T_n E_{n,k}=\frac{m-n}{k+1}E_{n,k+1}.
+\end{equation}
+
+Let $\mathcal A$ be any real linear functional on $C(\R,\R)$ with
+$|\mathcal A(f)|\le V$ for $f\in\mathcal B$. Assign an integer
+$0\le\nu_a\le h$ to each node $0\le a<S$ and suppose
+\[
+        |\mathcal A(E_{a,k})|\le\delta\qquad(0\le k<\nu_a).
+\]
+Write $d=\sum_{a=0}^{S-1}\nu_a$ and choose $A\ge\max(4S,2h)$.
+We claim that
+\begin{equation}\label{lg:reduction}
+ |\mathcal A(E_{m,0})|\le V e^{-2d}+\delta(A^h+1)^d .
+\end{equation}
+For $d=0$ this follows from $E_{m,0}\in\mathcal B$. Otherwise
+choose $n$ with $\nu_n>0$, decrease $\nu_n$ by one, and replace
+$\mathcal A$ by $\mathcal A'=\mathcal A\circ\mathcal T_n$.
+By~\eqref{lg:shrink} its bound on $\mathcal B$ is $Ve^{-2}$.
+For the remaining orders at $n$, the second identity
+in~\eqref{lg:operator} gives the bound $(m-n)\delta$.
+
+At any other node $a$ with $\nu_a>0$, the integral identities and
+$|a-n|\ge1$ give
+\[
+ |\mathcal A'(E_{a,0})|\le 2(m-n)\delta,\qquad
+ |\mathcal A'(E_{a,k})|\le(m-n)\delta+k|\mathcal A'(E_{a,k-1})|
+\]
+for the second inequality when $1\le k<\nu_a$. Induction on $k$
+bounds these quantities by $\delta A^{k+1}$, since $m-n\le A/2$
+and $k\le A/2$. Thus $\delta A^h$ works for all remaining orders.
+Applying the induction hypothesis with $d-1$ and using the first
+identity in~\eqref{lg:operator}, we get
+\[
+ |\mathcal A(E_{m,0})|
+ \le\delta+Ve^{-2d}+\delta A^h(A^h+1)^{d-1}
+ \le Ve^{-2d}+\delta(A^h+1)^d .
+\]
+This proves~\eqref{lg:reduction}.
+
+Finally take $\mathcal A(f)=\sum_\alpha w_\alpha f(\mu_\alpha)$.
+Then $\mathcal A(E_{a,k})=F^{(k)}(a)$ and $V=W e^{40SD}$ suffices.
+Set every $\nu_a=h$, so $d=Sh$, and take $A=4d$.
+The first term in~\eqref{lg:reduction} is at most $We^{-Sh}$ since
+$40D\le h$. For the other term use
+\[
+   \big((4d)^h+1\big)^d\le\exp\big(d(1+4dh)\big)
+                            \le\exp((100d)^4),
+\]
+where $1\le h\le d$.
+\end{proof}
+\leannote{\leanref{26274}{D18.Baker.Analytic.T}\enspace\allowbreak \leanref{26310}{D18.Baker.Analytic.T\_zero}\enspace\allowbreak \leanref{26318}{D18.Baker.Analytic.T\_succ}\enspace\allowbreak \leanref{26355}{D18.Baker.Analytic.shrink}\enspace\allowbreak \leanref{26442}{D18.Baker.Analytic.off}\enspace\allowbreak \leanref{26469}{D18.Baker.Analytic.diag}\enspace\allowbreak \leanref{26478}{D18.Baker.Analytic.at\_target}\enspace\allowbreak \leanref{26516}{D18.Baker.Analytic.step}\enspace\allowbreak \leanref{26535}{D18.Baker.Analytic.reduction}\enspace\allowbreak \leanref{26605}{D18.Baker.extrapolate}}
+
+\subsection{Propagation of vanishing}
+
+Fix $c$ as in Lemma~\ref{lg:initial}, and assume for a contradiction
+that
+\begin{equation}\label{lg:contradiction}
+                   0<|\Lambda|\le\exp(-L^{600}).
+\end{equation}
+We will double the number of nodes at a cost of $L^{36}$ in the
+total degree of the moments.
+
+\begin{lemma}\label{lg:double}
+Suppose $L^9\le S\le L^{90}$ and $L^{36}\le T\le 2L^{37}$.
+Under~\eqref{lg:contradiction}, $Z(T,S)$ implies
+$Z(T-L^{36},\min(2S,L^{90}))$.
+\end{lemma}
+\begin{proof}
+Put $h=L^{36}$ and fix $a+b\le T-h$.
+For integers $0\le n<S$ and $0\le k<h$, the binomial theorem gives
+\begin{align*}
+ \sum_p c_p w_p(a,b)\rho_p^k e^{n\mu_p}
+  &=\sum_{d=0}^k\binom{k}{d}\ell_1^d\ell_2^{k-d}
+                       F_{a+d,b+k-d}(n)\\
+  &=0 .
+\end{align*}
+Indeed, every resulting moment has total degree at most $T$.
+The corresponding derivative of $F_{a,b}$ has $\mu_p^k$ in place
+of $\rho_p^k$. To bound the difference, observe that
+\[
+  |\rho_p-\mu_p|\le e^{L-L^{600}},\qquad
+  \max(|\mu_p|,|\rho_p|)\le2e^L
+\]
+by~\eqref{lg:growth} and~\eqref{lg:contradiction}.
+Factoring the difference of powers for $k\ge1$ yields
+\[
+  |\mu_p^k-\rho_p^k|
+    \le (4e^L)^k|\mu_p-\rho_p|
+    \le\exp(3L^{37}+L-L^{600})\le e^{-2L^{599}},
+\]
+and the left side vanishes for $k=0$.
+Moreover, by~\eqref{lg:weights} and~\eqref{lg:modest},
+\[
+   \sum_p |c_p w_p(a,b)|
+       \le L^{90}\exp(25L^{40}+L^{39})\le e^{30L^{40}},
+   \qquad e^{n\mu_p}\le e^{L^{122}} .
+\]
+Subtracting the vanishing sum from the derivative therefore gives
+\[
+             |F_{a,b}^{(k)}(n)|
+       \le\exp(30L^{40}+L^{122}-2L^{599})\le e^{-L^{599}} .
+\]
+
+Take $D=L^{32}$ in Lemma~\ref{lg:extrapolate}, so $h\ge100D$.
+For each integer $S\le m\le2S$ we find
+\begin{align*}
+ |F_{a,b}(m)|
+   &\le \exp(30L^{40}-SL^{36})
+           +\exp\big(-L^{599}+(100SL^{36})^4\big)\\
+   &< \exp(-SL^{34}).
+\end{align*}
+Indeed, $S\ge L^9$ gives $S(L^{36}-L^{34})\ge30L^{40}+2$,
+while $S\le L^{90}$ gives $(100SL^{36})^4\le L^{508}$ and
+$SL^{34}\le L^{124}$. Each exponent in the sum is thus at most
+$-SL^{34}-2$. Lemma~\ref{lg:lower} forces exact vanishing at every
+new node. The old nodes already satisfy the required equations.
+\end{proof}
+\leannote{\leanref{26132}{D18.Baker.Problem.projected\_zero}\enspace\allowbreak \leanref{26165}{D18.Baker.Problem.freq\_error}\enspace\allowbreak \leanref{26209}{D18.Baker.Problem.weight\_mass}\enspace\allowbreak \leanref{26222}{D18.Baker.Problem.derivatives}\enspace\allowbreak \leanref{26705}{D18.Baker.Problem.upper}\enspace\allowbreak \leanref{26908}{D18.Baker.Problem.propagate}}
+
+Starting from Lemma~\ref{lg:initial}, induction gives
+\[
+ Z\big((L-k)L^{36},\,\min(2^k L^9,L^{90})\big)\qquad(0\le k<L).
+\]
+Since $e^{1/2}\le2$, inequality~\eqref{lg:growth} gives
+$L^{90}\le e^{L/4}\le2^{L-1}$. At $k=L-1$ we therefore have
+$Z(L^{36},L^{90})$. In particular, as $3Q\le L^{36}$, we have
+\begin{equation}\label{lg:terminal}
+                              Z(3Q,Q^3).
+\end{equation}
+\leannote{\leanref{26941}{D18.Baker.Problem.half\_exp}\enspace\allowbreak \leanref{26947}{D18.Baker.Problem.enough}\enspace\allowbreak \leanref{26958}{D18.Baker.Problem.separation}}
+
+\subsection{Interpolation in a set of equal frequencies}
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:sep}]
+Fix $p_0=(r_0,s_0,t_0)\in\mathcal G$ and put $\mu_0=\mu_{p_0}$.
+By linearity,~\eqref{lg:terminal} implies
+\begin{equation}\label{lg:test}
+      \sum_{p\in\mathcal G} c_p P(e^{\mu_p})H(u_p,v_p)=0
+\end{equation}
+for every polynomial $P$ of degree less than $Q^3$ and every
+polynomial $H$ in two variables of total degree at most $3Q$,
+both with real coefficients. Choose
+\[
+       P(X)=\prod_{\substack{p\in\mathcal G\\\mu_p\ne\mu_0}}
+                       (X-e^{\mu_p}).
+\]
+There are at most $Q^3-1$ factors, and $P(e^{\mu_0})\ne0$ by
+injectivity of the real exponential. Thus only points with
+$\mu_p=\mu_0$ contribute to~\eqref{lg:test}.
+
+On this set the three coordinates can be read off from $U=u_p$
+and $V=v_p$ by the affine functions
+\[
+  T_*(U,V)=\frac{U\ell_1+V\ell_2-\mu_0}{\Lambda},\qquad
+  R_*=U-iT_*,\qquad S_*=V+jT_* .
+\]
+Here we use $\Lambda\ne0$. Indeed $T_*(u_p,v_p)=t$ by the identity
+$\rho_p=\mu_p+t\Lambda$, whence $R_*=r$ and $S_*=s$ at this point.
+For $0\le d<Q$ integral set
+\[
+             J_d(X)=\prod_{\substack{0\le b<Q\\ b\ne d}}(X-b).
+\]
+We may now take $H=J_{r_0}(R_*)J_{s_0}(S_*)J_{t_0}(T_*)$, of
+total degree at most $3(Q-1)$. On the specified set this product
+vanishes at every point except $p_0$, where it is nonzero.
+Equation~\eqref{lg:test} gives $c_{p_0}=0$. Since $p_0$ was arbitrary,
+this contradicts the choice of $c$ in Lemma~\ref{lg:initial}.
+\end{proof}
+\leannote{\leanref{26780}{D18.Baker.Interp.Moments.peelZ}\enspace\allowbreak \leanref{26804}{D18.Baker.Interp.Moments.cut}\enspace\allowbreak \leanref{26818}{D18.Baker.terminal}\enspace\allowbreak \leanref{26958}{D18.Baker.Problem.separation}}
+
+\section{An effective bound for all extensions}\label{sec:extension}
+
+\begin{theorem}\label{thm:extension}
+There is a total computable function $E\colon R\times\N\to\N$ such that
+for every $n\ne0$, every $C\in\N$ and every ordered $D(n)$-quadruple,
+\[
+                 N(c)\le C\quad\Longrightarrow\quad N(d)\le E(n,C).
+\]
+The condition $n\ne0$ is necessary for such bounds to exist at every $C$.
+\end{theorem}
+\leannote{\leanref{3117}{D18.ExtensionBound}\enspace\allowbreak \leanref{28497}{D18.Extensions.bound}\enspace\allowbreak \leanref{28502}{D18.Extensions.effective\_extension}\enspace\allowbreak \leanref{28859}{D18.Extensions.extension\_iff}}
+
+Throughout this section $C$ is an upper bound for the \emph{norms}
+of the first three members and $D=|d|$ is a \emph{modulus}.
+Write $f=N(n)$. We first give a finite computation depending on $C$,
+then specify the numerical cutoff and prove the theorem.
+
+\subsection{Computing the required units}
+
+For a nonsquare $P\in R$, let $h(P)$ be the least integer $k\ge0$ such
+that there are $u,v\in R$ with
+\[
+ u^2-Pv^2=1,\qquad 4<N(u)\le k,\qquad N(v)\le k.
+\]
+Set $h(P)=0$ for a square. Each test is finite.
+
+\begin{lemma}\label{ex:unit}
+For nonsquare $P$ the equation $u^2-Pv^2=1$ has solutions with
+$N(u)$ arbitrarily large. In particular the computation of $h(P)$ terminates.
+\end{lemma}
+\begin{proof}
+Fix $U\in\C$ with $U^2=P$. For each positive integer $k$, take
+$U(i+jw)$ for $0\le i,j\le k$ and reduce the two real coordinates in the
+basis $1,w$ modulo one. Two points lie in a common one of the $k^2$
+equal boxes of side $1/k$. Subtracting gives $x,y\in R$ such that
+\[
+ 0<|y|\le2k,\qquad |Uy-x|\le2/k .
+\]
+The error cannot vanish, by the square-root argument of
+Lemma~\ref{pw:invert}. Hence infinitely many different pairs occur.
+Their nonzero determinants $\delta=x^2-Py^2$ satisfy
+$|\delta|\le(2/k)(4k|U|+2/k)$. Only finitely many determinants occur.
+Fix a positive integer $m$ as large as desired. There are two different
+pairs $(x,y)$ and $(x',y')$ with the same $\delta$ and congruent modulo
+$m\delta$ in both entries, since $R/(m\delta)$ is finite. Write
+$x'=x+rm\delta$, $y'=y+sm\delta$. Then
+\[
+ \frac{x'+Uy'}{x+Uy}=u+Uv,\qquad
+ u=1+m(xr-Pys),\qquad v=m(xs-yr).
+\]
+The relative norm is one. If $u=1$ then $v=0$, contradicting the
+distinctness of the pairs. Thus $|u|\ge m-1$, as required.
+\end{proof}
+\leannote{\leanref{27535}{D18.Pell.approximate}\enspace\allowbreak \leanref{27593}{D18.Pell.infinite\_pairs}\enspace\allowbreak \leanref{27635}{D18.Pell.collision}\enspace\allowbreak \leanref{27679}{D18.Pell.large}\enspace\allowbreak \leanref{27742}{D18.Pell.unit\_stop}\enspace\allowbreak \leanref{27747}{D18.Pell.unitSize}}
+
+\subsection{The constants}
+
+Use the following integers. The letters $W,T_0,H_0$ here refer only to
+the calculation of the frame in this section.
+\begin{align*}
+ b_0&=10+C+C^2+f+\max_{N(P)\le C^2} h(P),&
+ b_1&=(2b_0^3)^2,\\
+ k&=10+b_1+C^3+C^2+C+f,&
+ J_0&=2k^3,\\
+ D_0&=10+4J_0^3+k+(16k)^2+32f^6+2f, &
+ W&=16(k+1)^3,\\
+ T_0&=16W^2, & H_0&=4T_0^2.
+\end{align*}
+Put
+\[
+ G(k)=256+kW^2+kW^2H_0+kH_0^2+2k+4W .
+\]
+Our bound is
+\begin{equation}\label{eq:extension-bound}
+ E(n,C)=\left(\max\left\{D_0,\ 4^{\,4^{\,10^{10}+G(k)}}\right\}\right)^2 .
+\end{equation}
+The maximum over $P$ includes $P=0$. All quantities here can be computed
+using finite loops and integer arithmetic after the searches in
+Lemma~\ref{ex:unit}.
+\leannote{\leanref{27764}{D18.Pell.base}\enspace\allowbreak \leanref{27767}{D18.Pell.bound}\enspace\allowbreak \leanref{28135}{D18.Pell.K}\enspace\allowbreak \leanref{28059}{D18.Pell.geomBound}\enspace\allowbreak \leanref{28137}{D18.Pell.start}\enspace\allowbreak \leanref{26999}{D18.Baker.PellFrame.G}\enspace\allowbreak \leanref{27404}{D18.Baker.cutoff}\enspace\allowbreak \leanref{28497}{D18.Extensions.bound}}
+
+\subsection{Why two of the three moduli differ}
+
+Suppose now that $n\ne0$, $N(c)\le C$ and $D>D_0$. The factorisation
+in the proof of Lemma~\ref{pw:invert} bounds $N(d)$ by $32f^6+2f$ if
+any product of two members is a square. Thus $ab,bc,ac$ are all
+nonsquares. In particular the three applications of Lemma~\ref{ex:unit}
+below are legitimate.
+
+Fix $\omega^2=d$ and put $\rho=|\omega|=\sqrt D>16k$. For
+$p\in\{a,b,c\}$ choose $\sigma_p^2=p$ and choose a sign of the root
+$x_p\in R$ of $pd+n$ so that $X_p=x_p/\sigma_p$ satisfies
+$|X_p+\omega|\ge\rho$. This follows by adding the two choices for
+$X_p+\omega$. Consequently
+\begin{equation}\label{ex:orientation}
+ X_p^2=d+n/p,\qquad \rho|X_p-\omega|\le |n/p|\le k .
+\end{equation}
+Write $X=X_a$, $Y=X_b$, $Z=X_c$ and
+\[
+ \alpha=X+Y,\qquad \beta=Y+Z,\qquad \gamma=X+Z .
+\]
+Each of their moduli $S$ satisfies $\rho\le S\le3\rho$ and
+$\rho|S-2\rho|\le2k$.
+
+\begin{lemma}\label{ex:geometry}
+At least two of $|\alpha|,|\beta|,|\gamma|$ are different. For two
+different values $S,T$ we have
+\[
+  0<|\log(S^4)-\log(T^4)|\le 1/\sqrt D .
+\]
+\end{lemma}
+\begin{proof}
+Put $\mu=abc$. By \eqref{ex:orientation} the three quantities
+\[
+ \begin{aligned}
+ A_0&=\mu\alpha(\gamma-\beta)=nc(b-a),\\
+ B_0&=\mu\beta(\alpha-\gamma)=na(c-b),\\
+ F_0&=\mu\gamma(\alpha-\beta)=nb(c-a)
+ \end{aligned}
+\]
+belong to $R\setminus\{0\}$ and have modulus at most $J_0$.
+If all three moduli were equal, expanding and using
+$\alpha\bar\alpha=\beta\bar\beta=\gamma\bar\gamma$ would give
+\[
+ \alpha(B_0\overline{A_0}-A_0\overline{B_0})
+          =(\beta-\alpha) A_0\overline{B_0}.
+\]
+The right side is nonzero by $F_0\ne0$. The parenthesis on the left
+is a nonzero lattice element and has modulus at least one.
+Thus $|\alpha|\le|\beta-\alpha|J_0^2$ and
+$|\alpha||\beta-\alpha|\le J_0$ by the formula for $F_0$.
+It follows that $D=\rho^2\le|\alpha|^2\le J_0^3$, a contradiction.
+Finally $4|S-T|\le16k/\rho\le1$. Apply the mean value theorem to the
+logarithm on the interval between $S$ and $T$.
+\end{proof}
+\leannote{\leanref{3680}{D18.Power.square\_edge\_bound}\enspace\allowbreak \leanref{28146}{D18.Pell.outside}\enspace\allowbreak \leanref{28184}{D18.Pell.orient}\enspace\allowbreak \leanref{28223}{D18.Pell.near}\enspace\allowbreak \leanref{28015}{D18.Pell.circle\_bound}\enspace\allowbreak \leanref{28083}{D18.Pell.geometry}\enspace\allowbreak \leanref{28255}{D18.Pell.Near.logs}}
+
+\subsection{Reduction to a bounded seed}
+
+Take one of the sums in Lemma~\ref{ex:geometry}, with modulus
+$S=|X_p+X_q|$. Put $P=pq$, $U=\sigma_p\sigma_q$ and
+$V=p x_q+x_p U$. Direct multiplication gives
+\begin{equation}\label{ex:pair}
+ V(p x_q-x_p U)=pn(p-q),\qquad
+ |V|^4=B S^4,\qquad B=N(p)^2N(q)\in[1,k].
+\end{equation}
+The latter identity follows from $V=p\sigma_q(X_p+X_q)$.
+Choose $u,v$ as in Lemma~\ref{ex:unit} at level $h(P)$, changing the
+sign of $v$ so that $\xi=u+vU$ has modulus greater than two. This
+is possible since $|u|>2$. Its inverse is $u-vU$. Since $|V|\ge1$
+there is an integer $i\ge0$ such that
+\[
+ V=\xi^i z,\qquad z=r+sU,\quad r,s\in R,\qquad 1\le|z|<|\xi|.
+\]
+Indeed, divide by $\xi$ while the resulting modulus is at least one.
+The relative norm of $z$ remains $pn(p-q)\ne0$.
+
+All four coefficients $u,v,r,s$ have norm at most $b_1$.
+For $u,v$ this follows from $h(P)\le b_0$. Also $1\le|U|\le b_0$
+and $|\xi|\le 2b_0^2$. The other conjugate $r-sU$ has modulus at most
+$|pn(p-q)|\le2b_0^3$. Taking the half-sum and the half-difference
+gives the claimed bounds. Finally $S\le3\sqrt D\le D$ and $B\le D$,
+so $2^i\le |V|\le D^{5/4}$, which gives $i\le10\log D$.
+\leannote{\leanref{27815}{D18.Pell.choose\_unit}\enspace\allowbreak \leanref{27946}{D18.Pell.reduce}\enspace\allowbreak \leanref{28282}{D18.Pell.denominator\_bounds}\enspace\allowbreak \leanref{28296}{D18.Pell.Oriented.abs\_pow}\enspace\allowbreak \leanref{28310}{D18.Pell.log\_index}\enspace\allowbreak \leanref{28371}{D18.Pell.pair}}
+
+Carry this out for two distinct moduli $S,T$. Denote the corresponding
+data by $(\xi,z,B,i)$ and $(\upsilon,t,A,j)$, respectively. Define
+\begin{equation}\label{ex:logs}
+ \ell_1=\log|\xi|^4,\qquad \ell_2=\log|\upsilon|^4,\qquad
+ \ell_3=\log\frac{B|t|^4}{A|z|^4}.
+\end{equation}
+Subtracting the two logarithms of \eqref{ex:pair} gives
+\begin{equation}\label{ex:small}
+ 0<|i\ell_1-j\ell_2-\ell_3|
+   =|\log(S^4)-\log(T^4)|\le D^{-1/2}.
+\end{equation}
+\leannote{\leanref{28425}{D18.Pell.Link.log\_difference}\enspace\allowbreak \leanref{28437}{D18.Pell.apply\_large}}
+
+\subsection{Constructing the multiplication matrices}
+
+\begin{lemma}\label{ex:frame}
+For every integer $L\ge G(k)$ the numbers \eqref{ex:logs} have a frame
+as in Definition~\ref{lg:frame}, and $|\ell_\nu|\le L$ for $\nu=1,2,3$.
+\end{lemma}
+\begin{proof}
+Each of $\xi,\upsilon,z,t$ has the form $h=r+sU$ with $U^2=P$,
+$N(P),N(r),N(s)\le k$ and $r^2-Ps^2\ne0$. Let
+$X_h=|r+sU|^2$, $Y_h=|r-sU|^2$, using $X',Y'$ for these two
+real numbers during the calculation. Then
+\[
+ X'Y'=m_h=N(r^2-Ps^2)\ge1,\qquad
+ (X'+Y'-A_h)^2=B_h,
+\]
+where $ A_h=2N(r)$ and $B_h=4N(s)^2N(P)$.
+Here $m_h,A_h,B_h$ are integers and all five quantities lie in $[0,W]$.
+For instance $m_h\le2N(r)^2+2N(P)N(s)^2$, and
+$X',Y'\le2N(r)+2N(s)\sqrt{N(P)}$. Thus both $X'$ and $Y'$ satisfy
+\[
+ (Z^2-A_h Z+m_h)^2-B_h Z^2=0.
+\]
+Every coefficient of this monic quartic is bounded in absolute value
+by $T_0$. On $(1,X',X'^2,X'^3)$ multiplication by $X'$ is
+therefore given by an integer matrix with that bound. Its square has
+entries of absolute value at most $H_0$. The same applies to $Y'$ on
+its own list. Further, $1/W\le X',Y'\le W$, so
+$|\log(X'^2)|\le 2W$.
+\leannote{\leanref{27129}{D18.Baker.PellFrame.Entry.pair}\enspace\allowbreak \leanref{27219}{D18.Baker.PellFrame.PairData.quartic}\enspace\allowbreak \leanref{27248}{D18.Baker.PellFrame.PairData.act}\enspace\allowbreak \leanref{27277}{D18.Baker.PellFrame.PairData.act\_sq}\enspace\allowbreak \leanref{27293}{D18.Baker.PellFrame.PairData.log\_bound}}
+
+Take all $4^4=256$ products of the four lists for
+$X_\xi,X_\upsilon,X_t,Y_z$. One coordinate is one. Multiplying
+a coordinate by $X_\xi^2$ or $X_\upsilon^2$ uses one squared matrix
+and three identities. For $X_t^2Y_z^2$ use two squared matrices, so
+the entry bound is $H_0^2$. Choose $g=A m_z^2$. Then
+\[
+ ge^{\ell_1}=gX_\xi^2,\qquad ge^{\ell_2}=gX_\upsilon^2,\qquad
+ ge^{\ell_3}=B X_t^2 Y_z^2 .
+\]
+In particular $1\le g\le kW^2$ and the three matrix bounds are at
+most $\max\{kW^2H_0,kH_0^2\}$. Finally $|\ell_3|\le2k+4W$.
+The definition of $G(k)$ gives all required inequalities.
+\end{proof}
+\leannote{\leanref{27362}{D18.Baker.PellFrame.construct}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:extension}]
+It remains to exclude $D>\max\{D_0,4^{4^{10^{10}+G(k)}}\}$. Set
+$L=\lceil\log(10\log D)\rceil$. Then $L\ge10^{10}+G(k)$ and
+$i,j\le10\log D\le e^L$. Moreover $L^{600}\le L^{1000}\le e^{L/4}$,
+since $1000\log L\le L/4$ at $10^{10}$ and the difference
+$L/4-1000\log L$ increases thereafter. As $L<1+\log(10\log D)$,
+we have $20e^{L/4}\le10\log D$. Hence
+\[
+              D^{-1/2}\le\exp(-L^{600}).
+\]
+By Lemma~\ref{ex:frame} and Theorem~\ref{thm:sep} this contradicts
+\eqref{ex:small}. Squaring the resulting bound for $D$ proves
+\eqref{eq:extension-bound}. For $n=0$, the triple $(1,4,9)$ extends
+by every $j^2$ with integral $j\ge4$, so there is no bound at $C=81$.
+\end{proof}
+\leannote{\leanref{25760}{D18.Baker.growth}\enspace\allowbreak \leanref{27448}{D18.Baker.choose\_scale}\enspace\allowbreak \leanref{26958}{D18.Baker.Problem.separation}\enspace\allowbreak \leanref{28502}{D18.Extensions.effective\_extension}\enspace\allowbreak \leanref{28832}{D18.Extensions.zero\_exception}}
+
+\subsection{The associated unit equation}
+
+\begin{corollary}\label{cor:units}
+Under the hypotheses of Theorem~\ref{thm:extension} take any choices
+of $X^2=d+n/a$, $Y^2=d+n/b$, $Z^2=d+n/c$. Put
+\[
+ u=\frac{X-Y}{X-Z},\qquad 1-u=\frac{Y-Z}{X-Z},\qquad
+ M_u=4C(E(n,C)+N(n)).
+\]
+For each $v\in\{u,1-u,u^{-1},(1-u)^{-1}\}$ one has
+\[
+ M_u^{-1}\le |v|\le M_u,\qquad
+ H_*v\in R[\sqrt a,\sqrt b,\sqrt c],
+\]
+where $\delta(p,q,r)=pqr^2 n(q-p)$ and
+$H_*=\delta(a,b,c)\delta(a,c,b)\delta(b,c,a)\ne0$.
+These conclusions hold under every complex embedding fixing $R$.
+\end{corollary}
+\begin{proof}
+Write $X_p$ for the root corresponding to $p$. Each $pX_p$ is a
+product of $\sqrt p$ with a root of $pd+n$ in $R$, up to sign. Thus
+$abcX_p$ belongs to the displayed ring. For $\{p,q,r\}=\{a,b,c\}$,
+\[
+ (abcX_p-abcX_q)(abcX_p+abcX_q)=\delta(p,q,r).
+\]
+The three differences are nonzero and multiplying by $H_*$ clears any
+of the three as a denominator. For the size estimate set
+$J=E(n,C)+N(n)$. We have $|X_p|^2\le J$ and
+\[
+ |X_p-X_q|\le2\sqrt J,\qquad
+ |X_p-X_q||X_p+X_q|=\frac{|n(q-p)|}{|pq|}\ge 1/C .
+\]
+Thus every difference has modulus at least $1/(2C\sqrt J)$.
+Taking ratios gives the bounds. Embeddings fixing $R$ only change
+the signs of the roots, which were arbitrary.
+\end{proof}
+\leannote{\leanref{28549}{D18.Extensions.Units.denominator}\enspace\allowbreak \leanref{28634}{D18.Extensions.Units.clear}\enspace\allowbreak \leanref{28694}{D18.Extensions.Units.Certified}\enspace\allowbreak \leanref{28804}{D18.Extensions.Units.embeddings}\enspace\allowbreak \leanref{28867}{D18.Extensions.effective\_units}}
+
+In particular the two terms are units after inverting $H_*$, whose
+prime support depends only on the parameter and the triple. The estimate
+is for the $S$-unit equation attached to genuine extensions. It follows
+from the fourth-member bound and requires no assertion about arbitrary
+solutions of a more general unit equation.
+
+\clearpage
+\section{Completion of the classification}\label{sec:assembly}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Proposition~\ref{loc:admissible} proves the negative branch and
+Proposition~\ref{loc:outside} the affirmative branch outside $\mathcal E$.
+Take $n\in\mathcal E$. Lemma~\ref{loc:squares} shows that $n$
+is nonsquare, in particular nonzero. Theorem~\ref{thm:conic} excludes
+\eqref{eq:conic} in every ordering. Given any quadruple, sort it
+by nondecreasing norm. Corollary~\ref{de:third} gives $N(c)\le C_*(n)$.
+Theorem~\ref{thm:extension} then gives $N(d)\le E(n,C_*(n))=B(n)$,
+as required. Conversely the finite graph test accepts only genuine
+quadruples by Section~\ref{sec:local}. The search for $H$ terminates
+by Theorem~\ref{thm:descent} and that for the units by
+Lemma~\ref{ex:unit}. All remaining searches run over finite sets.
+\end{proof}
+\leannote{\leanref{3099}{D18.HasQuad.sorted}\enspace\allowbreak \leanref{3121}{D18.assemble\_bound}\enspace\allowbreak \leanref{3137}{D18.residual\_search\_iff}\enspace\allowbreak \leanref{25628}{D18.Uniform.complete\_after\_descent}\enspace\allowbreak \leanref{28884}{D18.complete}\enspace\allowbreak \leanref{28898}{D18.decideQuad\_iff}\enspace\allowbreak \leanref{28908}{D18.decideQuad\_false}}
+
+\begin{corollary}\label{cor:finite}
+There are infinitely many $D(n)$-quadruples if and only if $n$ is
+a square or $\mathcal C(n)$ holds. In the complementary case there
+is a terminating procedure listing all the quadruples.
+\end{corollary}
+\begin{proof}
+Lemma~\ref{loc:squares} and Theorem~\ref{thm:conic} give unbounded
+families in the two stated cases. Otherwise the proof just given
+bounds every quadruple by $B(n)$, since it used membership in
+$\mathcal E$ only to exclude squares and the conic. Enumerate the
+four-element subsets of the finite disk and retain all cliques.
+\end{proof}
+\leannote{\leanref{1142}{D18.square\_unbounded}\enspace\allowbreak \leanref{3011}{D18.conicSearch\_iff}\enspace\allowbreak \leanref{2956}{D18.HasConic.unbounded}\enspace\allowbreak \leanref{25618}{D18.Uniform.third\_bound}\enspace\allowbreak \leanref{28502}{D18.Extensions.effective\_extension}\enspace\allowbreak \leanref{556}{D18.mem\_disk}}
+
+This last corollary combines the linked results. The program in the
+decision theorem takes a shortcut on admissible inputs outside
+$\mathcal E$, where existence already follows from the construction.
+Only the enumeration problem needs the size bound on the other
+nonsquare, nonconic inputs.
+
+\subsection{Three checks on the scope of the criterion}
+
+\paragraph{A sharp small disk.}
+Take $n=2$. The eight nonzero elements of norm at most three are
+$\pm1,\pm w,\pm1\pm w$. Testing their products gives no four-clique.
+At norm four the listing $(-2,-1,1,2)$ has the six roots
+$2,0,w,1,0,2$. This illustrates why one must allow zero roots and
+why a negative search at an arbitrary cutoff does not prove nonexistence.
+\leannote{\leanref{3270}{D18.small\_disk\_empty}\enspace\allowbreak \leanref{3274}{D18.next\_disk\_nonempty}}
+
+\paragraph{A nonsquare with unbounded witnesses.}
+For $n=8$ apply $U$ of Section~\ref{sec:conic} to the seed $(1,2)$
+at $a=1$. The new roots are $5-10w,10+8w$. Taking
+$t=214-60w$ gives
+\[
+           (1,-183-100w,-36+160w,209-60w).
+\]
+Here $\mathcal C(8)$ holds. The proof of Theorem~\ref{thm:conic}
+produces arbitrarily large members, even though Theorem~\ref{thm:extension}
+bounds the fourth member for each bounded initial triple.
+\leannote{\leanref{3252}{D18.first\_example}\enspace\allowbreak \leanref{201}{D18.eight\_unbounded}}
+
+\paragraph{Deciding an input and exhibiting a witness.}
+The decision theorem returns a truth value. To return a witness as
+well, one can retain a successful clique in the last branch or use
+the construction of Section~\ref{sec:local} in the second branch.
+Equivalently, on any positive input increasing the disk one norm at a
+time must eventually find a clique. For a residual parameter the proof
+supplies a stopping rule even if no clique exists.
+\leannote{\leanref{607}{D18.exists\_quad\_iff\_exists\_search}\enspace\allowbreak \leanref{617}{D18.search\_iff\_of\_bound}}
+
+\appendix
+\clearpage
+\section{Formal verification and reproduction}\label{app:verify}
+
+\subsection{The object being checked}
+
+The reference module is \texttt{Problem18.lean} in the single-file
+project at the revision in \cite{leanfile}. It contains the definitions,
+programs and proofs. Its $28\,913$ source lines have Git blob identifier
+\texttt{0b9e8ba2738f558a620c99f773ead8ee316daffa}.
+The toolchain is Lean~4.19.0 \cite{lean} with mathlib v4.19.0,
+revision \texttt{c44e0c8ee63ca166450922a373c7409c5d26b00b}.
+All dependencies are pinned by the project's manifest.
+
+An element of \leanref{87}{D18.R} is a pair of integers. Multiplication takes
+$(x,y),(s,t)$ to $(xs-2yt,xt+ys)$. The predicate \leanref{145}{D18.Square}
+allows zero. The definition \leanref{147}{D18.Valid} imposes four nonvanishing
+and six distinctness conditions, and \leanref{151}{D18.Quad} adds the six square
+conditions. The definition \leanref{3047}{D18.HasQuad} quantifies over all four
+entries. The ordering in \leanref{3049}{D18.Sorted} occurs only in the estimates.
+At every $n$ the two final theorem types are
+\[
+ \begin{aligned}
+ \texttt{D18.decideQuad}\ n=\texttt{true}
+       &\ \longleftrightarrow\ \texttt{D18.HasQuad}\ n,\\
+ \texttt{D18.decideQuad}\ n=\texttt{false}
+       &\ \longleftrightarrow\ \neg\texttt{D18.HasQuad}\ n .
+ \end{aligned}
+\]
+They have no additional hypotheses. The test uses a Boolean search
+at the computed bound only in the last branch.
+
+\subsection{Theorem index}
+
+Each name below links to the start of its declaration. The shorter
+references in the body give the intermediate lemmas. A row containing
+several names may combine results of separate declarations.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.415\linewidth}>{\raggedright\arraybackslash}p{.55\linewidth}@{}}
+\toprule
+Mathematical result & Lean declaration\\\midrule
+Theorem~\ref{thm:main}, yes and no &
+\leanref{28898}{D18.decideQuad\_iff}, \leanref{28908}{D18.decideQuad\_false}\\
+Disk search, Section~\ref{sec:local} & \leanref{590}{D18.search\_iff}\\
+Propositions~\ref{loc:admissible} and \ref{loc:outside} &
+\leanref{2148}{D18.admissible\_iff\_modular}, \leanref{3165}{D18.outside\_residual\_iff}\\
+Theorem~\ref{thm:conic}, conic test & \leanref{3011}{D18.conicSearch\_iff}, \leanref{2956}{D18.HasConic.unbounded}\\
+Theorem~\ref{thm:power}, uniform power &
+\leanref{15597}{D18.Uniform.power\_bound\_complex}, \leanref{15585}{D18.Uniform.power\_bound}\\
+Theorem~\ref{thm:descent}, stopping rule &
+\leanref{25557}{D18.Descent.termination}, \leanref{25585}{D18.Descent.level\_spec}\\
+Pointwise estimate and Corollary~\ref{de:third} &
+\leanref{25600}{D18.Descent.pointwise}, \leanref{25618}{D18.Uniform.third\_bound}\\
+Theorem~\ref{thm:sep}, logarithms & \leanref{26958}{D18.Baker.Problem.separation}\\
+Lemmas~\ref{ex:unit}, \ref{ex:geometry} and \ref{ex:frame} &
+\leanref{27679}{D18.Pell.large}, \leanref{28083}{D18.Pell.geometry}, \leanref{27362}{D18.Baker.PellFrame.construct}\\
+Theorem~\ref{thm:extension}, Corollary~\ref{cor:units} &
+\leanref{28502}{D18.Extensions.effective\_extension}, \leanref{28867}{D18.Extensions.effective\_units}\\
+Final bound and assembly &
+\leanref{28881}{D18.finalBound}, \leanref{28884}{D18.complete}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Proof dependencies and scope}
+
+The earlier interface \leanref{3228}{D18.complete\_with\_estimates} takes three
+estimates as inputs. In the single-file proof all three are proved.
+In particular \leanref{15565}{D18.Uniform.regime\_empty} eliminates the entire
+counterexample regime by the argument of Section~\ref{sec:power}.
+The constructor \leanref{15577}{D18.Uniform.construction} then follows by
+eliminating a contradiction on that empty domain. No independent table of
+transfer maps for hypothetical counterexamples is needed.
+The descent executes the Boolean test certified by \leanref{25451}{D18.QE.decideFeasible\_iff}
+at successive levels. Its termination proof uses classical reasoning.
+The extension bound uses \leanref{26958}{D18.Baker.Problem.separation} internally.
+Corollary~\ref{cor:finite} in its set-theoretic form is a consequence
+drawn here from the linked bounds and unbounded families. Lean checks the named declarations. The typeset exposition requires
+mathematical review in its own right.
+
+\subsection{Building the pinned project}
+
+Use a Bash shell with Git, elan on the executable path and adequate
+disk space for Lean and the mathlib cache. Start in a directory with
+an unused name \texttt{Dujella-check}. For the optional checks, place \texttt{Problem18.tex} in the starting
+directory.
+The first command saves its path before changing directories.
+
+\begingroup\small
+\begin{verbatim}
+paper="$PWD/Problem18.tex"
+unset LEAN_PATH LEAN_SRC_PATH
+git clone https://github.com/JAgbanwa/DujellaProject.git Dujella-check
+cd Dujella-check
+rev=e8dd988a2f1d12096efde14cf50d106de74380b7
+git checkout --detach "$rev"
+git rev-parse HEAD
+cd 'Problem 1.8/Lean formalisation/Single file'
+git hash-object Problem18.lean
+lean --version
+bash verify.sh --fresh
+\end{verbatim}
+\endgroup
+
+Compare the revision, source blob and Lean version with those above.
+The script fetches cached dependencies and does a clean project build
+with warnings as errors. It scans for proof placeholders, checks dependencies
+and prints theorem types and axiom information. A successful run ends
+with \texttt{Build completes successfully}. Stay in \texttt{Single file}, since
+the parent project has overlapping names. Inspect the decision function
+and the two final theorems with the following commands.
+\begingroup\small
+\begin{verbatim}
+lake env lean -DwarningAsError=true --stdin <<'LEAN'
+import Problem18
+#print D18.decideQuad
+#check D18.decideQuad_iff
+#check D18.decideQuad_false
+#print axioms D18.decideQuad_iff
+#print axioms D18.decideQuad_false
+LEAN
+\end{verbatim}
+\endgroup
+
+\subsection{Independent statement check and kernel replay}
+
+The \LaTeX{} source embeds two Lean checks in its final comments. After
+the build, run these commands in the same shell and directory.
+\begingroup\small
+\begin{verbatim}
+work=$(mktemp -d)
+sed -n 's/^%S|//p' "$paper" > "$work/Statement.lean"
+sed -n 's/^%K|//p' "$paper" > "$work/AuditKernel.lean"
+lake exe cache get Mathlib.NumberTheory.Zsqrtd.Basic \
+  Mathlib.Algebra.Group.Even Mathlib.Data.Finset.Card
+lake env lean -DwarningAsError=true "$work/Statement.lean"
+lake env lean -DwarningAsError=true --run "$work/AuditKernel.lean"
+\end{verbatim}
+\endgroup
+
+The first check constructs the ring isomorphism
+$\iota\colon\texttt{Zsqrtd}\,(-2)\simeq R$ on coordinates.
+It transports squares in both directions and proves, for each
+$z\in\texttt{Zsqrtd}\,(-2)$, the equivalence
+\[
+\begin{aligned}
+ \texttt{decideQuad}(\iota z)=\texttt{true}
+ \quad\Longleftrightarrow\quad
+ &\exists S\subset\Z[\sqrt{-2}]\ \text{finite},\
+       \#S=4,\ 0\notin S,\\[-2pt]
+ &\hspace{4pt}\forall x,y\in S,\quad x\ne y\Rightarrow
+                       \texttt{IsSquare}(xy+z).
+\end{aligned}
+\]
+It also proves the corresponding negative statement. This checks the
+interpretation of the coordinate ring and of a quadruple against
+mathlib's ring, square predicate and finite sets.
+
+The second check reads the compiled module, loads only its imports in
+a fresh environment, and uses \texttt{Lean.Environment.replay}. It
+compares the types of replayed constants and checks their dependencies.
+The recorded fresh-clone run gave the following counts.
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Direct imports & 56\\
+Safe total declarations replayed & $5\,480$\\
+Theorem entries included & $4\,118$\\
+Declarations visited in the dependency check & $42\,063$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The only axioms encountered were \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. The replay uses the
+same Lean kernel and trusts the installed toolchain and imports. It
+omits unsafe and partial implementation details and rejects theorems
+with either status. The recorded run used cached library objects and
+a temporary TLS certificate verification exception during acquisition,
+with Git revisions checked against their identifiers. The commands
+above use ordinary certificate verification. None of these checks
+requires evaluating the general residual cutoff.
+
+\section*{Acknowledgement of AI assistance}
+OpenAI's ChatGPT assisted with the mathematical arguments, Lean
+formalisation, verification scripts and preparation of the manuscript.
+
+\small
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{References}
+\bibitem{integers}
+J.~Agbanwa, \emph{Finiteness of $D(n)$-quadruples for nonsquare $n$},
+preprint, 26 December 2026.
+
+\bibitem{leanfile}
+J.~Agbanwa, \emph{DujellaProject, Problem 1.8},
+\href{https://github.com/JAgbanwa/DujellaProject/tree/e8dd988a2f1d12096efde14cf50d106de74380b7/Problem\%201.8/Lean\%20formalisation/Single\%20file}{single-file Lean project and verification guide},
+GitHub revision \texttt{e8dd988a2f1d12096efde14cf50d106de74380b7}.
+
+\bibitem{dujella}
+A.~Dujella, \emph{Open problems on Diophantine $m$-tuples and elliptic
+curves}, version of 30 December 2026, Problem~1.8, p.~5.
+
+\bibitem{ds}
+A.~Dujella and I.~Soldo, \emph{Infinite families of Diophantine quadruples
+in $\Z[\sqrt{-2}]$ in the remaining exceptional congruence classes},
+\href{https://arxiv.org/abs/2607.07838v1}{arXiv:2607.07838v1} (2026).
+
+\bibitem{lean}
+L.~de Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and
+programming language}, Automated Deduction -- CADE 28,
+Lecture Notes in Computer Science \textbf{12699}, Springer, 2021,
+625--635.
+\end{thebibliography}
+
+% Statement.lean
+%S|import Mathlib.NumberTheory.Zsqrtd.Basic
+%S|import Mathlib.Algebra.Group.Even
+%S|import Mathlib.Data.Finset.Card
+%S|import Problem18
+%S|
+%S|/- A statement check independent of the project's conventions for
+%S|   encoding the ring, the four elements, and a square. -/
+%S|namespace StatementCheck
+%S|
+%S|abbrev O := Zsqrtd (-2)
+%S|
+%S|def ringMap : O ≃+* D18.R where
+%S|  toFun x := ⟨x.re, x.im⟩
+%S|  invFun x := ⟨x.re, x.im⟩
+%S|  left_inv _ := rfl
+%S|  right_inv _ := rfl
+%S|  map_add' _ _ := rfl
+%S|  map_mul' x y := by
+%S|    apply D18.R.ext
+%S|    · change x.re * y.re + (-2) * x.im * y.im = x.re * y.re - 2 * x.im * y.im
+%S|      ring
+%S|    · rfl
+%S|
+%S|theorem squares (x : O) : D18.Square (ringMap x) ↔ IsSquare x := by
+%S|  constructor
+%S|  · rintro ⟨u, h⟩
+%S|    obtain ⟨v, rfl⟩ := ringMap.surjective u
+%S|    exact ⟨v, ringMap.injective (by rw [map_mul, h])⟩
+%S|  · rintro ⟨v, rfl⟩
+%S|    exact ⟨ringMap v, (map_mul ringMap v v).symm⟩
+%S|
+%S|theorem four (z a b c d : O) :
+%S|    D18.Quad (ringMap z) (ringMap a) (ringMap b) (ringMap c) (ringMap d) ↔
+%S|    (a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0 ∧ a ≠ b ∧ a ≠ c ∧ a ≠ d ∧
+%S|     b ≠ c ∧ b ≠ d ∧ c ≠ d) ∧
+%S|    IsSquare (a*b+z) ∧ IsSquare (a*c+z) ∧ IsSquare (a*d+z) ∧
+%S|    IsSquare (b*c+z) ∧ IsSquare (b*d+z) ∧ IsSquare (c*d+z) := by
+%S|  have ez (x : O) : ringMap x = 0 ↔ x = 0 := by
+%S|    rw [← map_zero ringMap, ringMap.injective.eq_iff]
+%S|  simp only [D18.Quad, D18.Valid, ne_eq, ez, ringMap.injective.eq_iff,
+%S|    ← map_mul, ← map_add, squares]
+%S|
+%S|theorem agrees (z : O) :
+%S|    D18.HasQuad (ringMap z) ↔
+%S|      ∃ S : Finset O, S.card = 4 ∧ 0 ∉ S ∧
+%S|        ∀ x ∈ S, ∀ y ∈ S, x ≠ y → IsSquare (x*y+z) := by
+%S|  constructor
+%S|  · rintro ⟨a,b,c,d,h⟩
+%S|    obtain ⟨a, rfl⟩ := ringMap.surjective a
+%S|    obtain ⟨b, rfl⟩ := ringMap.surjective b
+%S|    obtain ⟨c, rfl⟩ := ringMap.surjective c
+%S|    obtain ⟨d, rfl⟩ := ringMap.surjective d
+%S|    obtain ⟨⟨ha,hb,hc,hd,hab,hac,had,hbc,hbd,hcd⟩,ab,ac,ad,bc,bd,cd⟩ :=
+%S|      (four z a b c d).mp h
+%S|    refine ⟨{a,b,c,d}, ?_, ?_, ?_⟩
+%S|    · simp [hab,hac,had,hbc,hbd,hcd]
+%S|    · simp [Ne.symm ha,Ne.symm hb,Ne.symm hc,Ne.symm hd]
+%S|    · intro x hx y hy hxy
+%S|      simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+%S|      rcases hx with rfl|rfl|rfl|rfl <;> rcases hy with rfl|rfl|rfl|rfl <;>
+%S|        first | contradiction | assumption | (rw [mul_comm]; assumption)
+%S|  · rintro ⟨S, hfour, hn, h⟩
+%S|    obtain ⟨a,T,ha,rfl,ht⟩ := (Finset.card_eq_succ (n := 3)).mp hfour
+%S|    obtain ⟨b,c,d,hbc,hbd,hcd,rfl⟩ := Finset.card_eq_three.mp ht
+%S|    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha hn
+%S|    obtain ⟨hab,hac,had⟩ := ha
+%S|    obtain ⟨a0,b0,c0,d0⟩ := hn
+%S|    exact ⟨_,_,_,_, (four z a b c d).mpr
+%S|      ⟨⟨Ne.symm a0,Ne.symm b0,Ne.symm c0,Ne.symm d0,hab,hac,had,hbc,hbd,hcd⟩,
+%S|      h a (by simp) b (by simp) hab, h a (by simp) c (by simp) hac,
+%S|      h a (by simp) d (by simp) had, h b (by simp) c (by simp) hbc,
+%S|      h b (by simp) d (by simp) hbd, h c (by simp) d (by simp) hcd⟩⟩
+%S|
+%S|/-- An executable test with input in mathlib's own quadratic ring. -/
+%S|def test (z : Zsqrtd (-2)) : Bool := D18.decideQuad (ringMap z)
+%S|
+%S|theorem exact_statement (z : Zsqrtd (-2)) :
+%S|    test z = true ↔
+%S|      ∃ S : Finset (Zsqrtd (-2)), S.card = 4 ∧ 0 ∉ S ∧
+%S|        ∀ x ∈ S, ∀ y ∈ S, x ≠ y → IsSquare (x*y+z) :=
+%S|  (D18.decideQuad_iff _).trans (agrees z)
+%S|
+%S|theorem exact_negative (z : Zsqrtd (-2)) :
+%S|    test z = false ↔
+%S|      ¬∃ S : Finset (Zsqrtd (-2)), S.card = 4 ∧ 0 ∉ S ∧
+%S|        ∀ x ∈ S, ∀ y ∈ S, x ≠ y → IsSquare (x*y+z) :=
+%S|  (D18.decideQuad_false _).trans (not_congr (agrees z))
+%S|
+%S|#check exact_statement
+%S|#check exact_negative
+%S|#print axioms exact_statement
+%S|#print axioms exact_negative
+%S|#guard test 0 == true
+%S|#guard test 1 == true
+%S|#guard test ⟨0,1⟩ == false
+%S|example : test ⟨5,6⟩ = true :=
+%S|  (D18.decideQuad_iff _).mpr ⟨_,_,_,_,D18.residual_example⟩
+%S|end StatementCheck
+
+% AuditKernel.lean
+%K|import Lean
+%K|import Lean.Replay
+%K|
+%K|/- This program does not import the project. Its only inputs are the
+%K|   project's module on the search path and that module's own imports. -/
+%K|open Lean
+%K|
+%K|def audit (base : Environment) (md : ModuleData) : IO Unit := do
+%K|  let mut entries : Std.HashMap Name ConstantInfo := {}
+%K|  let mut safe := 0
+%K|  let mut proofs := 0
+%K|  for c in md.constants do
+%K|    if entries.contains c.name || base.contains c.name then
+%K|      throw <| IO.userError s!"Duplicate name {c.name}"
+%K|    entries := entries.insert c.name c
+%K|    if let .thmInfo _ := c then
+%K|      if c.isUnsafe || c.isPartial then
+%K|        throw <| IO.userError s!"Invalid theorem status {c.name}"
+%K|      proofs := proofs + 1
+%K|    unless c.isUnsafe || c.isPartial do
+%K|      if let .axiomInfo _ := c then
+%K|        throw <| IO.userError s!"New axiom {c.name}"
+%K|      safe := safe + 1
+%K|  IO.println s!"Rechecking {safe} safe total declarations, including {proofs} theorem entries"
+%K|  let checked ← base.replay entries
+%K|  let mut visited : NameSet := {}
+%K|  let mut pending : List Name := []
+%K|  for c in md.constants do
+%K|    unless c.isUnsafe || c.isPartial do
+%K|      let some d := checked.find? c.name | throw <| IO.userError s!"Missing {c.name}"
+%K|      unless d.type == c.type do
+%K|        throw <| IO.userError s!"Changed type {c.name}"
+%K|      pending := c.name :: pending
+%K|  IO.println "PASS kernel replay and type comparison"
+%K|  for name in [`D18.Extensions.effective_extension, `D18.Descent.effective_descent,
+%K|               `D18.Uniform.power_bound, `D18.decideQuad_iff, `D18.decideQuad_false] do
+%K|    unless entries.contains name do
+%K|      throw <| IO.userError s!"Missing target {name}"
+%K|    let some (.thmInfo _) := checked.find? name | throw <| IO.userError s!"No theorem {name}"
+%K|  let mut axioms : NameSet := {}
+%K|  while !pending.isEmpty do
+%K|    let name := pending.head!
+%K|    pending := pending.tail!
+%K|    unless visited.contains name do
+%K|      visited := visited.insert name
+%K|      let some c := checked.find? name | throw <| IO.userError s!"Unresolved reference {name}"
+%K|      if let .axiomInfo _ := c then
+%K|        unless [`propext, `Classical.choice, `Quot.sound].contains name do
+%K|          throw <| IO.userError s!"Unexpected axiom {name}"
+%K|        axioms := axioms.insert name
+%K|      for dep in c.getUsedConstantsAsSet do
+%K|        unless visited.contains dep do
+%K|          pending := dep :: pending
+%K|  IO.println s!"PASS dependency walk over {visited.toList.length} declarations"
+%K|  IO.println s!"Axioms encountered {axioms.toList}"
+%K|
+%K|def main : IO Unit := do
+%K|  initSearchPath (← findSysroot)
+%K|  let file ← findOLean `Problem18
+%K|  let (md, _) ← readModuleData file
+%K|  for m in md.imports do
+%K|    unless m.module == `Init || m.module == `Std || (`Mathlib).isPrefixOf m.module do
+%K|      throw <| IO.userError s!"Unexpected import {m.module}"
+%K|  IO.println s!"Importing {md.imports.size} direct dependencies into a new environment"
+%K|  let base ← importModules md.imports {} 0
+%K|  if base.contains `D18.decideQuad then throw <| IO.userError "Project was already imported"
+%K|  audit base md
+\end{document}
