@@ -1,0 +1,85 @@
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
+✔ [834/840] Built D18.Basic
+✔ [835/840] Built D18.Search
+✔ [836/840] Built D18.Obstructions
+✔ [837/840] Built D18.Domain
+✔ [838/840] Built D18.Divisors
+✔ [839/840] Built D18.Table
+✔ [840/840] Built D18.Cover
+Build completed successfully.
+✔ [770/781] Built D18.Regular
+✔ [774/781] Built D18.Candidates
+✔ [779/781] Built D18.Squares
+✔ [780/781] Built D18.Fallback
+✔ [781/781] Built D18.CollisionCheck
+Build completed successfully.
+✔ [770/837] Built D18.Recovery
+✔ [841/860] Built D18.Pell
+✔ [842/860] Built D18.Conic
+✔ [851/860] Built D18.Reduction
+✔ [852/860] Built D18.Degenerate
+✔ [853/860] Built D18.Orbit
+✔ [854/860] Built D18.ConicSearch
+✔ [855/860] Built D18.Bounds
+✔ [856/860] Built D18.Classification
+✔ [857/860] Built D18
+ℹ [859/860] Built Audit
+info: ././././Audit.lean:40:0: PASS D18.Basic (56 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Domain (3 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Pell (17 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Squares (30 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Search (43 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Obstructions (68 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Divisors (42 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Conic (8 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Degenerate (15 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Reduction (37 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Orbit (11 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.ConicSearch (17 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Recovery (24 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Table (1 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Cover (75 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Regular (8 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Candidates (15 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Fallback (370 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.CollisionCheck (4 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Bounds (26 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18.Classification (9 theorem entries)
+info: ././././Audit.lean:40:0: PASS D18 (4 theorem entries)
+info: ././././Audit.lean:40:0: PASS 22 modules, 883 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+info: ././././Audit.lean:50:0: 'D18.eight_unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././Audit.lean:51:0: 'D18.conicSearch_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././Audit.lean:52:0: 'D18.outside_residual_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././Audit.lean:53:0: 'D18.global_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././Audit.lean:54:0: 'D18.complete_with_estimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully.
+PASS D18.Basic (56 theorem entries)
+PASS D18.Domain (3 theorem entries)
+PASS D18.Pell (17 theorem entries)
+PASS D18.Squares (30 theorem entries)
+PASS D18.Search (43 theorem entries)
+PASS D18.Obstructions (68 theorem entries)
+PASS D18.Divisors (42 theorem entries)
+PASS D18.Conic (8 theorem entries)
+PASS D18.Degenerate (15 theorem entries)
+PASS D18.Reduction (37 theorem entries)
+PASS D18.Orbit (11 theorem entries)
+PASS D18.ConicSearch (17 theorem entries)
+PASS D18.Recovery (24 theorem entries)
+PASS D18.Table (1 theorem entries)
+PASS D18.Cover (75 theorem entries)
+PASS D18.Regular (8 theorem entries)
+PASS D18.Candidates (15 theorem entries)
+PASS D18.Fallback (370 theorem entries)
+PASS D18.CollisionCheck (4 theorem entries)
+PASS D18.Bounds (26 theorem entries)
+PASS D18.Classification (9 theorem entries)
+PASS D18 (4 theorem entries)
+PASS 22 modules, 883 theorem entries. Axioms: [propext, Quot.sound, Classical.choice]
+'D18.eight_unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.conicSearch_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.outside_residual_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.global_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D18.complete_with_estimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completes successfully

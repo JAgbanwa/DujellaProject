@@ -43,3 +43,16 @@ python3 graph.py
 See the [reference output](Sources/checks.txt) and the
 [guide to the scripts](Sources/README.md). Python takes a modulus radius.
 A pair of integers denotes the real coefficient and the coefficient of $w$.
+
+## Lean formalisation
+
+[Proofs and detailed verification instructions](Lean%20formalisation/README.md) ·
+[Build and axiom audit](Lean%20formalisation/verification.txt)
+
+Lean verifies the classification outside the three residual progressions
+and five isolated inputs. It also checks the exact divisor parametrization,
+the decision procedure for the exceptional conic, unboundedness at 8 and
+the finite search. The final reduction for residual parameters has explicit
+height hypotheses. A successful build does not prove those estimates.
+See [the classification statements](Lean%20formalisation/D18/Classification.lean)
+and [the assumptions on heights](Lean%20formalisation/D18/Bounds.lean).

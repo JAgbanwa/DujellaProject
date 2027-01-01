@@ -1,0 +1,8 @@
+false
+true
+some false
+some true
+none
+true
+false
+true
